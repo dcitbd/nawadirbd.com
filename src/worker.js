@@ -450,7 +450,7 @@ async function handleApiRequest(request, env) {
   if (path === 'bootstrap' && method === 'GET') {
     const customerEmail = cookies.nawadir_cust || '';
     const customer = customerEmail ? (state.customers || []).find((c) => c.email === customerEmail) : null;
-    const safeCustomer = customer ? { id: customer.id, name: customer.name, email: customer.email, phone: customer.phone, address: customer.address } : null;
+    const safeCustomer = (customer && customer.active !== false && customer.status !== 'Blocked') ? { id: customer.id, name: customer.name, email: customer.email, phone: customer.phone, address: customer.address } : null;
     const admin = isAdminAuthorized(request, env, state);
     return respond({
       ok: true,
@@ -739,7 +739,7 @@ async function handleApiRequest(request, env) {
     if (!productId || !author || !comment) return respond({ ok: false, error: 'Missing fields' }, 400);
     state.reviews = state.reviews || [];
     state.reviews.unshift({
-      id: 'rev_' + Date.now(), productId, productName: productName || '', author, rating: Number(rating || 5), comment, approved: true, createdAt: new Date().toISOString()
+      id: 'rev_' + Date.now(), productId, productName: productName || '', author, rating: Number(rating || 5), comment, approved: false, createdAt: new Date().toISOString()
     });
     await saveState(env, state);
     return respond({ ok: true });
@@ -783,7 +783,7 @@ async function handleApiRequest(request, env) {
         orders: state.orders || [],
         incompleteOrders: state.incompleteOrders || [],
         customOrders: state.customOrders || [],
-        customers: (state.customers || []).map((c) => ({ id: c.id, name: c.name, email: c.email, phone: c.phone, address: c.address, active: c.active, createdAt: c.createdAt })),
+        customers: (state.customers || []).map((c) => ({ id: c.id, name: c.name, email: c.email, phone: c.phone, address: c.address, active: c.active !== false, status: c.status || (c.active === false ? 'Blocked' : 'Active'), createdAt: c.createdAt })),
         reviews: state.reviews || [],
         admins: state.admins || [],
         workers: state.workers || [],
@@ -1048,7 +1048,13 @@ async function handleApiRequest(request, env) {
 
     if (path === 'admin/customers' && method === 'PUT') {
       const idx = (state.customers || []).findIndex((c) => c.id === body.id);
-      if (idx > -1) state.customers[idx] = { ...state.customers[idx], ...body };
+      if (idx > -1) {
+        const next = { ...state.customers[idx], ...body };
+        if (body.status !== undefined) next.active = body.status !== 'Blocked';
+        else if (body.active !== undefined) next.status = body.active === false ? 'Blocked' : 'Active';
+        state.customers[idx] = next;
+        addLog(state, admin.email, `Updated Customer ${next.name || body.id} (${next.status || (next.active ? 'Active' : 'Blocked')})`);
+      }
       await saveState(env, state);
       return respond({ ok: true });
     }

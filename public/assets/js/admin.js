@@ -15,6 +15,8 @@ const adminPanel = {
   editingProductId: null,
   editingIds: {},
   expandedProducts: {},
+  expandedCatId: null,
+  expandedSubKey: null,
   productVariantsDraft: [],
   bulkRows: [],
   filters: {
@@ -28,6 +30,7 @@ const adminPanel = {
     incomplete: { search: '', pill: 'all' },
     customOrders: { search: '', pill: 'all' },
     customers: { search: '', pill: 'all' },
+    reviews: { search: '', pill: 'all' },
     team: { search: '', pill: 'all' },
     payments: { search: '', pill: 'all' },
     delivery: { search: '', pill: 'all' }
@@ -96,9 +99,8 @@ const adminPanel = {
                 ${this.navItem('add-order', 'bi-bag-plus', 'Add New Order')}
                 ${this.navItem('incomplete-orders', 'bi-hourglass-split', 'Incomplete Orders')}
                 ${this.navItem('custom-orders', 'bi-stars', 'Custom Orders List')}
-                ${this.navItem('add-custom-order', 'bi-plus-square', 'Create Custom Order')}
                 ${this.navItem('customers', 'bi-people', 'Customers List')}
-                ${this.navItem('reviews', 'bi-chat-quote', 'Reviews')}
+                ${this.navItem('reviews', 'bi-chat-quote', `Reviews${(res.reviews || []).filter(r => !r.approved).length ? ` <span class="badge bg-warning text-dark ms-1">${(res.reviews || []).filter(r => !r.approved).length}</span>` : ''}`)}
               </div>
 
               ${this.navItem('reports', 'bi-file-earmark-bar-graph', 'Report Center')}
@@ -844,13 +846,25 @@ const adminPanel = {
     if (res && res.ok) { this.editingIds.brands = null; await app.refreshBootstrap(); this.render('brands'); showToast('Brand saved!'); }
   },
 
-  // ==================== 7. CATEGORY MANAGEMENT (WITH ON-CLICK SUB & CHILD CATEGORIES) ====================
+  // ==================== 7. CATEGORY MANAGEMENT (CLICK-TO-EXPAND MAIN -> SUB -> CHILD) ====================
+  toggleCategoryNode(catId) {
+    this.expandedCatId = this.expandedCatId === catId ? null : catId;
+    this.expandedSubKey = null;
+    this.render('categories');
+  },
+
+  toggleSubCategoryNode(catId, sIdx) {
+    const key = `${catId}::${sIdx}`;
+    this.expandedSubKey = this.expandedSubKey === key ? null : key;
+    this.render('categories');
+  },
+
   tabCategories() {
     const all = app.data.categories || [];
     const f = this.filters.categories;
     const editItem = this.editingIds.categories ? all.find((x) => x.id === this.editingIds.categories) : null;
     const pills = [
-      { id: 'all', label: 'All Categories', count: all.length },
+      { id: 'all', label: 'All Main Categories', count: all.length },
       { id: 'active', label: 'Active', count: all.filter((x) => x.active !== false).length },
       { id: 'inactive', label: 'Inactive', count: all.filter((x) => x.active === false).length }
     ];
@@ -858,77 +872,101 @@ const adminPanel = {
     if (f.search) list = list.filter((x) => (x.name || '').toLowerCase().includes(f.search.toLowerCase()));
 
     return `
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0"><i class="bi bi-diagram-3 text-success me-2"></i>Category, Sub-Category &amp; Child Management</h5>
-        <input class="form-control form-control-sm" style="width:200px;" placeholder="Search categories..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('categories', this.value, 'categories')" />
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold mb-0"><i class="bi bi-diagram-3 text-success me-2"></i>Category Management</h5>
+          <small class="text-muted">Click a Main Category to view Sub-Categories, then click a Sub-Category to view Child Categories.</small>
+        </div>
+        <input class="form-control form-control-sm" style="width:220px;" placeholder="Search main categories..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('categories', this.value, 'categories')" />
       </div>
       ${this.renderFilterPills('categories', pills, 'categories')}
 
       <form class="p-3 bg-light rounded-4 border mb-4" onsubmit="adminPanel.saveCategory(event)">
         <div class="row g-2 align-items-end">
-          <div class="col-md-3"><label class="form-label small fw-bold">Category Name *</label><input required name="name" class="form-control form-control-sm" value="${escapeHtml(editItem?.name || '')}" oninput="const s=this.form.slug; if(s) s.value=adminPanel.slugify(this.value);" /></div>
+          <div class="col-md-3"><label class="form-label small fw-bold">Main Category Name *</label><input required name="name" class="form-control form-control-sm" value="${escapeHtml(editItem?.name || '')}" oninput="const s=this.form.slug; if(s) s.value=adminPanel.slugify(this.value);" /></div>
           <div class="col-md-2"><label class="form-label small fw-bold">Slug (Auto)</label><input name="slug" class="form-control form-control-sm" value="${escapeHtml(editItem?.slug || '')}" /></div>
           <div class="col-md-3"><label class="form-label small fw-bold">Image URL</label><input name="image" class="form-control form-control-sm" value="${escapeHtml(editItem?.image || '')}" oninput="const p=document.getElementById('cat-prev'); if(p) p.src=this.value||'/assets/img/logo.jpg';" /></div>
           <div class="col-md-1 text-center"><img id="cat-prev" src="${editItem?.image || '/assets/img/logo.jpg'}" style="width:36px;height:36px;object-fit:contain;border-radius:8px;border:1px solid #cbd5e1;" /></div>
           <div class="col-md-3 d-flex gap-1">
             <select name="active" class="form-select form-select-sm"><option value="true" ${(!editItem || editItem.active !== false) ? 'selected' : ''}>Active</option><option value="false" ${editItem?.active === false ? 'selected' : ''}>Inactive</option></select>
             <button class="btn nw-btn-green btn-sm text-nowrap">${editItem ? 'Update' : 'Add Cat'}</button>
+            ${editItem ? `<button type="button" class="btn btn-outline-secondary btn-sm" onclick="adminPanel.editingIds.categories=null; adminPanel.render('categories')">Cancel</button>` : ''}
           </div>
         </div>
       </form>
 
-      <div class="d-grid gap-3">
+      <div class="d-grid gap-2">
         ${list.map((c) => {
           const subs = Array.isArray(c.subCategories) ? c.subCategories : [];
+          const isOpen = this.expandedCatId === c.id;
           return `
-            <div class="p-3 border rounded-4 bg-white">
-              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 pb-2 border-bottom">
-                <div class="d-flex align-items-center gap-2">
-                  <img src="${c.image || '/assets/img/logo.jpg'}" style="width:40px;height:40px;object-fit:contain;border-radius:8px;border:1px solid #e2e8f0;" />
+            <div class="nw-cat-node ${isOpen ? 'is-open' : ''}">
+              <div class="nw-cat-header d-flex flex-wrap justify-content-between align-items-center gap-2" onclick="adminPanel.toggleCategoryNode('${c.id}')">
+                <div class="d-flex align-items-center gap-3">
+                  <i class="bi bi-chevron-right nw-cat-chevron fs-5"></i>
+                  <img src="${c.image || '/assets/img/logo.jpg'}" style="width:42px;height:42px;object-fit:contain;border-radius:10px;border:1px solid #e2e8f0;background:#fff;padding:2px;" />
                   <div>
-                    <span class="fw-bold">${escapeHtml(c.name)}</span>
-                    <span class="badge ${c.active !== false ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'} ms-1">${c.active !== false ? 'Active' : 'Inactive'}</span>
-                    <div class="small text-muted">Slug: ${escapeHtml(c.slug || '')}</div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                      <span class="fw-bold text-dark">${escapeHtml(c.name)}</span>
+                      <span class="badge ${c.active !== false ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'}">${c.active !== false ? 'Active' : 'Inactive'}</span>
+                      <span class="badge bg-primary-subtle text-primary rounded-pill">${subs.length} Sub</span>
+                    </div>
+                    <div class="small text-muted">Slug: <code>${escapeHtml(c.slug || '')}</code></div>
                   </div>
                 </div>
-                <div class="d-flex gap-1">
-                  <button class="btn btn-sm btn-outline-success" onclick="adminPanel.addSubCatPrompt('${c.id}')">+ Sub Category</button>
-                  <button class="btn btn-sm btn-outline-primary" onclick="adminPanel.editingIds.categories='${c.id}'; adminPanel.render('categories')"><i class="bi bi-pencil"></i></button>
-                  <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteCol('categories', '${c.id}', 'categories')"><i class="bi bi-trash"></i></button>
+                <div class="d-flex gap-1" onclick="event.stopPropagation()">
+                  <button class="btn btn-sm btn-outline-success" onclick="adminPanel.addSubCatPrompt('${c.id}')"><i class="bi bi-plus-lg me-1"></i>Sub Category</button>
+                  <button class="btn btn-sm btn-outline-primary" title="Edit Category" onclick="adminPanel.editingIds.categories='${c.id}'; adminPanel.render('categories')"><i class="bi bi-pencil"></i></button>
+                  <button class="btn btn-sm btn-outline-danger" title="Delete Category" onclick="adminPanel.deleteCol('categories', '${c.id}', 'categories')"><i class="bi bi-trash"></i></button>
                 </div>
               </div>
 
-              <div class="ps-2">
-                ${subs.length ? subs.map((s, sIdx) => {
-                  const sName = typeof s === 'string' ? s : s.name;
-                  const children = (typeof s === 'object' && Array.isArray(s.children)) ? s.children : [];
-                  return `
-                    <div class="p-2 mb-2 rounded-3 bg-light border">
-                      <div class="d-flex justify-content-between align-items-center small">
-                        <span class="fw-bold text-dark"><i class="bi bi-arrow-return-right text-success me-1"></i>${escapeHtml(sName)}</span>
-                        <div class="d-flex gap-1">
-                          <button class="btn btn-xs btn-outline-success py-0 px-2" onclick="adminPanel.addChildCatPrompt('${c.id}', ${sIdx})">+ Child</button>
-                          <button class="btn btn-xs btn-outline-primary py-0 px-2" onclick="adminPanel.editSubCatPrompt('${c.id}', ${sIdx})"><i class="bi bi-pencil"></i></button>
-                          <button class="btn btn-xs btn-outline-danger py-0 px-2" onclick="adminPanel.deleteSubCat('${c.id}', ${sIdx})"><i class="bi bi-trash"></i></button>
+              ${isOpen ? `
+                <div class="px-3 pb-3 pt-2 border-top bg-light nw-admin-reveal">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <small class="fw-bold text-success text-uppercase" style="letter-spacing:0.4px;"><i class="bi bi-diagram-2 me-1"></i>Sub-Categories of ${escapeHtml(c.name)}</small>
+                    <small class="text-muted">Click any sub-category to view child categories</small>
+                  </div>
+                  ${subs.length ? `<div class="d-grid gap-2">${subs.map((s, sIdx) => {
+                    const sName = typeof s === 'string' ? s : s.name;
+                    const children = (typeof s === 'object' && Array.isArray(s.children)) ? s.children : [];
+                    const isSubOpen = this.expandedSubKey === `${c.id}::${sIdx}`;
+                    return `
+                      <div class="nw-sub-node ${isSubOpen ? 'is-open' : ''}">
+                        <div class="nw-sub-header d-flex justify-content-between align-items-center gap-2" onclick="adminPanel.toggleSubCategoryNode('${c.id}', ${sIdx})">
+                          <div class="d-flex align-items-center gap-2 small">
+                            <i class="bi ${isSubOpen ? 'bi-chevron-down text-info' : 'bi-chevron-right text-muted'}"></i>
+                            <span class="fw-bold text-dark">${escapeHtml(sName)}</span>
+                            <span class="badge bg-info-subtle text-info rounded-pill">${children.length} Child</span>
+                          </div>
+                          <div class="d-flex gap-1" onclick="event.stopPropagation()">
+                            <button class="btn btn-xs btn-outline-success py-0 px-2" onclick="adminPanel.addChildCatPrompt('${c.id}', ${sIdx})">+ Child</button>
+                            <button class="btn btn-xs btn-outline-primary py-0 px-2" onclick="adminPanel.editSubCatPrompt('${c.id}', ${sIdx})"><i class="bi bi-pencil"></i></button>
+                            <button class="btn btn-xs btn-outline-danger py-0 px-2" onclick="adminPanel.deleteSubCat('${c.id}', ${sIdx})"><i class="bi bi-trash"></i></button>
+                          </div>
                         </div>
-                      </div>
-                      ${children.length ? `
-                        <div class="d-flex flex-wrap gap-1 mt-2 ps-3">
-                          ${children.map((ch, chIdx) => {
-                            const chName = typeof ch === 'string' ? ch : ch.name;
-                            return `
-                              <span class="badge bg-white text-dark border d-inline-flex align-items-center gap-1 py-1 px-2">
-                                ${escapeHtml(chName)}
-                                <i class="bi bi-pencil text-primary ms-1" style="cursor:pointer;" onclick="adminPanel.editChildCatPrompt('${c.id}', ${sIdx}, ${chIdx})"></i>
-                                <i class="bi bi-x text-danger" style="cursor:pointer;" onclick="adminPanel.deleteChildCat('${c.id}', ${sIdx}, ${chIdx})"></i>
-                              </span>`;
-                          }).join('')}
-                        </div>` : ''}
-                    </div>`;
-                }).join('') : '<small class="text-muted">No sub-categories yet. Click "+ Sub Category" above.</small>'}
-              </div>
+                        ${isSubOpen ? `
+                          <div class="px-3 pb-3 pt-2 border-top bg-light nw-admin-reveal">
+                            <small class="d-block fw-bold text-info mb-2"><i class="bi bi-tags me-1"></i>Child Categories under ${escapeHtml(sName)}</small>
+                            ${children.length ? `
+                              <div class="d-flex flex-wrap gap-2">
+                                ${children.map((ch, chIdx) => {
+                                  const chName = typeof ch === 'string' ? ch : ch.name;
+                                  return `
+                                    <span class="nw-child-chip">
+                                      <i class="bi bi-dot text-primary fs-5 lh-1"></i>
+                                      <span>${escapeHtml(chName)}</span>
+                                      <i class="bi bi-pencil text-primary ms-1" style="cursor:pointer;" title="Edit Child" onclick="adminPanel.editChildCatPrompt('${c.id}', ${sIdx}, ${chIdx})"></i>
+                                      <i class="bi bi-x-circle text-danger" style="cursor:pointer;" title="Delete Child" onclick="adminPanel.deleteChildCat('${c.id}', ${sIdx}, ${chIdx})"></i>
+                                    </span>`;
+                                }).join('')}
+                              </div>` : '<small class="text-muted">No child categories yet. Click "+ Child" to add one.</small>'}
+                          </div>` : ''}
+                      </div>`;
+                  }).join('')}</div>` : '<div class="p-3 text-center text-muted small bg-white rounded-3 border">No sub-categories yet. Click "+ Sub Category" above.</div>'}
+                </div>` : ''}
             </div>`;
-        }).join('')}
+        }).join('') || '<div class="text-center text-muted py-4">No categories match your filter.</div>'}
       </div>`;
   },
 
@@ -950,7 +988,7 @@ const adminPanel = {
 
   async updateCategorySubs(cat) {
     const res = await api.put('admin/categories', { id: cat.id, subCategories: cat.subCategories });
-    if (res && res.ok) { await app.refreshBootstrap(); this.render('categories'); showToast('Sub-category updated!'); }
+    if (res && res.ok) { await app.refreshBootstrap(); this.render('categories'); showToast('Category tree updated!'); }
   },
 
   addSubCatPrompt(catId) {
@@ -960,6 +998,7 @@ const adminPanel = {
     if (!cat) return;
     cat.subCategories = Array.isArray(cat.subCategories) ? [...cat.subCategories] : [];
     cat.subCategories.push({ id: 'sub_' + Date.now(), name: name.trim(), slug: this.slugify(name), children: [] });
+    this.expandedCatId = catId;
     this.updateCategorySubs(cat);
   },
 
@@ -970,6 +1009,7 @@ const adminPanel = {
     const name = prompt('Edit Sub-Category Name:', cur.name);
     if (!name || !name.trim()) return;
     cat.subCategories[sIdx] = { ...cur, name: name.trim(), slug: this.slugify(name) };
+    this.expandedCatId = catId;
     this.updateCategorySubs(cat);
   },
 
@@ -978,6 +1018,8 @@ const adminPanel = {
     const cat = (app.data.categories || []).find((c) => c.id === catId);
     if (!cat) return;
     cat.subCategories.splice(sIdx, 1);
+    this.expandedCatId = catId;
+    this.expandedSubKey = null;
     this.updateCategorySubs(cat);
   },
 
@@ -989,6 +1031,8 @@ const adminPanel = {
     if (typeof cat.subCategories[sIdx] === 'string') cat.subCategories[sIdx] = { name: cat.subCategories[sIdx], children: [] };
     cat.subCategories[sIdx].children = cat.subCategories[sIdx].children || [];
     cat.subCategories[sIdx].children.push({ id: 'ch_' + Date.now(), name: name.trim(), slug: this.slugify(name) });
+    this.expandedCatId = catId;
+    this.expandedSubKey = `${catId}::${sIdx}`;
     this.updateCategorySubs(cat);
   },
 
@@ -1000,6 +1044,8 @@ const adminPanel = {
     const name = prompt('Edit Child-Category Name:', curName);
     if (!name || !name.trim()) return;
     sub.children[chIdx] = { id: 'ch_' + Date.now(), name: name.trim(), slug: this.slugify(name) };
+    this.expandedCatId = catId;
+    this.expandedSubKey = `${catId}::${sIdx}`;
     this.updateCategorySubs(cat);
   },
 
@@ -1008,6 +1054,8 @@ const adminPanel = {
     const sub = cat && cat.subCategories[sIdx];
     if (!sub || !sub.children) return;
     sub.children.splice(chIdx, 1);
+    this.expandedCatId = catId;
+    this.expandedSubKey = `${catId}::${sIdx}`;
     this.updateCategorySubs(cat);
   },
 
@@ -1185,6 +1233,25 @@ const adminPanel = {
   },
 
   // ==================== 11. ORDERS LIST & 13. ADD ORDER / CUSTOM ORDER BUILDER ====================
+  getOrderStatusClass(status) {
+    const map = {
+      Pending: 'nw-st-pending',
+      Confirmed: 'nw-st-confirmed',
+      Processing: 'nw-st-processing',
+      Shipped: 'nw-st-shipped',
+      Delivered: 'nw-st-delivered',
+      Cancelled: 'nw-st-cancelled'
+    };
+    return map[status] || 'nw-st-pending';
+  },
+
+  getPayStatusClass(ps) {
+    const s = String(ps || '').toLowerCase();
+    if (s === 'paid') return 'nw-pay-paid';
+    if (s.includes('pending')) return 'nw-pay-pending';
+    return 'nw-pay-unpaid';
+  },
+
   tabOrders() {
     const all = this.overview.orders || [];
     const f = this.filters.orders;
@@ -1195,6 +1262,7 @@ const adminPanel = {
       { id: 'Processing', label: 'Processing', count: all.filter((o) => o.status === 'Processing').length },
       { id: 'Shipped', label: 'Shipped', count: all.filter((o) => o.status === 'Shipped').length },
       { id: 'Delivered', label: 'Delivered', count: all.filter((o) => o.status === 'Delivered').length },
+      { id: 'Cancelled', label: 'Cancelled', count: all.filter((o) => o.status === 'Cancelled').length },
       { id: 'Unpaid', label: 'Unpaid', count: all.filter((o) => String(o.paymentStatus).toLowerCase() !== 'paid').length },
       { id: 'Paid', label: 'Paid', count: all.filter((o) => String(o.paymentStatus).toLowerCase() === 'paid').length }
     ];
@@ -1209,44 +1277,94 @@ const adminPanel = {
       list = list.filter((o) => (o.id + ' ' + o.customerName + ' ' + o.phone + ' ' + (o.txId || '')).toLowerCase().includes(q));
     }
 
+    const paidTotal = all.filter((o) => String(o.paymentStatus).toLowerCase() === 'paid').reduce((s, o) => s + Number(o.total || 0), 0);
+    const pendingCnt = all.filter((o) => o.status === 'Pending').length;
+    const transitCnt = all.filter((o) => ['Confirmed', 'Processing', 'Shipped'].includes(o.status)).length;
+    const deliveredCnt = all.filter((o) => o.status === 'Delivered').length;
+
     return `
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h5 class="fw-bold mb-0"><i class="bi bi-bag-check text-success me-2"></i>Orders List (${list.length})</h5>
+        <div>
+          <h5 class="fw-bold mb-0"><i class="bi bi-bag-check text-success me-2"></i>Orders Management (${list.length})</h5>
+          <small class="text-muted">Live order pipeline with color-coded status &amp; payment tracking</small>
+        </div>
         <div class="d-flex gap-2">
-          <input class="form-control form-control-sm" style="width:210px;" placeholder="Search ID, Phone, TxID..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('orders', this.value, 'orders')" />
+          <input class="form-control form-control-sm" style="width:220px;" placeholder="Search ID, Phone, TxID..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('orders', this.value, 'orders')" />
           <button class="btn nw-btn-orange btn-sm" onclick="adminPanel.orderBuilder={search:'',items:[],discount:0,deliveryFee:90,isCustom:false}; adminPanel.render('add-order')">+ Add Order</button>
         </div>
       </div>
+
+      <div class="row g-2 mb-3">
+        <div class="col-6 col-md-3">
+          <div class="nw-mini-stat" style="background:linear-gradient(135deg,#0F172A,#1E293B);">
+            <small class="text-white-50 d-block">Pending Orders</small>
+            <span class="fs-5 fw-bold text-warning">${pendingCnt}</span>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="nw-mini-stat" style="background:linear-gradient(135deg,#1E3A8A,#3B82F6);">
+            <small class="text-white-50 d-block">Active / In-Transit</small>
+            <span class="fs-5 fw-bold">${transitCnt}</span>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="nw-mini-stat" style="background:linear-gradient(135deg,#065F46,#10B981);">
+            <small class="text-white-50 d-block">Delivered</small>
+            <span class="fs-5 fw-bold">${deliveredCnt}</span>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="nw-mini-stat" style="background:linear-gradient(135deg,#7C2D12,#EA580C);">
+            <small class="text-white-50 d-block">Paid Revenue</small>
+            <span class="fs-5 fw-bold">৳${paidTotal.toLocaleString()}</span>
+          </div>
+        </div>
+      </div>
+
       ${this.renderFilterPills('orders', pills, 'orders')}
 
       <div class="d-grid gap-3">
         ${list.map((o) => `
-          <div class="p-3 border rounded-4 bg-white">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-2 border-bottom">
-              <div>
-                <span class="badge bg-dark">${escapeHtml(o.id)}</span>
-                <span class="fw-bold ms-1">${escapeHtml(o.customerName)}</span>
-                <small class="text-muted ms-1">(${escapeHtml(o.phone)})</small>
-                <div class="small text-muted">${escapeHtml(o.address)} • ${escapeHtml(o.deliveryArea)}</div>
+          <div class="nw-order-card nw-admin-reveal" data-status="${escapeHtml(o.status)}">
+            <div class="nw-order-head d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="nw-order-id-pill">${escapeHtml(o.id)}</span>
+                <span class="nw-status-badge ${this.getOrderStatusClass(o.status)}">
+                  <i class="bi bi-circle-fill" style="font-size:0.45rem;"></i>${escapeHtml(o.status)}
+                </span>
+                <span class="nw-status-badge ${this.getPayStatusClass(o.paymentStatus)}">
+                  ${escapeHtml(o.paymentStatus || 'Unpaid')}
+                </span>
+                <small class="text-muted"><i class="bi bi-clock me-1"></i>${o.createdAt ? new Date(o.createdAt).toLocaleString() : ''}</small>
               </div>
               <div class="d-flex flex-wrap align-items-center gap-2">
-                <select class="form-select form-select-sm w-auto" onchange="adminPanel.updateOrderField('${o.id}', {paymentStatus: this.value})">
+                <select class="form-select form-select-sm w-auto fw-semibold" style="border-color:#CBD5E1;" onchange="adminPanel.updateOrderField('${o.id}', {paymentStatus: this.value})">
                   ${['Unpaid', 'Pending Verification', 'Paid'].map((ps) => `<option value="${ps}" ${o.paymentStatus === ps ? 'selected' : ''}>Pay: ${ps}</option>`).join('')}
                 </select>
-                <select class="form-select form-select-sm w-auto" onchange="adminPanel.updateOrderField('${o.id}', {status: this.value, digitalApproved: ['Confirmed','Processing','Shipped','Delivered'].includes(this.value)})">
+                <select class="form-select form-select-sm w-auto fw-semibold" style="border-color:#CBD5E1;" onchange="adminPanel.updateOrderField('${o.id}', {status: this.value, digitalApproved: ['Confirmed','Processing','Shipped','Delivered'].includes(this.value)})">
                   ${['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map((st) => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
                 </select>
-                <a href="/print.html?order=${encodeURIComponent(o.id)}" target="_blank" class="btn btn-sm btn-outline-dark"><i class="bi bi-printer"></i></a>
-                <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteOrder('${o.id}')"><i class="bi bi-trash"></i></button>
+                <a href="/print.html?order=${encodeURIComponent(o.id)}" target="_blank" class="btn btn-sm btn-outline-dark" title="Print Invoice"><i class="bi bi-printer"></i></a>
+                <button class="btn btn-sm btn-outline-danger" title="Delete Order" onclick="adminPanel.deleteOrder('${o.id}')"><i class="bi bi-trash"></i></button>
               </div>
             </div>
-            <div class="row g-2 small align-items-center">
-              <div class="col-md-7">
-                ${(o.items || []).map((it) => `<span class="badge bg-light text-dark border me-1 mb-1">${escapeHtml(it.name)} ${it.variant ? '(' + escapeHtml(it.variant) + ')' : ''} × ${it.qty} = ৳${Number(it.price) * Number(it.qty)}</span>`).join('')}
-              </div>
-              <div class="col-md-5 text-md-end">
-                <span class="text-muted">${escapeHtml(o.paymentMethod)} ${o.txId ? `| Tx: <code>${escapeHtml(o.txId)}</code>` : ''}</span>
-                <div class="fw-bold text-success fs-6">Total: ৳${Number(o.total || 0).toLocaleString()}</div>
+
+            <div class="p-3">
+              <div class="row g-3 align-items-center">
+                <div class="col-md-5">
+                  <div class="fw-bold text-dark"><i class="bi bi-person-circle text-success me-1"></i>${escapeHtml(o.customerName)}</div>
+                  <div class="small text-muted"><i class="bi bi-telephone me-1"></i>${escapeHtml(o.phone || 'N/A')}</div>
+                  <div class="small text-muted mt-1"><i class="bi bi-geo-alt text-danger me-1"></i>${escapeHtml(o.address)} • <span class="fw-semibold text-dark">${escapeHtml(o.deliveryArea)}</span></div>
+                </div>
+                <div class="col-md-4">
+                  <div class="d-flex flex-wrap gap-1">
+                    ${(o.items || []).map((it) => `<span class="badge bg-light text-dark border py-1 px-2">${escapeHtml(it.name)} ${it.variant ? '(' + escapeHtml(it.variant) + ')' : ''} × <strong>${it.qty}</strong> <span class="text-success">৳${Number(it.price) * Number(it.qty)}</span></span>`).join('')}
+                  </div>
+                </div>
+                <div class="col-md-3 text-md-end">
+                  <div class="small text-muted">${escapeHtml(o.paymentMethod)}${o.txId ? `<br/>Tx: <code class="text-primary">${escapeHtml(o.txId)}</code>` : ''}</div>
+                  <div class="fs-5 fw-bold text-success mt-1">৳${Number(o.total || 0).toLocaleString()}</div>
+                </div>
               </div>
             </div>
           </div>`).join('') || '<div class="text-center text-muted py-4">No orders match filter.</div>'}
@@ -1440,46 +1558,115 @@ const adminPanel = {
       </div>`;
   },
 
-  // ==================== 14. CUSTOMERS LIST ====================
+  // ==================== 14. CUSTOMERS LIST (EDIT / DELETE / BLOCK) ====================
   tabCustomers() {
     const all = this.overview.customers || [];
     const f = this.filters.customers;
+    const isBlocked = (c) => c.status === 'Blocked' || c.active === false;
+    const editItem = this.editingIds.customers ? all.find((x) => x.id === this.editingIds.customers) : null;
     const pills = [
       { id: 'all', label: 'All Customers', count: all.length },
-      { id: 'active', label: 'Active', count: all.filter((c) => c.status !== 'Blocked').length },
-      { id: 'blocked', label: 'Blocked', count: all.filter((c) => c.status === 'Blocked').length }
+      { id: 'active', label: 'Active', count: all.filter((c) => !isBlocked(c)).length },
+      { id: 'blocked', label: 'Blocked', count: all.filter((c) => isBlocked(c)).length }
     ];
-    let list = f.pill === 'all' ? all : f.pill === 'blocked' ? all.filter((c) => c.status === 'Blocked') : all.filter((c) => c.status !== 'Blocked');
+    let list = f.pill === 'all' ? all : f.pill === 'blocked' ? all.filter((c) => isBlocked(c)) : all.filter((c) => !isBlocked(c));
     if (f.search) list = list.filter((c) => (c.id + ' ' + c.name + ' ' + c.phone + ' ' + c.email).toLowerCase().includes(f.search.toLowerCase()));
 
     return `
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0"><i class="bi bi-people text-success me-2"></i>Customers List (${list.length})</h5>
-        <input class="form-control form-control-sm" style="width:200px;" placeholder="Search ID, Name, Phone..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('customers', this.value, 'customers')" />
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold mb-0"><i class="bi bi-people text-success me-2"></i>Customers List (${list.length})</h5>
+          <small class="text-muted">Edit customer profiles, block/unblock access, or remove accounts</small>
+        </div>
+        <input class="form-control form-control-sm" style="width:220px;" placeholder="Search ID, Name, Phone..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('customers', this.value, 'customers')" />
       </div>
       ${this.renderFilterPills('customers', pills, 'customers')}
-      <div class="table-responsive">
-        <table class="table table-hover small align-middle">
-          <thead class="table-light"><tr><th>User ID</th><th>Name</th><th>Phone</th><th>Email</th><th>Address</th><th>Status</th><th class="text-end">Action</th></tr></thead>
-          <tbody>
-            ${list.map((c) => `
-              <tr>
-                <td><code>${escapeHtml(c.id)}</code></td>
-                <td class="fw-bold">${escapeHtml(c.name)}</td>
-                <td>${escapeHtml(c.phone || '')}</td>
-                <td>${escapeHtml(c.email || '')}</td>
-                <td>${escapeHtml(c.address || 'N/A')}</td>
-                <td>
-                  <select class="form-select form-select-sm w-auto" onchange="api.put('admin/customers',{id:'${c.id}',status:this.value}).then(()=>showToast('Customer updated!'))">
-                    <option value="Active" ${c.status !== 'Blocked' ? 'selected' : ''}>Active</option>
-                    <option value="Blocked" ${c.status === 'Blocked' ? 'selected' : ''}>Blocked</option>
-                  </select>
-                </td>
-                <td class="text-end"><button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteColDirect('customers', '${c.id}', 'customers')"><i class="bi bi-trash"></i></button></td>
-              </tr>`).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">No customers found.</td></tr>'}
-          </tbody>
-        </table>
+
+      ${editItem ? `
+        <form class="p-3 bg-light rounded-4 border border-primary mb-4 nw-admin-reveal" onsubmit="adminPanel.saveCustomerEdit(event)">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold text-primary mb-0"><i class="bi bi-pencil-square me-1"></i>Edit Customer: ${escapeHtml(editItem.name)}</h6>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="adminPanel.editingIds.customers=null; adminPanel.render('customers')">Cancel</button>
+          </div>
+          <div class="row g-2">
+            <div class="col-md-3"><label class="form-label small fw-bold">Full Name *</label><input required name="name" class="form-control form-control-sm" value="${escapeHtml(editItem.name || '')}" /></div>
+            <div class="col-md-3"><label class="form-label small fw-bold">Phone</label><input name="phone" class="form-control form-control-sm" value="${escapeHtml(editItem.phone || '')}" /></div>
+            <div class="col-md-3"><label class="form-label small fw-bold">Email *</label><input required type="email" name="email" class="form-control form-control-sm" value="${escapeHtml(editItem.email || '')}" /></div>
+            <div class="col-md-3">
+              <label class="form-label small fw-bold">Account Status</label>
+              <select name="status" class="form-select form-select-sm">
+                <option value="Active" ${!isBlocked(editItem) ? 'selected' : ''}>Active</option>
+                <option value="Blocked" ${isBlocked(editItem) ? 'selected' : ''}>Blocked</option>
+              </select>
+            </div>
+            <div class="col-md-9"><label class="form-label small fw-bold">Address</label><input name="address" class="form-control form-control-sm" value="${escapeHtml(editItem.address || '')}" /></div>
+            <div class="col-md-3 d-flex align-items-end"><button class="btn nw-btn-green btn-sm w-100">Save Changes</button></div>
+          </div>
+        </form>` : ''}
+
+      <div class="d-grid gap-2">
+        ${list.map((c) => {
+          const blocked = isBlocked(c);
+          const initials = (c.name || 'U').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+          return `
+            <div class="nw-admin-card p-3 nw-admin-reveal">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="nw-avatar-circle ${blocked ? 'is-blocked' : ''}">${escapeHtml(initials)}</div>
+                  <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                      <span class="fw-bold text-dark">${escapeHtml(c.name)}</span>
+                      <span class="badge ${blocked ? 'nw-st-cancelled' : 'nw-st-delivered'}">${blocked ? 'Blocked' : 'Active'}</span>
+                      <code class="small text-muted">${escapeHtml(c.id)}</code>
+                    </div>
+                    <div class="small text-muted mt-1">
+                      <i class="bi bi-telephone me-1"></i>${escapeHtml(c.phone || 'N/A')} &bull;
+                      <i class="bi bi-envelope ms-1 me-1"></i>${escapeHtml(c.email || 'N/A')}
+                    </div>
+                    <div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>${escapeHtml(c.address || 'No address saved')}</div>
+                  </div>
+                </div>
+                <div class="d-flex flex-wrap gap-1">
+                  <button class="btn btn-sm btn-outline-primary" title="Edit Customer" onclick="adminPanel.editingIds.customers='${c.id}'; adminPanel.render('customers')"><i class="bi bi-pencil me-1"></i>Edit</button>
+                  <button class="btn btn-sm ${blocked ? 'btn-outline-success' : 'btn-outline-warning'}" onclick="adminPanel.toggleBlockCustomer('${c.id}', ${!blocked})">
+                    <i class="bi ${blocked ? 'bi-unlock' : 'bi-slash-circle'} me-1"></i>${blocked ? 'Unblock' : 'Block'}
+                  </button>
+                  <button class="btn btn-sm btn-outline-danger" title="Delete Customer" onclick="adminPanel.deleteColDirect('customers', '${c.id}', 'customers')"><i class="bi bi-trash"></i></button>
+                </div>
+              </div>
+            </div>`;
+        }).join('') || '<div class="text-center text-muted py-4">No customers found.</div>'}
       </div>`;
+  },
+
+  async saveCustomerEdit(e) {
+    e.preventDefault();
+    const f = e.target;
+    const status = f.status.value;
+    const res = await api.put('admin/customers', {
+      id: this.editingIds.customers,
+      name: f.name.value.trim(),
+      phone: f.phone.value.trim(),
+      email: f.email.value.trim(),
+      address: f.address.value.trim(),
+      status,
+      active: status !== 'Blocked'
+    });
+    if (res && res.ok) {
+      this.editingIds.customers = null;
+      showToast('Customer updated!');
+      this.render('customers');
+    }
+  },
+
+  async toggleBlockCustomer(id, shouldBlock) {
+    if (!confirm(shouldBlock ? 'Block this customer account?' : 'Unblock this customer account?')) return;
+    const status = shouldBlock ? 'Blocked' : 'Active';
+    const res = await api.put('admin/customers', { id, status, active: !shouldBlock });
+    if (res && res.ok) {
+      showToast(shouldBlock ? 'Customer blocked!' : 'Customer unblocked!');
+      this.render('customers');
+    }
   },
 
   // ==================== 15. REPORT CENTER (LIST FORMAT, 60/PAGE, ISOLATED PRINT) ====================
@@ -1740,10 +1927,75 @@ const adminPanel = {
   },
 
   tabReviews() {
-    const revs = this.overview.reviews || [];
+    const all = this.overview.reviews || [];
+    const f = this.filters.reviews || { search: '', pill: 'all' };
+    const pendingCount = all.filter((r) => !r.approved).length;
+    const approvedCount = all.filter((r) => r.approved).length;
+    const pills = [
+      { id: 'all', label: 'All Reviews', count: all.length },
+      { id: 'pending', label: 'Pending Approval', count: pendingCount },
+      { id: 'approved', label: 'Approved (Live)', count: approvedCount }
+    ];
+    let list = f.pill === 'pending' ? all.filter((r) => !r.approved) : f.pill === 'approved' ? all.filter((r) => r.approved) : all;
+    if (f.search) {
+      const q = f.search.toLowerCase();
+      list = list.filter((r) => ((r.author || '') + ' ' + (r.productName || '') + ' ' + (r.comment || '')).toLowerCase().includes(q));
+    }
+
     return `
-      <h5 class="fw-bold mb-3"><i class="bi bi-chat-quote text-success me-2"></i>Customer Reviews (${revs.length})</h5>
-      <div class="d-grid gap-2">${revs.map((r) => `<div class="p-3 border rounded-3 small bg-white d-flex justify-content-between"><div><strong>${escapeHtml(r.author)}</strong> (${r.rating}★) on <em>${escapeHtml(r.productName)}</em><div>${escapeHtml(r.comment)}</div></div><button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteColDirect('reviews','${r.id}','reviews')"><i class="bi bi-trash"></i></button></div>`).join('')}</div>`;
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold mb-0"><i class="bi bi-chat-quote text-success me-2"></i>Customer Reviews (${list.length})</h5>
+          <small class="text-muted">Reviews appear in Customer View only after Admin Approval.</small>
+        </div>
+        <input class="form-control form-control-sm" style="width:210px;" placeholder="Search author or product..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('reviews', this.value, 'reviews')" />
+      </div>
+      ${this.renderFilterPills('reviews', pills, 'reviews')}
+
+      <div class="d-grid gap-2">
+        ${list.map((r) => `
+          <div class="nw-admin-card p-3 nw-admin-reveal" style="border-left: 4px solid ${r.approved ? '#10B981' : '#F59E0B'};">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+              <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                  <strong class="text-dark">${escapeHtml(r.author)}</strong>
+                  <span class="text-warning fw-bold">${'★'.repeat(Number(r.rating || 5))}</span>
+                  <span class="badge ${r.approved ? 'nw-st-delivered' : 'nw-st-pending'}">
+                    <i class="bi ${r.approved ? 'bi-check-circle-fill' : 'bi-hourglass-split'}"></i>
+                    ${r.approved ? 'Approved (Live)' : 'Pending Approval'}
+                  </span>
+                </div>
+                <div class="small text-muted mb-1">Product: <strong class="text-primary">${escapeHtml(r.productName || r.productId)}</strong> &bull; ${r.createdAt ? new Date(r.createdAt).toLocaleString() : ''}</div>
+                <p class="mb-0 small text-dark bg-light p-2 rounded-3 border">${escapeHtml(r.comment)}</p>
+              </div>
+              <div class="d-flex gap-1">
+                ${!r.approved
+                  ? `<button class="btn btn-sm nw-btn-green" onclick="adminPanel.setReviewApproval('${r.id}', true)"><i class="bi bi-check2-circle me-1"></i>Approve</button>`
+                  : `<button class="btn btn-sm btn-outline-warning" onclick="adminPanel.setReviewApproval('${r.id}', false)"><i class="bi bi-eye-slash me-1"></i>Hide</button>`}
+                <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteReview('${r.id}')"><i class="bi bi-trash"></i></button>
+              </div>
+            </div>
+          </div>`).join('') || '<div class="text-center text-muted py-4">No reviews found.</div>'}
+      </div>`;
+  },
+
+  async setReviewApproval(id, approved) {
+    const res = await api.put('admin/reviews', { id, approved });
+    if (res && res.ok) {
+      await app.refreshBootstrap();
+      showToast(approved ? 'Review approved & published to customer view!' : 'Review hidden from customer view.');
+      this.render('reviews');
+    }
+  },
+
+  async deleteReview(id) {
+    if (!confirm('Delete this review?')) return;
+    const res = await api.del('admin/reviews', { id });
+    if (res && res.ok) {
+      await app.refreshBootstrap();
+      showToast('Review deleted!');
+      this.render('reviews');
+    }
   },
 
   tabProfile() {

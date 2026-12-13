@@ -277,3 +277,171 @@ body {
   }
   body.printing-report #admin-report-print-area .no-print { display: none !important; }
 }
+
+/* ==================== ADMIN DIGITAL DESIGN SYSTEM & ANIMATIONS ==================== */
+@keyframes nwSlideReveal {
+  from { opacity: 0; transform: translateY(-6px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.nw-admin-reveal {
+  animation: nwSlideReveal 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.nw-admin-card {
+  background: #ffffff;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+.nw-admin-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08);
+  border-color: #CBD5E1;
+}
+
+/* Clickable Category / Sub-category Accordion Cards */
+.nw-cat-node {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  transition: all 0.22s ease;
+  overflow: hidden;
+}
+.nw-cat-node.is-open {
+  border-color: #10B981;
+  box-shadow: 0 10px 28px rgba(13, 122, 62, 0.10);
+}
+.nw-cat-header {
+  cursor: pointer;
+  padding: 14px 16px;
+  transition: background 0.2s ease;
+}
+.nw-cat-header:hover {
+  background: rgba(16, 185, 129, 0.05);
+}
+.nw-cat-chevron {
+  transition: transform 0.25s ease;
+  color: #64748B;
+}
+.nw-cat-node.is-open > .nw-cat-header .nw-cat-chevron {
+  transform: rotate(90deg);
+  color: #0D7A3E;
+}
+.nw-sub-node {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-left: 4px solid #10B981;
+  border-radius: 12px;
+  transition: all 0.2s ease;
+}
+.nw-sub-node.is-open {
+  border-color: #0EA5E9;
+  border-left-color: #0EA5E9;
+  box-shadow: 0 6px 18px rgba(14, 165, 233, 0.10);
+}
+.nw-sub-header {
+  cursor: pointer;
+  padding: 10px 14px;
+}
+.nw-sub-header:hover {
+  background: #F0F9FF;
+}
+.nw-child-chip {
+  background: linear-gradient(135deg, #F8FAFC 0%, #EEF2FF 100%);
+  border: 1px solid #CBD5E1;
+  color: #1E293B;
+  border-radius: 99px;
+  padding: 5px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.18s ease;
+}
+.nw-child-chip:hover {
+  border-color: #6366F1;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(99, 102, 241, 0.12);
+}
+
+/* Digital Order Cards & Color Management */
+.nw-order-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-left: 5px solid #64748B;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+.nw-order-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.09);
+}
+.nw-order-card[data-status="Pending"] { border-left-color: #F59E0B; }
+.nw-order-card[data-status="Confirmed"] { border-left-color: #0EA5E9; }
+.nw-order-card[data-status="Processing"] { border-left-color: #6366F1; }
+.nw-order-card[data-status="Shipped"] { border-left-color: #8B5CF6; }
+.nw-order-card[data-status="Delivered"] { border-left-color: #10B981; }
+.nw-order-card[data-status="Cancelled"] { border-left-color: #EF4444; }
+
+.nw-order-head {
+  background: linear-gradient(90deg, #F8FAFC 0%, #FFFFFF 100%);
+  border-bottom: 1px solid #F1F5F9;
+  padding: 13px 16px;
+}
+.nw-order-id-pill {
+  background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+  color: #fff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 8px;
+  letter-spacing: 0.3px;
+}
+.nw-status-badge {
+  font-size: 0.73rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 99px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.nw-st-pending { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
+.nw-st-confirmed { background: #E0F2FE; color: #0369A1; border: 1px solid #BAE6FD; }
+.nw-st-processing { background: #EEF2FF; color: #4338CA; border: 1px solid #C7D2FE; }
+.nw-st-shipped { background: #F3E8FF; color: #6D28D9; border: 1px solid #DDD6FE; }
+.nw-st-delivered { background: #D1FAE5; color: #047857; border: 1px solid #A7F3D0; }
+.nw-st-cancelled { background: #FEE2E2; color: #B91C1C; border: 1px solid #FECACA; }
+
+.nw-pay-paid { background: #ECFDF5; color: #059669; border: 1px solid #6EE7B7; }
+.nw-pay-pending { background: #FFFBEB; color: #D97706; border: 1px solid #FCD34D; }
+.nw-pay-unpaid { background: #FFF1F2; color: #E11D48; border: 1px solid #FDA4AF; }
+
+.nw-mini-stat {
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+  transition: transform 0.2s ease;
+}
+.nw-mini-stat:hover { transform: translateY(-2px); }
+
+.nw-avatar-circle {
+  width: 40px; height: 40px; border-radius: 12px;
+  background: linear-gradient(135deg, #10B981 0%, #0D7A3E 100%);
+  color: #fff; font-weight: 800; font-size: 0.95rem;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 10px rgba(13, 122, 62, 0.2);
+}
+.nw-avatar-circle.is-blocked {
+  background: linear-gradient(135deg, #F43F5E 0%, #BE123C 100%);
+  box-shadow: 0 4px 10px rgba(225, 29, 72, 0.2);
+}
