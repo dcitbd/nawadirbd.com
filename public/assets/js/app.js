@@ -1,0 +1,988 @@
+/**
+ * NAWADIR BD - Main Storefront, Customer Panel & Router
+ * 100% Dynamic via Cloudflare Storage (/api/*) - No localStorage!
+ */
+const app = {
+  data: {
+    storageEngine: 'Cloudflare Edge Storage',
+    siteSettings: {},
+    paymentMethods: [],
+    deliveryAreas: [],
+    categories: [],
+    brands: [],
+    variants: [],
+    products: [],
+    banners: [],
+    popups: [],
+    vouchers: [],
+    reviews: [],
+    cart: [],
+    favourites: [],
+    customer: null,
+    admin: null
+  },
+  currentRoute: 'home',
+  filterState: { search: '', category: '', brand: '', sort: 'featured' },
+  lastOrder: null,
+  appliedCoupon: null,
+  deferredPrompt: null,
+  popupShown: false,
+  countdownInterval: null,
+
+  async init() {
+    this.registerPWA();
+    await this.refreshBootstrap();
+    this.handleHashChange();
+    window.addEventListener('hashchange', () => this.handleHashChange());
+    hideSmartLoader();
+
+    // Show active popup ad once per session
+    setTimeout(() => {
+      if (!this.popupShown && this.currentRoute === 'home') {
+        const activePop = (this.data.popups || []).find((p) => p.active);
+        if (activePop) {
+          this.popupShown = true;
+          document.getElementById('popup-ad-title').textContent = activePop.title;
+          document.getElementById('popup-ad-body').innerHTML = `
+            <p class="mb-3">${escapeHtml(activePop.body)}</p>
+            ${activePop.code ? `<div class="p-2 bg-light border border-dashed rounded-3 fw-bold fs-5 text-success mb-3">${escapeHtml(activePop.code)}</div>` : ''}
+            <button class="btn nw-btn-orange px-4" data-bs-dismiss="modal" onclick="app.navigate('products')">${escapeHtml(activePop.ctaText || 'Shop Now')}</button>
+          `;
+          new bootstrap.Modal(document.getElementById('popupAdModal')).show();
+        }
+      }
+    }, 1200);
+  },
+
+  registerPWA() {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      this.deferredPrompt = e;
+      const btn = document.getElementById('pwa-install-btn');
+      if (btn) btn.classList.remove('d-none');
+    });
+  },
+
+  async installPWA(target = 'app') {
+    if (this.deferredPrompt) {
+      this.deferredPrompt.prompt();
+      await this.deferredPrompt.userChoice;
+      this.deferredPrompt = null;
+    } else {
+      showToast(`To install NAWADIR BD ${target} app: open browser menu and click "Add to Home Screen" or "Install App".`, 'info');
+    }
+  },
+
+  async refreshBootstrap() {
+    const res = await api.get('bootstrap');
+    if (res && res.ok) {
+      Object.assign(this.data, res);
+      this.updateHeaderWidgets();
+      const badge = document.getElementById('storage-engine-badge');
+      if (badge) badge.textContent = res.storageEngine || 'Cloudflare Edge Storage';
+    }
+  },
+
+  updateHeaderWidgets() {
+    const cartCount = (this.data.cart || []).reduce((s, i) => s + Number(i.qty || 1), 0);
+    const favCount = (this.data.favourites || []).length;
+    const cb = document.getElementById('cart-badge');
+    const fb = document.getElementById('fav-badge');
+    if (cb) cb.textContent = cartCount;
+    if (fb) fb.textContent = favCount;
+
+    const catSel = document.getElementById('global-search-cat');
+    if (catSel) {
+      const prev = catSel.value;
+      catSel.innerHTML = `<option value="">All category</option>` +
+        (this.data.categories || []).filter((c) => c.active).map((c) => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+      catSel.value = prev;
+    }
+    this.renderCartSidebar();
+  },
+
+  handleHashChange() {
+    const hash = (window.location.hash || '#home').replace(/^#/, '');
+    const [route, param] = hash.split('/');
+    this.navigate(route || 'home', param, false);
+  },
+
+  navigate(route, param = null, updateHash = true) {
+    this.currentRoute = route;
+    if (updateHash) {
+      window.location.hash = param ? `#${route}/${param}` : `#${route}`;
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (this.countdownInterval) clearInterval(this.countdownInterval);
+
+    const root = document.getElementById('app-root');
+    if (!root) return;
+
+    switch (route) {
+      case 'home': root.innerHTML = this.viewHome(); this.startDealCountdown(); break;
+      case 'products': root.innerHTML = this.viewProducts(); break;
+      case 'cart': root.innerHTML = this.viewCart(); break;
+      case 'favourites': root.innerHTML = this.viewFavourites(); break;
+      case 'categories': root.innerHTML = this.viewCategories(); break;
+      case 'contact': root.innerHTML = this.viewContact(); break;
+      case 'terms': root.innerHTML = this.viewTerms(); break;
+      case 'login': root.innerHTML = this.viewAuth('login'); break;
+      case 'register': root.innerHTML = this.viewAuth('register'); break;
+      case 'checkout': root.innerHTML = this.viewCheckout(); break;
+      case 'order-success': root.innerHTML = this.viewOrderSuccess(); break;
+      case 'vouchers': root.innerHTML = this.viewVouchers(); break;
+      case 'track': root.innerHTML = this.viewTrack(param); break;
+      case 'print': root.innerHTML = this.viewPrint(param); break;
+      case 'customer-panel': this.renderCustomerPanel(param || 'dashboard'); return;
+      case 'admin': adminPanel.render(param || 'dashboard'); return;
+      default: root.innerHTML = this.view404(); break;
+    }
+    setTimeout(animateDigitalCounters, 60);
+  },
+
+  handleHeaderSearch(e) {
+    e.preventDefault();
+    this.filterState.search = document.getElementById('global-search-input').value.trim();
+    this.filterState.category = document.getElementById('global-search-cat').value;
+    this.navigate('products');
+  },
+
+  // ---------- CART & FAVOURITES ----------
+  async addToCart(productId, variantLabel = '') {
+    const prod = this.data.products.find((p) => p.id === productId);
+    if (!prod) return;
+    let price = prod.price;
+    if (variantLabel && Array.isArray(prod.variants)) {
+      const v = prod.variants.find((x) => x.label === variantLabel);
+      if (v) price = v.price;
+    }
+    const existing = this.data.cart.find((c) => c.productId === productId && (c.variant || '') === variantLabel);
+    if (existing) existing.qty += 1;
+    else this.data.cart.push({ productId, name: prod.name, image: prod.image, variant: variantLabel, price, qty: 1 });
+
+    this.updateHeaderWidgets();
+    await api.post('cart/update', { cart: this.data.cart });
+    showToast(`${prod.name} added to cart!`);
+  },
+
+  async updateCartQty(idx, delta) {
+    if (!this.data.cart[idx]) return;
+    this.data.cart[idx].qty += delta;
+    if (this.data.cart[idx].qty <= 0) this.data.cart.splice(idx, 1);
+    this.updateHeaderWidgets();
+    await api.post('cart/update', { cart: this.data.cart });
+    if (this.currentRoute === 'cart') this.navigate('cart', null, false);
+    if (this.currentRoute === 'checkout') this.navigate('checkout', null, false);
+  },
+
+  async removeCartItem(idx) {
+    this.data.cart.splice(idx, 1);
+    this.updateHeaderWidgets();
+    await api.post('cart/update', { cart: this.data.cart });
+    if (this.currentRoute === 'cart') this.navigate('cart', null, false);
+  },
+
+  async toggleFavourite(productId) {
+    const res = await api.post('favourites/toggle', { productId });
+    if (res.ok) {
+      this.data.favourites = res.favourites;
+      this.updateHeaderWidgets();
+      showToast('Favourites updated!');
+      if (this.currentRoute === 'favourites') this.navigate('favourites', null, false);
+      else if (this.currentRoute === 'home' || this.currentRoute === 'products') this.navigate(this.currentRoute, null, false);
+    }
+  },
+
+  renderCartSidebar() {
+    const el = document.getElementById('cart-sidebar-items');
+    const subEl = document.getElementById('cart-sidebar-subtotal');
+    if (!el || !subEl) return;
+    const cart = this.data.cart || [];
+    if (cart.length === 0) {
+      el.innerHTML = `<div class="text-center text-muted py-5"><i class="bi bi-cart-x fs-1"></i><p class="mt-2">Your cart is empty</p></div>`;
+      subEl.textContent = '৳0';
+      return;
+    }
+    let total = 0;
+    el.innerHTML = cart.map((item, idx) => {
+      total += Number(item.price) * Number(item.qty);
+      return `
+        <div class="d-flex align-items-center gap-2 border-bottom py-2">
+          <img src="${item.image}" style="width:52px;height:52px;object-fit:contain;border-radius:8px;background:#f8fafc;" />
+          <div class="flex-grow-1 small">
+            <div class="fw-semibold text-truncate" style="max-width:165px;">${escapeHtml(item.name)}</div>
+            ${item.variant ? `<span class="badge bg-light text-dark border">${escapeHtml(item.variant)}</span>` : ''}
+            <div class="text-success fw-bold">৳${Number(item.price).toLocaleString()} × ${item.qty}</div>
+          </div>
+          <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-secondary" onclick="app.updateCartQty(${idx}, -1)">-</button>
+            <button class="btn btn-outline-secondary" onclick="app.updateCartQty(${idx}, 1)">+</button>
+          </div>
+        </div>`;
+    }).join('');
+    subEl.textContent = '৳' + total.toLocaleString();
+  },
+
+  // ---------- PRODUCT CARD & QUICK VIEW ----------
+  renderProductCard(p) {
+    const isFav = (this.data.favourites || []).includes(p.id);
+    const disc = p.oldPrice > p.price ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0;
+    return `
+      <div class="col-6 col-md-4 col-lg-3">
+        <div class="nw-product-card">
+          <div class="nw-product-img-wrap">
+            ${disc > 0 ? `<span class="nw-discount-badge">-${disc}%</span>` : ''}
+            ${p.type === 'digital' ? `<span class="badge bg-primary position-absolute bottom-0 start-0 m-2">Digital</span>` : ''}
+            <div class="nw-card-actions">
+              <button class="nw-card-action-btn ${isFav ? 'active' : ''}" onclick="app.toggleFavourite('${p.id}')" title="Save to Favourite"><i class="bi bi-heart${isFav ? '-fill' : ''}"></i></button>
+              <button class="nw-card-action-btn" onclick="app.openQuickView('${p.id}')" title="Quick View"><i class="bi bi-eye"></i></button>
+            </div>
+            <img src="${p.image}" alt="${escapeHtml(p.name)}" onclick="app.openQuickView('${p.id}')" style="cursor:pointer;" />
+          </div>
+          <div class="p-3 d-flex flex-column flex-grow-1">
+            <small class="text-muted">${escapeHtml(p.brand)} • ${escapeHtml(p.category)}</small>
+            <h6 class="fw-bold mt-1 mb-1 text-truncate" style="cursor:pointer;" onclick="app.openQuickView('${p.id}')">${escapeHtml(p.name)}</h6>
+            <div class="small text-warning mb-2"><i class="bi bi-star-fill"></i> ${p.rating || 5.0} <span class="text-muted">(${p.reviewsCount || 0})</span></div>
+            <div class="mt-auto">
+              <div class="d-flex align-items-baseline gap-2 mb-2">
+                <span class="fw-bold fs-5 text-success">৳${Number(p.price).toLocaleString()}</span>
+                ${p.oldPrice > p.price ? `<small class="text-muted text-decoration-line-through">৳${Number(p.oldPrice).toLocaleString()}</small>` : ''}
+              </div>
+              <button class="btn nw-btn-orange btn-sm w-100" onclick="app.addToCart('${p.id}', '${p.variants && p.variants[0] ? escapeHtml(p.variants[0].label) : ''}')">
+                <i class="bi bi-cart-plus me-1"></i> Add to Cart
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  },
+
+  openQuickView(productId) {
+    const p = this.data.products.find((x) => x.id === productId);
+    if (!p) return;
+    const revs = (this.data.reviews || []).filter((r) => r.productId === productId);
+    document.getElementById('qv-title').textContent = p.name;
+    document.getElementById('qv-body').innerHTML = `
+      <div class="row g-4">
+        <div class="col-md-5 text-center bg-light rounded-3 p-3 d-flex align-items-center justify-content-center">
+          <img src="${p.image}" class="img-fluid rounded-3" style="max-height:280px;" />
+        </div>
+        <div class="col-md-7">
+          <div class="d-flex gap-2 mb-2">
+            <span class="badge bg-success">${escapeHtml(p.category)}</span>
+            <span class="badge bg-secondary">${escapeHtml(p.brand)}</span>
+            <span class="badge bg-dark">SKU: ${escapeHtml(p.sku)}</span>
+          </div>
+          <h4 class="fw-bold">${escapeHtml(p.name)}</h4>
+          <div class="fs-4 fw-bold text-success mb-2">৳${Number(p.price).toLocaleString()}
+            ${p.oldPrice > p.price ? `<small class="fs-6 text-muted text-decoration-line-through ms-2">৳${Number(p.oldPrice).toLocaleString()}</small>` : ''}
+          </div>
+          <p class="text-muted small">${escapeHtml(p.description)}</p>
+          <div class="bg-light p-2 rounded-3 small mb-3"><strong>Specifications:</strong> ${escapeHtml(p.specs)}</div>
+          ${p.variants && p.variants.length ? `
+            <div class="mb-3">
+              <label class="form-label small fw-bold">Select Variant:</label>
+              <select id="qv-variant-select" class="form-select form-select-sm" style="max-width:240px;">
+                ${p.variants.map((v) => `<option value="${escapeHtml(v.label)}">${escapeHtml(v.label)} (৳${v.price})</option>`).join('')}
+              </select>
+            </div>` : ''}
+          <div class="d-flex gap-2">
+            <button class="btn nw-btn-orange px-4" onclick="app.addToCart('${p.id}', document.getElementById('qv-variant-select')?.value || ''); bootstrap.Modal.getInstance(document.getElementById('quickViewModal')).hide();">
+              <i class="bi bi-cart-plus me-1"></i> Add to Cart
+            </button>
+            <button class="btn btn-outline-danger" onclick="app.toggleFavourite('${p.id}')"><i class="bi bi-heart"></i> Save</button>
+          </div>
+        </div>
+      </div>
+      <hr class="my-3" />
+      <h6 class="fw-bold">Customer Reviews (${revs.length})</h6>
+      <div class="mb-2">${revs.map((r) => `<div class="border-bottom py-1 small"><strong>${escapeHtml(r.author)}</strong> (${r.rating}★): ${escapeHtml(r.comment)}</div>`).join('') || '<small class="text-muted">No reviews yet.</small>'}</div>
+      <form class="row g-2 mt-2" onsubmit="app.submitReview(event, '${p.id}', '${escapeHtml(p.name)}')">
+        <div class="col-4"><input required name="author" class="form-control form-control-sm" placeholder="Your Name" /></div>
+        <div class="col-2"><select name="rating" class="form-select form-select-sm"><option value="5">5★</option><option value="4">4★</option><option value="3">3★</option></select></div>
+        <div class="col-4"><input required name="comment" class="form-control form-control-sm" placeholder="Write review..." /></div>
+        <div class="col-2"><button class="btn btn-success btn-sm w-100">Post</button></div>
+      </form>`;
+    new bootstrap.Modal(document.getElementById('quickViewModal')).show();
+  },
+
+  async submitReview(e, productId, productName) {
+    e.preventDefault();
+    const f = e.target;
+    const res = await api.post('reviews/create', { productId, productName, author: f.author.value, rating: f.rating.value, comment: f.comment.value });
+    if (res.ok) {
+      showToast('Review submitted!');
+      await this.refreshBootstrap();
+      this.openQuickView(productId);
+    }
+  },
+
+  // ---------- VIEWS ----------
+  viewHome() {
+    const activeCats = (this.data.categories || []).filter((c) => c.active);
+    const activeBanners = (this.data.banners || []).filter((b) => b.active);
+    const activeProds = (this.data.products || []).filter((p) => p.active);
+    const deals = activeProds.filter((p) => p.isDeal).slice(0, 4);
+    const featured = activeProds.slice(0, 8);
+
+    return `
+      <!-- 3-Column Hero Section (Inspired by reference layout) -->
+      <section class="nw-card p-3 mb-4">
+        <div class="row g-3">
+          <div class="col-lg-3 d-none d-lg-block nw-cat-sidebar">
+            <div class="fw-bold small text-uppercase text-muted px-3 mb-2">Categories</div>
+            <div class="list-group">
+              ${activeCats.map((c) => `
+                <a class="list-group-item d-flex align-items-center justify-content-between" onclick="app.filterState.category='${escapeHtml(c.name)}'; app.navigate('products');">
+                  <span><i class="bi ${c.icon || 'bi-tag'} me-2 text-success"></i>${escapeHtml(c.name)}</span>
+                  <i class="bi bi-chevron-right small text-muted"></i>
+                </a>`).join('')}
+              <a class="list-group-item text-success fw-bold" onclick="app.navigate('categories')"><i class="bi bi-grid me-2"></i>All Categories & Brands</a>
+            </div>
+          </div>
+
+          <div class="col-lg-6">
+            <div id="heroCarousel" class="carousel slide h-100" data-bs-ride="carousel">
+              <div class="carousel-inner h-100 rounded-3">
+                ${activeBanners.map((b, idx) => `
+                  <div class="carousel-item ${idx === 0 ? 'active' : ''} h-100">
+                    <div class="nw-hero-slide h-100" style="background:${b.bg || 'linear-gradient(135deg,#0D7A3E,#064E3B)'};">
+                      <span class="badge bg-warning text-dark align-self-start mb-2">NAWADIR BD EXCLUSIVE</span>
+                      <h2 class="fw-bold mb-2">${escapeHtml(b.title)}</h2>
+                      <p class="opacity-90 mb-4">${escapeHtml(b.subtitle)}</p>
+                      <div><button class="btn nw-btn-orange px-4" onclick="app.navigate('${escapeHtml(b.link || 'products')}')">${escapeHtml(b.cta || 'Shop Now')}</button></div>
+                    </div>
+                  </div>`).join('')}
+              </div>
+              <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev"><span class="carousel-control-prev-icon"></span></button>
+              <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next"><span class="carousel-control-next-icon"></span></button>
+            </div>
+          </div>
+
+          <div class="col-lg-3 d-flex flex-column gap-2">
+            <div class="p-3 rounded-3 bg-primary-subtle border border-primary-subtle">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <i class="bi bi-person-circle fs-3 text-primary"></i>
+                <div class="small">
+                  <div class="fw-bold">${this.data.customer ? 'Hi, ' + escapeHtml(this.data.customer.name) : 'Hi, Guest!'}</div>
+                  <div class="text-muted">Let's get started</div>
+                </div>
+              </div>
+              ${this.data.customer ? `
+                <button class="btn btn-primary btn-sm w-100" onclick="app.navigate('customer-panel')">My Dashboard</button>` : `
+                <div class="d-grid gap-1">
+                  <button class="btn btn-primary btn-sm" onclick="app.navigate('register')">Join Now</button>
+                  <button class="btn btn-light btn-sm" onclick="app.navigate('login')">Log In</button>
+                </div>`}
+            </div>
+            <div class="p-3 rounded-3 text-white" style="background:linear-gradient(135deg,#FF6B00,#EA580C); cursor:pointer;" onclick="app.navigate('vouchers')">
+              <div class="fw-bold">Get 10% OFF Voucher</div>
+              <small class="opacity-90">Use Code: NAWADIR10</small>
+            </div>
+            <div class="p-3 rounded-3 text-white flex-grow-1 d-flex flex-column justify-content-center" style="background:#1E293B; cursor:pointer;" onclick="app.navigate('contact')">
+              <div class="fw-bold small">Need Bulk or Custom Order?</div>
+              <small class="text-info">Request Quote Now →</small>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Digital Animated Counters -->
+      <section class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="nw-digital-stat"><div class="stat-num" data-count="${activeProds.length}" data-suffix="+">0</div><div class="small text-light opacity-75">Quality Products</div></div></div>
+        <div class="col-6 col-md-3"><div class="nw-digital-stat"><div class="stat-num" data-count="1250" data-suffix="+">0</div><div class="small text-light opacity-75">Happy Customers</div></div></div>
+        <div class="col-6 col-md-3"><div class="nw-digital-stat"><div class="stat-num" data-count="64">0</div><div class="small text-light opacity-75">Districts Covered</div></div></div>
+        <div class="col-6 col-md-3"><div class="nw-digital-stat"><div class="stat-num" data-count="24" data-suffix="h">0</div><div class="small text-light opacity-75">Cumilla & Dhaka Express</div></div></div>
+      </section>
+
+      <!-- Popular Categories (Circular Row) -->
+      <section class="mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Popular Categories</h5>
+          <a href="#categories" class="text-success text-decoration-none small fw-semibold" onclick="app.navigate('categories')">See All →</a>
+        </div>
+        <div class="row g-3 justify-content-center">
+          ${activeCats.map((c) => `
+            <div class="col-4 col-md-2 nw-pop-cat" onclick="app.filterState.category='${escapeHtml(c.name)}'; app.navigate('products');">
+              <div class="nw-pop-circle"><i class="bi ${c.icon || 'bi-box'}"></i></div>
+              <div class="small fw-semibold">${escapeHtml(c.name)}</div>
+            </div>`).join('')}
+        </div>
+      </section>
+
+      <!-- Deals Of The Day with Live Digital Countdown -->
+      <section class="nw-card p-3 p-md-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+          <div>
+            <h5 class="fw-bold mb-0"><i class="bi bi-lightning-charge-fill text-warning me-1"></i>Deals Of The Day</h5>
+            <small class="text-muted">Limited time flash discounts</small>
+          </div>
+          <div class="d-flex gap-2 align-items-center" id="deal-countdown">
+            <div class="nw-timer-box"><span id="cd-d">04</span><small>Days</small></div>
+            <div class="nw-timer-box"><span id="cd-h">13</span><small>Hour</small></div>
+            <div class="nw-timer-box"><span id="cd-m">34</span><small>Min</small></div>
+            <div class="nw-timer-box"><span id="cd-s">56</span><small>Sec</small></div>
+          </div>
+        </div>
+        <div class="row g-3">
+          ${deals.map((p) => this.renderProductCard(p)).join('')}
+        </div>
+      </section>
+
+      <!-- Today's Featured Products -->
+      <section class="mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Today's Featured Collection</h5>
+          <button class="btn btn-sm btn-outline-success" onclick="app.navigate('products')">View All Products</button>
+        </div>
+        <div class="row g-3">
+          ${featured.map((p) => this.renderProductCard(p)).join('')}
+        </div>
+      </section>
+
+      <!-- Dual Promo Banners -->
+      <section class="row g-3 mb-4">
+        <div class="col-md-6">
+          <div class="p-4 rounded-4 text-white d-flex justify-content-between align-items-center" style="background:linear-gradient(135deg,#BE185D,#831843);">
+            <div><span class="badge bg-light text-dark mb-2">30% OFF</span><h4 class="fw-bold">Women's Makeup & Beauty</h4><button class="btn btn-warning btn-sm fw-bold mt-2" onclick="app.filterState.category='Women\'s Beauty'; app.navigate('products');">Order Now</button></div>
+            <i class="bi bi-gem fs-1 opacity-50"></i>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="p-4 rounded-4 text-white d-flex justify-content-between align-items-center" style="background:linear-gradient(135deg,#0F172A,#334155);">
+            <div><span class="badge bg-success mb-2">BEST SELLER</span><h4 class="fw-bold">Men's Grooming & Gadgets</h4><button class="btn nw-btn-orange btn-sm mt-2" onclick="app.filterState.category='Men\'s Grooming'; app.navigate('products');">Order Now</button></div>
+            <i class="bi bi-stars fs-1 opacity-50"></i>
+          </div>
+        </div>
+      </section>
+    `;
+  },
+
+  startDealCountdown() {
+    const end = new Date(this.data.siteSettings.dealEndTime || (Date.now() + 4 * 86400000)).getTime();
+    const tick = () => {
+      const diff = Math.max(0, end - Date.now());
+      const d = Math.floor(diff / 86400000);
+      const h = Math.floor((diff % 86400000) / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      const elD = document.getElementById('cd-d');
+      if (!elD) return;
+      elD.textContent = String(d).padStart(2, '0');
+      document.getElementById('cd-h').textContent = String(h).padStart(2, '0');
+      document.getElementById('cd-m').textContent = String(m).padStart(2, '0');
+      document.getElementById('cd-s').textContent = String(s).padStart(2, '0');
+    };
+    tick();
+    this.countdownInterval = setInterval(tick, 1000);
+  },
+
+  viewProducts() {
+    let list = (this.data.products || []).filter((p) => p.active);
+    const { search, category, brand, sort } = this.filterState;
+    if (search) {
+      const q = search.toLowerCase();
+      list = list.filter((p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q));
+    }
+    if (category) list = list.filter((p) => p.category === category);
+    if (brand) list = list.filter((p) => p.brand === brand);
+    if (sort === 'low') list = [...list].sort((a, b) => a.price - b.price);
+    if (sort === 'high') list = [...list].sort((a, b) => b.price - a.price);
+
+    return `
+      <div class="row g-4">
+        <div class="col-lg-3">
+          <div class="nw-card p-3">
+            <h6 class="fw-bold mb-3">Filters</h6>
+            <label class="form-label small fw-semibold">Category</label>
+            <select class="form-select form-select-sm mb-3" onchange="app.filterState.category=this.value; app.navigate('products', null, false);">
+              <option value="">All Categories</option>
+              ${(this.data.categories || []).map((c) => `<option value="${escapeHtml(c.name)}" ${category === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+            </select>
+            <label class="form-label small fw-semibold">Brand</label>
+            <select class="form-select form-select-sm mb-3" onchange="app.filterState.brand=this.value; app.navigate('products', null, false);">
+              <option value="">All Brands</option>
+              ${(this.data.brands || []).map((b) => `<option value="${escapeHtml(b.name)}" ${brand === b.name ? 'selected' : ''}>${escapeHtml(b.name)}</option>`).join('')}
+            </select>
+            <button class="btn btn-outline-secondary btn-sm w-100" onclick="app.filterState={search:'',category:'',brand:'',sort:'featured'}; app.navigate('products', null, false);">Reset Filters</button>
+          </div>
+        </div>
+        <div class="col-lg-9">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Products (${list.length})</h5>
+            <select class="form-select form-select-sm" style="width:180px;" onchange="app.filterState.sort=this.value; app.navigate('products', null, false);">
+              <option value="featured" ${sort === 'featured' ? 'selected' : ''}>Featured</option>
+              <option value="low" ${sort === 'low' ? 'selected' : ''}>Price: Low to High</option>
+              <option value="high" ${sort === 'high' ? 'selected' : ''}>Price: High to Low</option>
+            </select>
+          </div>
+          <div class="row g-3">
+            ${list.length ? list.map((p) => this.renderProductCard(p)).join('') : '<div class="col-12 text-center py-5 text-muted">No products match your filter.</div>'}
+          </div>
+        </div>
+      </div>`;
+  },
+
+  viewCart() {
+    const cart = this.data.cart || [];
+    const subtotal = cart.reduce((s, i) => s + Number(i.price) * Number(i.qty), 0);
+    return `
+      <div class="nw-card p-4">
+        <h4 class="fw-bold mb-4"><i class="bi bi-cart3 text-success me-2"></i>Shopping Cart</h4>
+        ${cart.length === 0 ? `<div class="text-center py-5"><p class="text-muted">Your cart is empty.</p><button class="btn nw-btn-orange" onclick="app.navigate('products')">Browse Products</button></div>` : `
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead><tr><th>Product</th><th>Price</th><th>Quantity</th><th>Total</th><th></th></tr></thead>
+              <tbody>
+                ${cart.map((it, idx) => `
+                  <tr>
+                    <td><div class="d-flex align-items-center gap-2"><img src="${it.image}" style="width:48px;height:48px;object-fit:contain;" /><div><div class="fw-bold">${escapeHtml(it.name)}</div><small class="text-muted">${escapeHtml(it.variant || 'Standard')}</small></div></div></td>
+                    <td>৳${Number(it.price).toLocaleString()}</td>
+                    <td><div class="btn-group btn-group-sm"><button class="btn btn-outline-secondary" onclick="app.updateCartQty(${idx},-1)">-</button><span class="btn btn-light disabled">${it.qty}</span><button class="btn btn-outline-secondary" onclick="app.updateCartQty(${idx},1)">+</button></div></td>
+                    <td class="fw-bold text-success">৳${(it.price * it.qty).toLocaleString()}</td>
+                    <td><button class="btn btn-sm btn-outline-danger" onclick="app.removeCartItem(${idx})"><i class="bi bi-trash"></i></button></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mt-3">
+            <div class="fs-5 fw-bold">Subtotal: <span class="text-success">৳${subtotal.toLocaleString()}</span></div>
+            <button class="btn nw-btn-orange px-4" onclick="app.navigate('checkout')">Proceed to Order Form →</button>
+          </div>`}
+      </div>`;
+  },
+
+  viewFavourites() {
+    const favIds = this.data.favourites || [];
+    const list = (this.data.products || []).filter((p) => favIds.includes(p.id));
+    return `
+      <h4 class="fw-bold mb-3"><i class="bi bi-heart-fill text-danger me-2"></i>Saved Favourites (${list.length})</h4>
+      <div class="row g-3">${list.length ? list.map((p) => this.renderProductCard(p)).join('') : '<div class="col-12 nw-card p-5 text-center text-muted">No saved items yet.</div>'}</div>`;
+  },
+
+  viewCategories() {
+    return `
+      <h4 class="fw-bold mb-3">All Categories & Sub-Categories</h4>
+      <div class="row g-3 mb-5">
+        ${(this.data.categories || []).filter((c) => c.active).map((c) => `
+          <div class="col-md-4">
+            <div class="nw-card p-3 h-100">
+              <h6 class="fw-bold text-success"><i class="bi ${c.icon || 'bi-tag'} me-2"></i>${escapeHtml(c.name)}</h6>
+              <div class="small text-muted mb-2"><strong>Sub:</strong> ${(c.subCategories || []).join(', ')}</div>
+              <div class="small text-muted mb-3"><strong>Child:</strong> ${(c.childCategories || []).join(', ')}</div>
+              <button class="btn btn-sm btn-outline-success" onclick="app.filterState.category='${escapeHtml(c.name)}'; app.navigate('products');">Browse Category</button>
+            </div>
+          </div>`).join('')}
+      </div>
+      <h4 class="fw-bold mb-3">Official Brands</h4>
+      <div class="row g-3">
+        ${(this.data.brands || []).filter((b) => b.active).map((b) => `
+          <div class="col-6 col-md-3">
+            <div class="nw-card p-3 text-center fw-bold" style="cursor:pointer;" onclick="app.filterState.brand='${escapeHtml(b.name)}'; app.navigate('products');">${escapeHtml(b.name)}</div>
+          </div>`).join('')}
+      </div>`;
+  },
+
+  viewVouchers() {
+    const active = (this.data.vouchers || []).filter((v) => v.active);
+    return `
+      <h4 class="fw-bold mb-3"><i class="bi bi-ticket-perforated text-danger me-2"></i>Active Vouchers & Coupons</h4>
+      <div class="row g-3">
+        ${active.map((v) => `
+          <div class="col-md-4">
+            <div class="nw-card p-4 border-success">
+              <span class="badge bg-success mb-2">${v.type === 'percent' ? v.value + '% OFF' : '৳' + v.value + ' OFF'}</span>
+              <h5 class="fw-bold">${escapeHtml(v.title || v.code)}</h5>
+              <p class="small text-muted mb-2">Min Order: ৳${v.minOrder} • Expires: ${v.expires}</p>
+              <div class="d-flex gap-2">
+                <input class="form-control form-control-sm fw-bold text-center" readonly value="${escapeHtml(v.code)}" />
+                <button class="btn nw-btn-orange btn-sm" onclick="navigator.clipboard.writeText('${escapeHtml(v.code)}'); showToast('Copied ${escapeHtml(v.code)}!');">Copy</button>
+              </div>
+            </div>
+          </div>`).join('')}
+      </div>`;
+  },
+
+  viewCheckout() {
+    const cart = this.data.cart || [];
+    if (cart.length === 0) return `<div class="nw-card p-5 text-center"><h5>Your cart is empty!</h5><button class="btn nw-btn-orange mt-2" onclick="app.navigate('products')">Shop Now</button></div>`;
+    const areas = (this.data.deliveryAreas || []).filter((d) => d.active);
+    const pms = (this.data.paymentMethods || []).filter((m) => m.active);
+    const subtotal = cart.reduce((s, i) => s + Number(i.price) * Number(i.qty), 0);
+
+    return `
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <div class="nw-card p-4">
+            <h4 class="fw-bold mb-3">Order Form (Checkout)</h4>
+            <form id="checkout-form" onsubmit="app.submitOrder(event)">
+              <div class="row g-3">
+                <div class="col-md-6"><label class="form-label small fw-bold">Full Name *</label><input required name="customerName" class="form-control" value="${escapeHtml(this.data.customer?.name || '')}" onchange="app.captureIncompleteOrder()" /></div>
+                <div class="col-md-6"><label class="form-label small fw-bold">Phone Number *</label><input required name="phone" class="form-control" placeholder="01XXXXXXXXX" value="${escapeHtml(this.data.customer?.phone || '')}" onchange="app.captureIncompleteOrder()" /></div>
+                <div class="col-md-6"><label class="form-label small fw-bold">Email (Optional)</label><input type="email" name="email" class="form-control" value="${escapeHtml(this.data.customer?.email || '')}" /></div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold">Delivery Area *</label>
+                  <select name="deliveryArea" id="co-area" class="form-select" onchange="app.recalcCheckoutTotal()">
+                    ${areas.map((a) => `<option value="${escapeHtml(a.name)}" data-fee="${a.fee}">${escapeHtml(a.name)} (৳${a.fee})</option>`).join('')}
+                  </select>
+                </div>
+                <div class="col-12"><label class="form-label small fw-bold">Full Delivery Address *</label><textarea required name="address" class="form-control" rows="2" onchange="app.captureIncompleteOrder()">${escapeHtml(this.data.customer?.address || '')}</textarea></div>
+                <div class="col-12">
+                  <label class="form-label small fw-bold">Payment Method *</label>
+                  <select name="paymentMethod" id="co-pm" class="form-select" onchange="app.showPaymentDetails()">
+                    ${pms.map((m) => `<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)}</option>`).join('')}
+                  </select>
+                  <div id="co-pm-info" class="alert alert-info small mt-2 mb-0">${escapeHtml(pms[0]?.details || '')}</div>
+                </div>
+                <div class="col-12" id="co-txid-wrap" style="display:none;">
+                  <label class="form-label small fw-bold">Transaction ID / Sender Number</label>
+                  <input name="txId" class="form-control" placeholder="Enter Bkash/Nagad/Rocket/Bank TxID" />
+                </div>
+                <div class="col-12"><button type="submit" class="btn nw-btn-orange w-100 py-2 fw-bold fs-5">Confirm Order</button></div>
+              </div>
+            </form>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="nw-card p-4">
+            <h5 class="fw-bold mb-3">Order Summary</h5>
+            ${cart.map((i) => `<div class="d-flex justify-content-between small py-1 border-bottom"><span>${escapeHtml(i.name)} × ${i.qty}</span><strong>৳${(i.price * i.qty).toLocaleString()}</strong></div>`).join('')}
+            <div class="input-group input-group-sm my-3">
+              <input id="co-coupon" class="form-control" placeholder="Voucher Code (e.g. NAWADIR10)" />
+              <button class="btn btn-outline-success" type="button" onclick="app.applyCheckoutCoupon()">Apply</button>
+            </div>
+            <div class="d-flex justify-content-between small mb-1"><span>Subtotal</span><strong id="co-sub">৳${subtotal.toLocaleString()}</strong></div>
+            <div class="d-flex justify-content-between small mb-1 text-danger"><span>Discount</span><strong id="co-disc">-৳0</strong></div>
+            <div class="d-flex justify-content-between small mb-2"><span>Delivery Fee</span><strong id="co-fee">৳${areas[0]?.fee || 90}</strong></div>
+            <hr />
+            <div class="d-flex justify-content-between fs-4 fw-bold text-success"><span>Total</span><span id="co-total">৳${(subtotal + Number(areas[0]?.fee || 90)).toLocaleString()}</span></div>
+          </div>
+        </div>
+      </div>`;
+  },
+
+  showPaymentDetails() {
+    const pmName = document.getElementById('co-pm').value;
+    const pm = (this.data.paymentMethods || []).find((m) => m.name === pmName);
+    document.getElementById('co-pm-info').textContent = pm ? pm.details : '';
+    document.getElementById('co-txid-wrap').style.display = (pm && pm.type !== 'cod') ? 'block' : 'none';
+  },
+
+  applyCheckoutCoupon() {
+    const code = document.getElementById('co-coupon').value.trim().toUpperCase();
+    const v = (this.data.vouchers || []).find((vc) => vc.code.toUpperCase() === code && vc.active);
+    if (!v) return showToast('Invalid or expired voucher code', 'danger');
+    this.appliedCoupon = v;
+    showToast(`Voucher ${v.code} applied!`);
+    this.recalcCheckoutTotal();
+  },
+
+  recalcCheckoutTotal() {
+    const subtotal = (this.data.cart || []).reduce((s, i) => s + Number(i.price) * Number(i.qty), 0);
+    const sel = document.getElementById('co-area');
+    const fee = Number(sel?.selectedOptions[0]?.getAttribute('data-fee') || 90);
+    let disc = 0;
+    if (this.appliedCoupon && subtotal >= Number(this.appliedCoupon.minOrder || 0)) {
+      disc = this.appliedCoupon.type === 'percent' ? Math.round((subtotal * this.appliedCoupon.value) / 100) : Number(this.appliedCoupon.value);
+    }
+    document.getElementById('co-disc').textContent = '-৳' + disc.toLocaleString();
+    document.getElementById('co-fee').textContent = '৳' + fee;
+    document.getElementById('co-total').textContent = '৳' + Math.max(0, subtotal - disc + fee).toLocaleString();
+  },
+
+  async captureIncompleteOrder() {
+    const f = document.getElementById('checkout-form');
+    if (!f) return;
+    await api.post('orders/incomplete', {
+      customerName: f.customerName.value,
+      phone: f.phone.value,
+      deliveryArea: f.deliveryArea.value,
+      address: f.address.value,
+      items: this.data.cart
+    });
+  },
+
+  async submitOrder(e) {
+    e.preventDefault();
+    const f = e.target;
+    showSmartLoader();
+    const res = await api.post('orders/create', {
+      customerName: f.customerName.value,
+      phone: f.phone.value,
+      email: f.email.value,
+      deliveryArea: f.deliveryArea.value,
+      address: f.address.value,
+      paymentMethod: f.paymentMethod.value,
+      txId: f.txId ? f.txId.value : '',
+      couponCode: this.appliedCoupon ? this.appliedCoupon.code : '',
+      items: this.data.cart
+    });
+    hideSmartLoader();
+    if (res.ok) {
+      this.lastOrder = res.order;
+      this.appliedCoupon = null;
+      await this.refreshBootstrap();
+      this.navigate('order-success');
+    } else {
+      showToast(res.error || 'Order failed', 'danger');
+    }
+  },
+
+  viewOrderSuccess() {
+    const o = this.lastOrder;
+    if (!o) return `<div class="nw-card p-5 text-center"><h4>No recent order found.</h4><button class="btn nw-btn-orange mt-2" onclick="app.navigate('home')">Go Home</button></div>`;
+    return `
+      <div class="nw-card p-5 text-center mx-auto" style="max-width:640px;">
+        <div class="display-1 text-success mb-3"><i class="bi bi-check-circle-fill"></i></div>
+        <h3 class="fw-bold">Order Confirmed!</h3>
+        <p class="text-muted">Thank you, <strong>${escapeHtml(o.customerName)}</strong>. Your Order ID is <span class="badge bg-dark fs-6">${escapeHtml(o.id)}</span></p>
+        <div class="alert alert-success small">Total Payable: <strong>৳${Number(o.total).toLocaleString()}</strong> • Delivery: ${escapeHtml(o.deliveryArea)}</div>
+        <div class="d-flex justify-content-center gap-2 mt-4">
+          <button class="btn btn-dark" onclick="app.navigate('print', '${escapeHtml(o.id)}')"><i class="bi bi-printer me-1"></i> Print Invoice</button>
+          <button class="btn btn-outline-success" onclick="app.navigate('track', '${escapeHtml(o.id)}')"><i class="bi bi-truck me-1"></i> Track Order</button>
+          <button class="btn nw-btn-orange" onclick="app.navigate('home')">Continue Shopping</button>
+        </div>
+      </div>`;
+  },
+
+  viewTrack(prefill = '') {
+    return `
+      <div class="nw-card p-4 mx-auto" style="max-width:720px;">
+        <h4 class="fw-bold mb-3"><i class="bi bi-truck text-success me-2"></i>Smart Order Tracking</h4>
+        <form class="input-group mb-4" onsubmit="app.runTrackSearch(event)">
+          <input id="track-query" class="form-control" placeholder="Enter Order ID (e.g. NW-2026-1001) or Phone Number..." value="${escapeHtml(prefill || '')}" />
+          <button class="btn nw-btn-orange px-4">Track Now</button>
+        </form>
+        <div id="track-results"></div>
+      </div>`;
+  },
+
+  async runTrackSearch(e) {
+    e.preventDefault();
+    const q = document.getElementById('track-query').value.trim();
+    if (!q) return;
+    const res = await api.get('orders/track?q=' + encodeURIComponent(q));
+    const el = document.getElementById('track-results');
+    if (!res.ok || !res.orders.length) {
+      el.innerHTML = `<div class="alert alert-warning">No order found matching "${escapeHtml(q)}".</div>`;
+      return;
+    }
+    const steps = ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered'];
+    el.innerHTML = res.orders.map((o) => {
+      const currIdx = steps.indexOf(o.status);
+      return `
+        <div class="border rounded-3 p-3 mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div><strong class="fs-5">${escapeHtml(o.id)}</strong> <span class="badge bg-success ms-2">${escapeHtml(o.status)}</span></div>
+            <button class="btn btn-sm btn-outline-dark" onclick="app.navigate('print', '${escapeHtml(o.id)}')"><i class="bi bi-printer"></i> Print</button>
+          </div>
+          <div class="d-flex justify-content-between mb-3">
+            ${steps.map((st, idx) => `<div class="nw-track-step ${idx <= currIdx ? 'done' : ''}"><div class="nw-track-dot">${idx <= currIdx ? '✓' : idx + 1}</div><small>${st}</small></div>`).join('')}
+          </div>
+          <div class="small text-muted">Customer: ${escapeHtml(o.customerName)} • Area: ${escapeHtml(o.deliveryArea)} • Total: ৳${Number(o.total).toLocaleString()}</div>
+        </div>`;
+    }).join('');
+  },
+
+  viewPrint(orderId) {
+    const o = this.lastOrder && this.lastOrder.id === orderId ? this.lastOrder : null;
+    setTimeout(async () => {
+      if (!o && orderId) {
+        const res = await api.get('orders/track?q=' + encodeURIComponent(orderId));
+        if (res.ok && res.orders[0]) {
+          this.lastOrder = res.orders[0];
+          this.navigate('print', orderId, false);
+        }
+      }
+    }, 50);
+    if (!o) return `<div class="nw-card p-5 text-center">Loading invoice...</div>`;
+    return `
+      <div class="nw-card p-4 p-md-5 mx-auto" id="print-invoice-area" style="max-width:780px;">
+        <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+          <div class="d-flex align-items-center gap-2">
+            <img src="/assets/img/logo.jpg" style="width:54px;height:54px;border-radius:8px;" />
+            <div><h4 class="fw-bold text-success mb-0">NAWADIR BD</h4><small class="text-muted">Paduar Bazar, Cumilla & Gulistan, Dhaka</small></div>
+          </div>
+          <div class="text-end"><h5 class="fw-bold mb-0">INVOICE</h5><small>Order: ${escapeHtml(o.id)}</small><br/><small>${new Date(o.createdAt).toLocaleDateString()}</small></div>
+        </div>
+        <div class="row mb-4 small">
+          <div class="col-6"><strong>Billed To:</strong><br/>${escapeHtml(o.customerName)}<br/>${escapeHtml(o.phone)}<br/>${escapeHtml(o.address)} (${escapeHtml(o.deliveryArea)})</div>
+          <div class="col-6 text-end"><strong>Payment:</strong> ${escapeHtml(o.paymentMethod)}<br/><strong>Status:</strong> ${escapeHtml(o.paymentStatus)}</div>
+        </div>
+        <table class="table table-bordered small">
+          <thead class="table-light"><tr><th>Item</th><th>Qty</th><th class="text-end">Price</th><th class="text-end">Total</th></tr></thead>
+          <tbody>${o.items.map((it) => `<tr><td>${escapeHtml(it.name)} ${it.variant ? '(' + escapeHtml(it.variant) + ')' : ''}</td><td>${it.qty}</td><td class="text-end">৳${it.price}</td><td class="text-end">৳${it.price * it.qty}</td></tr>`).join('')}</tbody>
+        </table>
+        <div class="text-end small">
+          <div>Subtotal: ৳${o.subtotal}</div>
+          <div>Discount: -৳${o.discount || 0}</div>
+          <div>Delivery Fee: ৳${o.deliveryFee}</div>
+          <div class="fs-5 fw-bold text-success mt-1">Grand Total: ৳${o.total}</div>
+        </div>
+        <div class="text-center mt-4 no-print">
+          <button class="btn btn-dark px-4" onclick="window.print()"><i class="bi bi-printer me-1"></i> Print Now</button>
+        </div>
+      </div>`;
+  },
+
+  viewContact() {
+    return `
+      <div class="row g-4">
+        <div class="col-md-5">
+          <div class="nw-card p-4 h-100">
+            <h4 class="fw-bold text-success mb-3">NAWADIR BD Branches</h4>
+            <p class="small"><strong>Branch 1:</strong> Paduar Bazar, Cumilla, Bangladesh</p>
+            <p class="small"><strong>Branch 2:</strong> Gulistan, Dhaka, Bangladesh</p>
+            <p class="small"><strong>WhatsApp:</strong> +8801794053799 / +8801928899572</p>
+            <p class="small"><strong>Email:</strong> abdullahsaymon2@gmail.com</p>
+            <hr />
+            <h6 class="fw-bold">Delivery Fees</h6>
+            <ul class="small text-muted mb-0"><li>In Cumilla: ৳90</li><li>In Dhaka: ৳90</li><li>Whole Bangladesh: ৳120</li></ul>
+          </div>
+        </div>
+        <div class="col-md-7">
+          <div class="nw-card p-4">
+            <h4 class="fw-bold mb-3">Contact / Custom Order Request</h4>
+            <form onsubmit="app.submitCustomOrder(event)">
+              <div class="row g-3">
+                <div class="col-md-6"><input required name="customerName" class="form-control" placeholder="Your Name *" /></div>
+                <div class="col-md-6"><input required name="phone" class="form-control" placeholder="Phone / WhatsApp *" /></div>
+                <div class="col-12"><input type="email" name="email" class="form-control" placeholder="Email Address" /></div>
+                <div class="col-12"><textarea required name="details" rows="4" class="form-control" placeholder="Describe your custom order, bulk request, or inquiry..."></textarea></div>
+                <div class="col-12"><button class="btn nw-btn-orange px-4">Send Request</button></div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>`;
+  },
+
+  async submitCustomOrder(e) {
+    e.preventDefault();
+    const f = e.target;
+    const res = await api.post('custom-orders/create', { customerName: f.customerName.value, phone: f.phone.value, email: f.email.value, details: f.details.value });
+    if (res.ok) {
+      f.reset();
+      showToast('Custom order / message sent! Our team will contact you soon.');
+    }
+  },
+
+  viewTerms() {
+    return `
+      <div class="nw-card p-4 p-md-5">
+        <h3 class="fw-bold mb-3">Terms & Conditions — NAWADIR BD</h3>
+        <p class="text-muted">Welcome to NAWADIR BD ("সেরা পণ্য, সেরা দাম, সেরা অভিজ্ঞতা।"). By placing an order, you agree to the following policies:</p>
+        <ul>
+          <li><strong>Delivery Charges:</strong> In Cumilla ৳90, In Dhaka ৳90, Whole Bangladesh ৳120.</li>
+          <li><strong>Payment Verification:</strong> Bkash, Nagad, Rocket, and Bank transfers are verified before dispatch. Cash On Delivery is available nationwide.</li>
+          <li><strong>Returns & Exchange:</strong> Unopened or defective products can be reported within 48 hours of delivery via WhatsApp (+8801794053799).</li>
+        </ul>
+      </div>`;
+  },
+
+  viewAuth(mode = 'login') {
+    return `
+      <div class="nw-card p-4 mx-auto" style="max-width:440px;">
+        <ul class="nav nav-pills nav-fill mb-3">
+          <li class="nav-item"><a class="nav-link ${mode === 'login' ? 'active bg-success' : ''}" onclick="app.navigate('login')">Login</a></li>
+          <li class="nav-item"><a class="nav-link ${mode === 'register' ? 'active bg-success' : ''}" onclick="app.navigate('register')">Register</a></li>
+        </ul>
+        <form onsubmit="app.handleCustomerAuth(event, '${mode}')">
+          ${mode === 'register' ? `<div class="mb-3"><label class="form-label small fw-bold">Full Name</label><input required name="name" class="form-control" /></div>
+          <div class="mb-3"><label class="form-label small fw-bold">Phone</label><input required name="phone" class="form-control" /></div>` : ''}
+          <div class="mb-3"><label class="form-label small fw-bold">Email</label><input required type="email" name="email" class="form-control" /></div>
+          <div class="mb-3"><label class="form-label small fw-bold">Password</label><input required type="password" name="password" class="form-control" /></div>
+          <button class="btn nw-btn-orange w-100 fw-bold">${mode === 'login' ? 'Login' : 'Create Account'}</button>
+        </form>
+      </div>`;
+  },
+
+  async handleCustomerAuth(e, mode) {
+    e.preventDefault();
+    const f = e.target;
+    const payload = mode === 'login'
+      ? { email: f.email.value, password: f.password.value }
+      : { name: f.name.value, phone: f.phone.value, email: f.email.value, password: f.password.value };
+    const res = await api.post(mode === 'login' ? 'auth/login' : 'auth/register', payload);
+    if (res.ok) {
+      this.data.customer = res.customer;
+      showToast('Welcome, ' + res.customer.name);
+      this.navigate('customer-panel');
+    } else showToast(res.error || 'Authentication failed', 'danger');
+  },
+
+  async renderCustomerPanel(tab = 'dashboard') {
+    const root = document.getElementById('app-root');
+    if (!this.data.customer) {
+      root.innerHTML = this.viewAuth('login');
+      return;
+    }
+    const ordRes = await api.get('customer/orders');
+    const orders = ordRes.ok ? ordRes.orders : [];
+    const totalSpent = orders.reduce((s, o) => s + Number(o.total || 0), 0);
+
+    root.innerHTML = `
+      <div class="row g-4">
+        <div class="col-lg-3">
+          <div class="nw-panel-sidebar">
+            <h6 class="fw-bold text-white mb-3">${escapeHtml(this.data.customer.name)}</h6>
+            <nav class="nav flex-column">
+              <a class="nav-link ${tab === 'dashboard' ? 'active' : ''}" onclick="app.renderCustomerPanel('dashboard')"><i class="bi bi-speedometer2 me-2"></i>Digital Dashboard</a>
+              <a class="nav-link ${tab === 'orders' ? 'active' : ''}" onclick="app.renderCustomerPanel('orders')"><i class="bi bi-bag-check me-2"></i>Orders (${orders.length})</a>
+              <a class="nav-link" onclick="app.navigate('cart')"><i class="bi bi-cart3 me-2"></i>Cart</a>
+              <a class="nav-link" onclick="app.navigate('favourites')"><i class="bi bi-heart me-2"></i>Favourite</a>
+              <a class="nav-link ${tab === 'settings' ? 'active' : ''}" onclick="app.renderCustomerPanel('settings')"><i class="bi bi-gear me-2"></i>Settings</a>
+              <a class="nav-link text-danger mt-3" onclick="api.post('auth/logout').then(()=>{app.data.customer=null; app.navigate('home');})"><i class="bi bi-box-arrow-left me-2"></i>Logout</a>
+            </nav>
+          </div>
+        </div>
+        <div class="col-lg-9">
+          ${tab === 'dashboard' ? `
+            <div class="row g-3 mb-4">
+              <div class="col-md-4"><div class="nw-digital-stat"><div class="stat-num" data-count="${orders.length}">0</div><div class="small">Total Orders</div></div></div>
+              <div class="col-md-4"><div class="nw-digital-stat"><div class="stat-num" data-count="${totalSpent}" data-prefix="৳">0</div><div class="small">Total Spent</div></div></div>
+              <div class="col-md-4"><div class="nw-digital-stat"><div class="stat-num" data-count="${(this.data.favourites || []).length}">0</div><div class="small">Saved Favourites</div></div></div>
+            </div>` : ''}
+          ${tab === 'orders' || tab === 'dashboard' ? `
+            <div class="nw-card p-4">
+              <h5 class="fw-bold mb-3">My Orders</h5>
+              <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Order ID</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody>
+                ${orders.map((o) => `<tr><td>${escapeHtml(o.id)}</td><td>৳${o.total}</td><td><span class="badge bg-success">${escapeHtml(o.status)}</span></td><td><button class="btn btn-xs btn-outline-dark" onclick="app.navigate('track','${escapeHtml(o.id)}')">Track</button> <button class="btn btn-xs btn-outline-primary" onclick="app.navigate('print','${escapeHtml(o.id)}')">Print</button></td></tr>`).join('') || '<tr><td colspan="4" class="text-muted">No orders yet.</td></tr>'}
+              </tbody></table></div>
+            </div>` : ''}
+          ${tab === 'settings' ? `
+            <div class="nw-card p-4">
+              <h5 class="fw-bold mb-3">Profile Settings</h5>
+              <form onsubmit="app.saveCustomerProfile(event)">
+                <div class="row g-3">
+                  <div class="col-md-6"><label class="form-label small">Name</label><input name="name" class="form-control" value="${escapeHtml(this.data.customer.name)}" /></div>
+                  <div class="col-md-6"><label class="form-label small">Phone</label><input name="phone" class="form-control" value="${escapeHtml(this.data.customer.phone)}" /></div>
+                  <div class="col-12"><label class="form-label small">Address</label><input name="address" class="form-control" value="${escapeHtml(this.data.customer.address)}" /></div>
+                  <div class="col-12"><button class="btn nw-btn-orange">Save Changes</button></div>
+                </div>
+              </form>
+            </div>` : ''}
+        </div>
+      </div>`;
+    setTimeout(animateDigitalCounters, 50);
+  },
+
+  async saveCustomerProfile(e) {
+    e.preventDefault();
+    const f = e.target;
+    const res = await api.put('customer/profile', { name: f.name.value, phone: f.phone.value, address: f.address.value });
+    if (res.ok) {
+      this.data.customer = res.customer;
+      showToast('Profile updated!');
+    }
+  },
+
+  view404() {
+    return `<div class="nw-card p-5 text-center"><h1 class="display-1 fw-bold text-orange">404</h1><h4>Page Not Found</h4><button class="btn nw-btn-orange mt-3" onclick="app.navigate('home')">Back to Home</button></div>`;
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => app.init());

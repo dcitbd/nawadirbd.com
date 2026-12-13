@@ -1,0 +1,74 @@
+/**
+ * NAWADIR BD - API Client & UI Helpers
+ * Strictly uses Cloudflare Storage API (/api/*) - NO localStorage or sessionStorage!
+ */
+const api = {
+  async request(endpoint, method = 'GET', body = null) {
+    const opts = {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin'
+    };
+    if (body !== null) opts.body = JSON.stringify(body);
+    const res = await fetch('/api/' + endpoint.replace(/^\/+/, ''), opts);
+    const data = await res.json().catch(() => ({ ok: false, error: 'Invalid server response' }));
+    if (!res.ok && data.ok !== false) data.ok = false;
+    return data;
+  },
+
+  get(ep) { return this.request(ep, 'GET'); },
+  post(ep, body) { return this.request(ep, 'POST', body); },
+  put(ep, body) { return this.request(ep, 'PUT', body); },
+  del(ep, body) { return this.request(ep, 'DELETE', body); }
+};
+
+function showToast(message, type = 'success') {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+  const bg = type === 'danger' ? 'bg-danger' : type === 'warning' ? 'bg-warning text-dark' : type === 'info' ? 'bg-info text-dark' : 'bg-success';
+  const id = 'toast_' + Date.now();
+  const html = `
+    <div id="${id}" class="toast align-items-center text-white ${bg} border-0 shadow" role="alert">
+      <div class="d-flex">
+        <div class="toast-body fw-semibold">${escapeHtml(message)}</div>
+        <button type="button" class="btn-close ${type === 'warning' || type === 'info' ? '' : 'btn-close-white'} me-2 m-auto" data-bs-dismiss="toast"></button>
+      </div>
+    </div>`;
+  container.insertAdjacentHTML('beforeend', html);
+  const el = document.getElementById(id);
+  const t = new bootstrap.Toast(el, { delay: 3200 });
+  t.show();
+  el.addEventListener('hidden.bs.toast', () => el.remove());
+}
+
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+function animateDigitalCounters() {
+  document.querySelectorAll('[data-count]').forEach((el) => {
+    const target = Number(el.getAttribute('data-count')) || 0;
+    const prefix = el.getAttribute('data-prefix') || '';
+    const suffix = el.getAttribute('data-suffix') || '';
+    let current = 0;
+    const step = Math.max(1, Math.ceil(target / 24));
+    const timer = setInterval(() => {
+      current += step;
+      if (current >= target) {
+        current = target;
+        clearInterval(timer);
+      }
+      el.textContent = prefix + current.toLocaleString() + suffix;
+    }, 24);
+  });
+}
+
+function hideSmartLoader() {
+  const loader = document.getElementById('smart-loader');
+  if (loader) loader.classList.add('hidden');
+}
+
+function showSmartLoader() {
+  const loader = document.getElementById('smart-loader');
+  if (loader) loader.classList.remove('hidden');
+}
