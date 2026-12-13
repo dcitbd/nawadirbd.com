@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,9 +10,507 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <link href="/assets/css/style.css" rel="stylesheet" />
+  <style>
+    /* Digital Favourites Page Custom Styles & Animations */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseHeart {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.14); }
+    }
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes shimmerSweep {
+      0% { transform: translateX(-120%) skewX(-18deg); }
+      100% { transform: translateX(220%) skewX(-18deg); }
+    }
+
+    .fav-animate-in {
+      animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Digital Hero Banner */
+    .fav-hero-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #064E3B 0%, #0D7A3E 52%, #0F172A 100%);
+      color: #fff;
+      box-shadow: 0 20px 45px rgba(6, 78, 59, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .fav-hero-card::before {
+      content: "NAWADIR BD";
+      position: absolute;
+      right: -28px;
+      bottom: -18px;
+      font-size: clamp(3rem, 7vw, 5.5rem);
+      font-weight: 900;
+      letter-spacing: 6px;
+      color: rgba(255, 255, 255, 0.05);
+      transform: rotate(-10deg);
+      pointer-events: none;
+      user-select: none;
+    }
+    .fav-hero-glow {
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 107, 0, 0.28), transparent 70%);
+      top: -90px;
+      right: 12%;
+      pointer-events: none;
+    }
+    .fav-heart-badge {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.65rem;
+      color: #FF8A3D;
+      animation: pulseHeart 2.4s ease-in-out infinite;
+    }
+
+    /* Digital KPI Stat Pills */
+    .fav-stat-box {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 14px 16px;
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+    .fav-stat-box:hover {
+      transform: translateY(-3px);
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    /* Filter Toolbar */
+    .fav-toolbar {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--nw-border);
+      border-radius: 18px;
+      box-shadow: var(--nw-shadow-sm);
+    }
+    .fav-chip {
+      border: 1px solid var(--nw-border);
+      background: #fff;
+      color: #334155;
+      border-radius: 99px;
+      padding: 6px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .fav-chip:hover {
+      border-color: var(--nw-green);
+      color: var(--nw-green);
+      background: #ECFDF5;
+    }
+    .fav-chip.active {
+      background: linear-gradient(135deg, #10B981, #0D7A3E);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(13, 122, 62, 0.25);
+    }
+
+    /* Digital Product Card with Watermark */
+    .fav-product-card {
+      position: relative;
+      background: #fff;
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    .fav-product-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 18px 36px rgba(15, 23, 42, 0.11);
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+    .fav-img-stage {
+      position: relative;
+      height: 205px;
+      background: linear-gradient(180deg, #F8FAFC 0%, #FFFFFF 100%);
+      border-bottom: 1px solid #F1F5F9;
+      padding: 14px;
+      overflow: hidden;
+    }
+    .fav-img-watermark {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: rgba(15, 23, 42, 0.035);
+      transform: rotate(-22deg);
+      pointer-events: none;
+      user-select: none;
+      z-index: 1;
+    }
+    .fav-remove-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 6;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      background: rgba(255, 255, 255, 0.94);
+      color: #EF4444;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+      transition: all 0.2s ease;
+    }
+    .fav-remove-btn:hover {
+      background: #EF4444;
+      color: #fff;
+      transform: scale(1.1);
+    }
+    .fav-view-btn {
+      position: absolute;
+      top: 50px;
+      right: 10px;
+      z-index: 6;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid #E2E8F0;
+      background: rgba(255, 255, 255, 0.94);
+      color: #334155;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+    .fav-view-btn:hover {
+      background: var(--nw-green);
+      color: #fff;
+      border-color: var(--nw-green);
+    }
+
+    /* List View Mode */
+    .fav-list-card {
+      position: relative;
+      background: #fff;
+      border: 1px solid var(--nw-border);
+      border-radius: 18px;
+      padding: 14px;
+      transition: all 0.25s ease;
+      overflow: hidden;
+    }
+    .fav-list-card:hover {
+      box-shadow: var(--nw-shadow-md);
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    /* Watermarked Digital Order Summary Card */
+    .fav-summary-card {
+      position: relative;
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid rgba(13, 122, 62, 0.2);
+      border-radius: 22px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.07);
+    }
+    .fav-summary-watermark {
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        -28deg,
+        transparent,
+        transparent 48px,
+        rgba(13, 122, 62, 0.018) 48px,
+        rgba(13, 122, 62, 0.018) 96px
+      );
+      pointer-events: none;
+      z-index: 0;
+    }
+    .fav-summary-watermark::after {
+      content: "NAWADIR BD • VERIFIED WISHLIST";
+      position: absolute;
+      top: 52%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-24deg);
+      font-size: 1.5rem;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: rgba(13, 122, 62, 0.045);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .fav-summary-inner {
+      position: relative;
+      z-index: 2;
+    }
+    .fav-thumb-mini {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      object-fit: contain;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      padding: 3px;
+    }
+    .fav-shimmer-btn {
+      position: relative;
+      overflow: hidden;
+    }
+    .fav-shimmer-btn::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+      animation: shimmerSweep 2.8s infinite;
+    }
+
+    /* Empty State */
+    .fav-empty-box {
+      position: relative;
+      overflow: hidden;
+      background: #fff;
+      border: 1px dashed #CBD5E1;
+      border-radius: 24px;
+      padding: 54px 24px;
+      text-align: center;
+    }
+    .fav-empty-icon {
+      width: 88px;
+      height: 88px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, #FFF1F2, #FFE4E6);
+      color: #E11D48;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      animation: floatSoft 2.8s ease-in-out infinite;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; padding: 0 !important; }
+      .fav-hero-card { background: #0D7A3E !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
 </head>
-<body data-page="favourites">
-  <main id="app-root" class="container my-3 my-md-4 fade-in-up"></main>
+<body data-page="static-favourites">
+  <main id="favourites-page-root" class="container my-3 my-md-4">
+    <!-- Hero Section -->
+    <section class="fav-hero-card p-4 p-md-5 mb-4 fav-animate-in">
+      <div class="fav-hero-glow"></div>
+      <div class="row align-items-center g-4 position-relative" style="z-index: 2;">
+        <div class="col-lg-7">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="fav-heart-badge">
+              <i class="bi bi-heart-fill"></i>
+            </div>
+            <div>
+              <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fw-semibold mb-1">
+                <i class="bi bi-cloud-check-fill me-1"></i>Cloudflare Synced Wishlist
+              </span>
+              <h1 class="h3 fw-bold mb-0">আপনার পছন্দের তালিকা (Saved Favourites)</h1>
+            </div>
+          </div>
+          <p class="text-white-50 mb-3" style="max-width: 600px;">
+            আপনার পছন্দের সব পণ্য এখানে ডিজিটাল কার্ড আকারে সংরক্ষিত আছে। ভ্যারিয়েন্ট নির্বাচন করে সরাসরি অর্ডার করুন, একসাথে সব কার্টে যোগ করুন অথবা WhatsApp-এ অর্ডার ডিটেইলস পাঠান।
+          </p>
+          <div class="d-flex flex-wrap gap-2 no-print">
+            <button id="fav-add-all-btn" class="btn nw-btn-orange px-4 py-2 fav-shimmer-btn" onclick="favPage.addAllToCart()">
+              <i class="bi bi-cart-plus-fill me-1"></i>সবগুলো কার্টে যোগ করুন
+            </button>
+            <button class="btn btn-outline-light rounded-3 px-3 py-2 fw-semibold" onclick="window.print()">
+              <i class="bi bi-printer me-1"></i>উইশলিস্ট প্রিন্ট
+            </button>
+            <a href="/products.html" class="btn btn-light text-success fw-bold rounded-3 px-3 py-2">
+              <i class="bi bi-bag-plus me-1"></i>আরও পণ্য দেখুন
+            </a>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="row g-2 g-md-3">
+            <div class="col-6">
+              <div class="fav-stat-box">
+                <small class="text-white-50 d-block">মোট সেভ করা পণ্য</small>
+                <div class="fs-4 fw-bold" id="stat-total-items" data-count="0">0</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="fav-stat-box">
+                <small class="text-white-50 d-block">মোট মূল্য (Subtotal)</small>
+                <div class="fs-4 fw-bold text-warning" id="stat-total-value">৳0</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="fav-stat-box">
+                <small class="text-white-50 d-block">ডিসকাউন্ট সাশ্রয়</small>
+                <div class="fs-5 fw-bold text-info" id="stat-total-savings">৳0</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="fav-stat-box">
+                <small class="text-white-50 d-block">স্টকে প্রস্তুত</small>
+                <div class="fs-5 fw-bold" id="stat-in-stock">0 টি</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter & Control Toolbar -->
+    <section class="fav-toolbar p-3 mb-4 fav-animate-in no-print" style="animation-delay: 0.08s;">
+      <div class="row g-3 align-items-center">
+        <div class="col-lg-4">
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+            <input type="text" id="fav-search-input" class="form-control border-start-0" placeholder="পণ্য, SKU বা ব্র্যান্ড খুঁজুন..." oninput="favPage.setSearch(this.value)" />
+          </div>
+        </div>
+        <div class="col-lg-5 d-flex flex-wrap gap-2">
+          <button class="fav-chip active" data-filter="all" onclick="favPage.setFilter('all', this)">সবগুলো</button>
+          <button class="fav-chip" data-filter="instock" onclick="favPage.setFilter('instock', this)">স্টকে আছে</button>
+          <button class="fav-chip" data-filter="discount" onclick="favPage.setFilter('discount', this)">ডিসকাউন্ট অফার</button>
+          <button class="fav-chip" data-filter="digital" onclick="favPage.setFilter('digital', this)">ডিজিটাল পণ্য</button>
+        </div>
+        <div class="col-lg-3 d-flex align-items-center justify-content-lg-end gap-2">
+          <select id="fav-sort-select" class="form-select form-select-sm rounded-3" onchange="favPage.setSort(this.value)">
+            <option value="recent">সাম্প্রতিক সেভ করা</option>
+            <option value="price-low">দাম: কম থেকে বেশি</option>
+            <option value="price-high">দাম: বেশি থেকে কম</option>
+            <option value="discount">সর্বোচ্চ ডিসকাউন্ট</option>
+          </select>
+          <div class="btn-group btn-group-sm">
+            <button id="view-grid-btn" class="btn btn-success" onclick="favPage.setView('grid')" title="Grid View">
+              <i class="bi bi-grid-fill"></i>
+            </button>
+            <button id="view-list-btn" class="btn btn-outline-secondary" onclick="favPage.setView('list')" title="List View">
+              <i class="bi bi-list-ul"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Content Grid: Saved Cards + Watermarked Order Details Card -->
+    <div class="row g-4 align-items-start">
+      <div class="col-lg-8">
+        <div id="fav-items-container" class="row g-3">
+          <div class="col-12 text-center py-5">
+            <div class="spinner-border text-success" role="status"></div>
+            <p class="text-muted mt-2 mb-0">আপনার পছন্দের পণ্য লোড হচ্ছে...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Watermarked Order Details & Quick Checkout Card -->
+      <div class="col-lg-4">
+        <aside class="fav-summary-card p-4 sticky-lg-top fav-animate-in" style="top: 92px; animation-delay: 0.14s;">
+          <div class="fav-summary-watermark"></div>
+          <div class="fav-summary-inner">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+              <div class="d-flex align-items-center gap-2">
+                <img src="/assets/img/logo.jpg" alt="NAWADIR BD" class="rounded-2 border" style="width: 34px; height: 34px; object-fit: cover;" />
+                <div>
+                  <h6 class="fw-bold mb-0">উইশলিস্ট অর্ডার ডিটেইলস</h6>
+                  <small class="text-muted">NAWADIR BD Digital Card</small>
+                </div>
+              </div>
+              <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill" id="summary-badge-count">0 টি</span>
+            </div>
+
+            <!-- Selected / Saved Items Mini Thumbnails -->
+            <div id="summary-items-list" class="mb-3" style="max-height: 230px; overflow-y: auto;">
+              <p class="text-muted small text-center py-3 mb-0">কোনো পণ্য সেভ করা নেই</p>
+            </div>
+
+            <!-- Price Breakdown -->
+            <div class="bg-light rounded-4 p-3 mb-3 border">
+              <div class="d-flex justify-content-between small mb-2">
+                <span class="text-muted">আসল মূল্য (Regular Price)</span>
+                <span class="fw-semibold text-decoration-line-through text-muted" id="sum-regular">৳0</span>
+              </div>
+              <div class="d-flex justify-content-between small mb-2">
+                <span class="text-muted">মোট ডিসকাউন্ট সাশ্রয়</span>
+                <span class="fw-bold text-success" id="sum-discount">-৳0</span>
+              </div>
+              <div class="d-flex justify-content-between small mb-2">
+                <span class="text-muted">পণ্য সাবটোটাল</span>
+                <span class="fw-bold" id="sum-subtotal">৳0</span>
+              </div>
+              <div class="d-flex justify-content-between small mb-2">
+                <span class="text-muted">ডেলিভারি চার্জ (আনুমানিক)</span>
+                <span class="fw-semibold text-dark" id="sum-delivery">৳90 - ৳120</span>
+              </div>
+              <hr class="my-2" />
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="fw-bold">সর্বমোট (ডেলিভারি সহ)</span>
+                <span class="fs-5 fw-bold text-success" id="sum-grand">৳0</span>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="d-grid gap-2 no-print">
+              <button class="btn nw-btn-orange py-2 fw-bold fav-shimmer-btn" onclick="favPage.checkoutAll()">
+                <i class="bi bi-bag-check-fill me-1"></i>সবগুলো একসাথে অর্ডার করুন
+              </button>
+              <a id="fav-whatsapp-all-btn" href="#" target="_blank" class="btn btn-outline-success fw-semibold py-2 rounded-3">
+                <i class="bi bi-whatsapp me-1"></i>WhatsApp-এ অর্ডার ডিটেইলস পাঠান
+              </a>
+              <button class="btn btn-light border text-danger fw-semibold btn-sm py-2 rounded-3" onclick="favPage.clearAllFavourites()">
+                <i class="bi bi-trash3 me-1"></i>সব পছন্দের তালিকা মুছুন
+              </button>
+            </div>
+
+            <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center small text-muted">
+              <span><i class="bi bi-shield-check text-success me-1"></i>১০০% অরিজিনাল পণ্য</span>
+              <span><i class="bi bi-truck text-warning me-1"></i>সারা বাংলাদেশে ডেলিভারি</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Recommended Products Section -->
+    <section class="mt-5 pt-3 fav-animate-in" style="animation-delay: 0.2s;">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold mb-0"><i class="bi bi-stars text-warning me-1"></i>আপনার পছন্দের সাথে মানানসই আরও পণ্য</h5>
+          <small class="text-muted">ট্রেন্ডিং ও বেস্টসেলিং কালেকশন থেকে বাছাইকৃত</small>
+        </div>
+        <a href="/products.html" class="btn btn-sm btn-outline-success rounded-pill px-3">সব পণ্য দেখুন <i class="bi bi-arrow-right ms-1"></i></a>
+      </div>
+      <div id="fav-recommended-row" class="row g-3"></div>
+    </section>
+  </main>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="/assets/js/layout.js"></script>
@@ -20,5 +518,423 @@
   <script src="/assets/js/store-data.js"></script>
   <script src="/assets/js/app.js"></script>
   <script src="/assets/js/admin.js"></script>
+  <script>
+    const favPage = {
+      state: {
+        search: '',
+        filter: 'all',
+        sort: 'recent',
+        view: 'grid',
+        selectedVariants: {}
+      },
+
+      setSearch(val) {
+        this.state.search = (val || '').trim().toLowerCase();
+        this.renderItems();
+      },
+
+      setFilter(filter, btnEl) {
+        this.state.filter = filter;
+        document.querySelectorAll('.fav-chip').forEach((c) => c.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+        this.renderItems();
+      },
+
+      setSort(sort) {
+        this.state.sort = sort;
+        this.renderItems();
+      },
+
+      setView(view) {
+        this.state.view = view;
+        const gBtn = document.getElementById('view-grid-btn');
+        const lBtn = document.getElementById('view-list-btn');
+        if (gBtn && lBtn) {
+          gBtn.className = view === 'grid' ? 'btn btn-success' : 'btn btn-outline-secondary';
+          lBtn.className = view === 'list' ? 'btn btn-success' : 'btn btn-outline-secondary';
+        }
+        this.renderItems();
+      },
+
+      setVariant(productId, variantLabel) {
+        this.state.selectedVariants[productId] = variantLabel;
+        this.renderItems();
+        this.renderSummary();
+      },
+
+      getSavedProducts() {
+        const favIds = Array.isArray(app.data.favourites) ? app.data.favourites : [];
+        const products = Array.isArray(app.data.products) ? app.data.products : [];
+        return favIds
+          .map((id) => products.find((p) => p.id === id && p.active !== false))
+          .filter(Boolean);
+      },
+
+      getSelectedPrice(p) {
+        const chosen = this.state.selectedVariants[p.id];
+        if (chosen && Array.isArray(p.variants)) {
+          const found = p.variants.find((v) => v.label === chosen);
+          if (found) return Number(found.price || p.price);
+        }
+        if (Array.isArray(p.variants) && p.variants.length > 0 && !chosen) {
+          this.state.selectedVariants[p.id] = p.variants[0].label;
+          return Number(p.variants[0].price || p.price);
+        }
+        return Number(p.price || 0);
+      },
+
+      getFilteredProducts() {
+        let list = this.getSavedProducts();
+        const { search, filter, sort } = this.state;
+
+        if (search) {
+          list = list.filter((p) =>
+            (p.name || '').toLowerCase().includes(search) ||
+            (p.sku || '').toLowerCase().includes(search) ||
+            (p.brand || '').toLowerCase().includes(search) ||
+            (p.category || '').toLowerCase().includes(search)
+          );
+        }
+
+        if (filter === 'instock') list = list.filter((p) => Number(p.stock || 0) > 0);
+        else if (filter === 'discount') list = list.filter((p) => Number(p.oldPrice || 0) > Number(p.price || 0));
+        else if (filter === 'digital') list = list.filter((p) => p.type === 'digital');
+
+        if (sort === 'price-low') list = [...list].sort((a, b) => this.getSelectedPrice(a) - this.getSelectedPrice(b));
+        else if (sort === 'price-high') list = [...list].sort((a, b) => this.getSelectedPrice(b) - this.getSelectedPrice(a));
+        else if (sort === 'discount') {
+          list = [...list].sort((a, b) => {
+            const da = a.oldPrice > a.price ? ((a.oldPrice - a.price) / a.oldPrice) : 0;
+            const db = b.oldPrice > b.price ? ((b.oldPrice - b.price) / b.oldPrice) : 0;
+            return db - da;
+          });
+        }
+
+        return list;
+      },
+
+      async toggleFav(productId) {
+        await app.toggleFavourite(productId);
+        this.render();
+      },
+
+      async addAllToCart() {
+        const saved = this.getSavedProducts().filter((p) => Number(p.stock || 1) > 0);
+        if (!saved.length) {
+          showToast('কার্টে যোগ করার মতো কোনো ইন-স্টক পণ্য নেই।', 'warning');
+          return;
+        }
+        for (const p of saved) {
+          const variant = this.state.selectedVariants[p.id] || (p.variants && p.variants[0] ? p.variants[0].label : '');
+          const price = this.getSelectedPrice(p);
+          const existing = app.data.cart.find((c) => c.productId === p.id && (c.variant || '') === variant);
+          if (existing) existing.qty += 1;
+          else app.data.cart.push({ productId: p.id, name: p.name, image: p.image, variant, price, qty: 1 });
+        }
+        app.updateHeaderWidgets();
+        await api.post('cart/update', { cart: app.data.cart });
+        showToast(`${saved.length} টি পছন্দের পণ্য কার্টে যোগ করা হয়েছে!`);
+      },
+
+      async checkoutAll() {
+        const saved = this.getSavedProducts().filter((p) => Number(p.stock || 1) > 0);
+        if (!saved.length) {
+          showToast('অর্ডার করার জন্য আগে পণ্য সেভ করুন।', 'warning');
+          return;
+        }
+        await this.addAllToCart();
+        window.location.href = '/checkout.html';
+      },
+
+      async clearAllFavourites() {
+        const saved = this.getSavedProducts();
+        if (!saved.length) return;
+        for (const p of saved) {
+          await api.post('favourites/toggle', { productId: p.id });
+        }
+        await app.refreshBootstrap();
+        this.render();
+        showToast('সব পছন্দের পণ্য তালিকা থেকে মুছে ফেলা হয়েছে।', 'info');
+      },
+
+      renderStats() {
+        const saved = this.getSavedProducts();
+        let totalVal = 0;
+        let totalReg = 0;
+        let inStock = 0;
+
+        saved.forEach((p) => {
+          const price = this.getSelectedPrice(p);
+          const oldP = Number(p.oldPrice || price);
+          totalVal += price;
+          totalReg += oldP > price ? oldP : price;
+          if (Number(p.stock || 0) > 0 || p.type === 'digital') inStock++;
+        });
+
+        const savings = Math.max(0, totalReg - totalVal);
+        const totalEl = document.getElementById('stat-total-items');
+        if (totalEl) {
+          totalEl.setAttribute('data-count', saved.length);
+          totalEl.textContent = saved.length;
+        }
+        document.getElementById('stat-total-value').textContent = '৳' + totalVal.toLocaleString();
+        document.getElementById('stat-total-savings').textContent = '৳' + savings.toLocaleString();
+        document.getElementById('stat-in-stock').textContent = `${inStock} টি`;
+      },
+
+      renderItems() {
+        const container = document.getElementById('fav-items-container');
+        if (!container) return;
+
+        const savedAll = this.getSavedProducts();
+        const list = this.getFilteredProducts();
+
+        if (!savedAll.length) {
+          container.innerHTML = `
+            <div class="col-12">
+              <div class="fav-empty-box fav-animate-in">
+                <div class="fav-empty-icon mb-3"><i class="bi bi-heartbreak-fill"></i></div>
+                <h4 class="fw-bold mb-2">আপনার পছন্দের তালিকা এখনো খালি!</h4>
+                <p class="text-muted mx-auto mb-4" style="max-width: 440px;">
+                  আপনার পছন্দের পণ্যগুলো হার্ট (<i class="bi bi-heart text-danger"></i>) আইকনে ক্লিক করে সেভ করে রাখুন যাতে যেকোনো সময় সহজেই অর্ডার করতে পারেন।
+                </p>
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+                  <a href="/products.html" class="btn nw-btn-orange px-4 py-2"><i class="bi bi-shop me-1"></i>পণ্য ব্রাউজ করুন</a>
+                  <a href="/vouchers.html" class="btn btn-outline-success rounded-3 px-4 py-2"><i class="bi bi-ticket-perforated me-1"></i>ভাউচার দেখুন</a>
+                </div>
+              </div>
+            </div>`;
+          return;
+        }
+
+        if (!list.length) {
+          container.innerHTML = `
+            <div class="col-12">
+              <div class="fav-empty-box">
+                <i class="bi bi-search fs-1 text-muted d-block mb-2"></i>
+                <h5 class="fw-bold">ফিল্টারের সাথে কোনো পণ্য মেলেনি</h5>
+                <p class="text-muted small mb-3">অন্য কীওয়ার্ড বা ফিল্টার দিয়ে আবার চেষ্টা করুন।</p>
+                <button class="btn btn-outline-success btn-sm rounded-pill px-4" onclick="document.getElementById('fav-search-input').value=''; favPage.setSearch(''); favPage.setFilter('all', document.querySelector('[data-filter=all]'));">ফিল্টার রিসেট করুন</button>
+              </div>
+            </div>`;
+          return;
+        }
+
+        const waNum = (app.data.siteSettings && app.data.siteSettings.whatsapp) || '+8801794053799';
+        const cleanWa = waNum.replace(/[^0-9]/g, '');
+
+        if (this.state.view === 'list') {
+          container.innerHTML = list.map((p, idx) => {
+            const price = this.getSelectedPrice(p);
+            const oldP = Number(p.oldPrice || 0);
+            const disc = oldP > price ? Math.round(((oldP - price) / oldP) * 100) : 0;
+            const variant = this.state.selectedVariants[p.id] || '';
+            const waMsg = encodeURIComponent(`Hello NAWADIR BD, I want to order from my wishlist: ${p.name} ${variant ? '(' + variant + ')' : ''} (SKU: ${p.sku}) - Price: ৳${price}`);
+            const imgs = (p.images && p.images.length) ? p.images : [p.image];
+
+            return `
+              <div class="col-12 fav-animate-in" style="animation-delay: ${Math.min(idx * 0.05, 0.35)}s;">
+                <div class="fav-list-card">
+                  <div class="row g-3 align-items-center">
+                    <div class="col-4 col-sm-3">
+                      <a href="/product.html?id=${encodeURIComponent(p.id)}" class="d-block bg-light rounded-3 p-2 text-center position-relative">
+                        ${disc > 0 ? `<span class="badge bg-danger position-absolute top-0 start-0 m-1">-${disc}%</span>` : ''}
+                        <img src="${imgs[0]}" alt="${escapeHtml(p.name)}" class="img-fluid" style="max-height: 110px; object-fit: contain;" />
+                      </a>
+                    </div>
+                    <div class="col-8 col-sm-5">
+                      <div class="small text-muted mb-1">${escapeHtml(p.category || 'Product')} • ${escapeHtml(p.brand || 'NAWADIR BD')}</div>
+                      <a href="/product.html?id=${encodeURIComponent(p.id)}" class="fw-bold text-dark text-decoration-none d-block mb-1">${escapeHtml(p.name)}</a>
+                      <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="fs-5 fw-bold text-success">৳${price.toLocaleString()}</span>
+                        ${oldP > price ? `<small class="text-muted text-decoration-line-through">৳${oldP.toLocaleString()}</small>` : ''}
+                        <span class="badge ${Number(p.stock || 0) > 0 || p.type === 'digital' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'} rounded-pill">
+                          ${p.type === 'digital' ? 'Digital' : (Number(p.stock || 0) > 0 ? 'In Stock' : 'Out of Stock')}
+                        </span>
+                      </div>
+                      ${Array.isArray(p.variants) && p.variants.length ? `
+                        <select class="form-select form-select-sm w-auto" onchange="favPage.setVariant('${p.id}', this.value)">
+                          ${p.variants.map((v) => `<option value="${escapeHtml(v.label)}" ${variant === v.label ? 'selected' : ''}>${escapeHtml(v.label)} — ৳${Number(v.price).toLocaleString()}</option>`).join('')}
+                        </select>` : ''}
+                    </div>
+                    <div class="col-12 col-sm-4 d-flex flex-column gap-2 no-print">
+                      <div class="d-flex gap-2">
+                        <button class="btn nw-btn-orange btn-sm flex-grow-1 py-2" onclick="app.buyNow('${p.id}', '${escapeHtml(variant)}', 1)">Buy Now</button>
+                        <button class="btn nw-btn-green btn-sm px-3" onclick="app.addToCart('${p.id}', '${escapeHtml(variant)}', 1)" title="Add to Cart"><i class="bi bi-cart-plus"></i></button>
+                        <button class="btn btn-outline-danger btn-sm px-2" onclick="favPage.toggleFav('${p.id}')" title="Remove"><i class="bi bi-trash"></i></button>
+                      </div>
+                      <a href="https://wa.me/${cleanWa}?text=${waMsg}" target="_blank" class="btn btn-outline-success btn-sm w-100">
+                        <i class="bi bi-whatsapp me-1"></i>Buy With WhatsApp
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>`;
+          }).join('');
+          return;
+        }
+
+        container.innerHTML = list.map((p, idx) => {
+          const price = this.getSelectedPrice(p);
+          const oldP = Number(p.oldPrice || 0);
+          const disc = oldP > price ? Math.round(((oldP - price) / oldP) * 100) : 0;
+          const variant = this.state.selectedVariants[p.id] || '';
+          const imgs = (p.images && p.images.length) ? p.images : [p.image];
+          const waMsg = encodeURIComponent(`Hello NAWADIR BD, I want to order: ${p.name} ${variant ? '(' + variant + ')' : ''} (SKU: ${p.sku}) - Price: ৳${price}`);
+
+          return `
+            <div class="col-12 col-sm-6 col-xl-4 fav-animate-in" style="animation-delay: ${Math.min(idx * 0.06, 0.4)}s;">
+              <div class="fav-product-card">
+                <div class="fav-img-stage">
+                  <div class="fav-img-watermark">NAWADIR BD</div>
+                  ${disc > 0 ? `<span class="nw-discount-badge">-${disc}%</span>` : ''}
+                  ${p.type === 'digital' ? `<span class="badge bg-primary position-absolute bottom-0 start-0 m-2" style="z-index: 5;">Digital</span>` : ''}
+                  <button class="fav-remove-btn no-print" onclick="favPage.toggleFav('${p.id}')" title="পছন্দের তালিকা থেকে সরান">
+                    <i class="bi bi-heart-fill"></i>
+                  </button>
+                  <a class="fav-view-btn no-print" href="/product.html?id=${encodeURIComponent(p.id)}" title="বিস্তারিত দেখুন">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  <a href="/product.html?id=${encodeURIComponent(p.id)}" class="d-block w-100 h-100 position-relative" style="z-index: 2;">
+                    <div id="fav-car-${p.id}" class="carousel slide carousel-fade h-100" data-bs-ride="carousel" data-bs-interval="2600">
+                      <div class="carousel-inner h-100">
+                        ${imgs.map((img, i) => `
+                          <div class="carousel-item ${i === 0 ? 'active' : ''} h-100 d-flex align-items-center justify-content-center">
+                            <img src="${img}" alt="${escapeHtml(p.name)}" style="max-height: 170px; max-width: 100%; object-fit: contain;" />
+                          </div>`).join('')}
+                      </div>
+                    </div>
+                  </a>
+                </div>
+
+                <div class="p-3 d-flex flex-column flex-grow-1">
+                  <div class="d-flex justify-content-between align-items-center small text-muted mb-1">
+                    <span class="text-truncate">${escapeHtml(p.category || 'Category')}</span>
+                    <span class="text-warning fw-semibold"><i class="bi bi-star-fill"></i> ${Number(p.rating || 4.8).toFixed(1)}</span>
+                  </div>
+                  <a href="/product.html?id=${encodeURIComponent(p.id)}" class="fw-bold text-dark text-decoration-none mb-2" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 42px;">
+                    ${escapeHtml(p.name)}
+                  </a>
+
+                  <div class="d-flex align-items-baseline gap-2 mb-2">
+                    <span class="fs-5 fw-bold text-success">৳${price.toLocaleString()}</span>
+                    ${oldP > price ? `<small class="text-muted text-decoration-line-through">৳${oldP.toLocaleString()}</small>` : ''}
+                  </div>
+
+                  ${Array.isArray(p.variants) && p.variants.length ? `
+                    <div class="mb-2">
+                      <select class="form-select form-select-sm bg-light border-0 fw-semibold" onchange="favPage.setVariant('${p.id}', this.value)">
+                        ${p.variants.map((v) => `<option value="${escapeHtml(v.label)}" ${variant === v.label ? 'selected' : ''}>${escapeHtml(v.label)} (৳${Number(v.price).toLocaleString()})</option>`).join('')}
+                      </select>
+                    </div>` : ''}
+
+                  <div class="mt-auto pt-2 border-top no-print">
+                    <div class="d-flex gap-2 mb-2">
+                      <button class="btn nw-btn-orange btn-sm flex-grow-1 py-2" onclick="app.buyNow('${p.id}', '${escapeHtml(variant)}', 1)">
+                        Buy Now
+                      </button>
+                      <button class="btn nw-btn-green btn-sm px-3" onclick="app.addToCart('${p.id}', '${escapeHtml(variant)}', 1)" title="Add to Cart">
+                        <i class="bi bi-cart3"></i>
+                      </button>
+                    </div>
+                    <a href="https://wa.me/${cleanWa}?text=${waMsg}" target="_blank" class="btn btn-outline-success btn-sm w-100 fw-semibold rounded-3">
+                      <i class="bi bi-whatsapp me-1"></i>Buy With WhatsApp
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+      },
+
+      renderSummary() {
+        const saved = this.getSavedProducts();
+        const badge = document.getElementById('summary-badge-count');
+        const listEl = document.getElementById('summary-items-list');
+        if (badge) badge.textContent = `${saved.length} টি`;
+
+        let regularTotal = 0;
+        let subtotal = 0;
+
+        if (!saved.length) {
+          if (listEl) listEl.innerHTML = `<p class="text-muted small text-center py-3 mb-0">কোনো পণ্য সেভ করা নেই</p>`;
+        } else if (listEl) {
+          listEl.innerHTML = saved.map((p) => {
+            const price = this.getSelectedPrice(p);
+            const oldP = Number(p.oldPrice || price);
+            regularTotal += oldP > price ? oldP : price;
+            subtotal += price;
+            const variant = this.state.selectedVariants[p.id] || '';
+            const img = (p.images && p.images[0]) || p.image;
+            return `
+              <div class="d-flex align-items-center gap-2 py-2 border-bottom">
+                <img src="${img}" alt="${escapeHtml(p.name)}" class="fav-thumb-mini" />
+                <div class="flex-grow-1 min-w-0">
+                  <div class="small fw-semibold text-truncate">${escapeHtml(p.name)}</div>
+                  <div class="small text-muted">${variant ? escapeHtml(variant) + ' • ' : ''}SKU: ${escapeHtml(p.sku || 'N/A')}</div>
+                </div>
+                <div class="text-end">
+                  <div class="small fw-bold text-success">৳${price.toLocaleString()}</div>
+                  <button class="btn btn-link btn-sm text-danger p-0 text-decoration-none" style="font-size: 0.72rem;" onclick="favPage.toggleFav('${p.id}')">সরান</button>
+                </div>
+              </div>`;
+          }).join('');
+        }
+
+        const discount = Math.max(0, regularTotal - subtotal);
+        const estDelivery = saved.length ? 90 : 0;
+        const grand = subtotal + estDelivery;
+
+        document.getElementById('sum-regular').textContent = '৳' + regularTotal.toLocaleString();
+        document.getElementById('sum-discount').textContent = '-৳' + discount.toLocaleString();
+        document.getElementById('sum-subtotal').textContent = '৳' + subtotal.toLocaleString();
+        document.getElementById('sum-delivery').textContent = saved.length ? '৳90 (ঢাকা/কুমিল্লা) / ৳120' : '৳0';
+        document.getElementById('sum-grand').textContent = saved.length ? `৳${grand.toLocaleString()}+` : '৳0';
+
+        const waBtn = document.getElementById('fav-whatsapp-all-btn');
+        if (waBtn) {
+          const waNum = ((app.data.siteSettings && app.data.siteSettings.whatsapp) || '+8801794053799').replace(/[^0-9]/g, '');
+          const lines = saved.map((p, i) => `${i + 1}. ${p.name} - ৳${this.getSelectedPrice(p)}`);
+          const text = encodeURIComponent(
+            saved.length
+              ? `Hello NAWADIR BD, I want to order my saved wishlist items:\n${lines.join('\n')}\nSubtotal: ৳${subtotal}`
+              : 'Hello NAWADIR BD, I need help choosing products.'
+          );
+          waBtn.href = `https://wa.me/${waNum}?text=${text}`;
+        }
+      },
+
+      renderRecommended() {
+        const recRow = document.getElementById('fav-recommended-row');
+        if (!recRow) return;
+        const favIds = new Set(app.data.favourites || []);
+        const candidates = (app.data.products || []).filter((p) => p.active !== false && !favIds.has(p.id)).slice(0, 4);
+        if (!candidates.length) {
+          recRow.innerHTML = '';
+          return;
+        }
+        recRow.innerHTML = candidates.map((p) => app.renderProductCard(p)).join('');
+      },
+
+      render() {
+        this.renderStats();
+        this.renderItems();
+        this.renderSummary();
+        this.renderRecommended();
+      }
+    };
+
+    // Hook into app.renderCurrentPage so Cloudflare bootstrap & toggleFavourite automatically refresh this page
+    (function bindFavLifecycle() {
+      const origRender = app.renderCurrentPage.bind(app);
+      app.renderCurrentPage = function () {
+        origRender();
+        favPage.render();
+      };
+      if (Array.isArray(app.data.products) && app.data.products.length > 0) {
+        favPage.render();
+      }
+    })();
+  </script>
 </body>
 </html>
