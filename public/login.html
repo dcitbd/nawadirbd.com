@@ -1,18 +1,302 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Customer Login & Register — NAWADIR BD</title>
+  <title>Customer Login &amp; Register — NAWADIR BD</title>
   <meta name="theme-color" content="#0D7A3E" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/jpeg" href="/assets/img/logo.jpg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <link href="/assets/css/style.css" rel="stylesheet" />
+  <style>
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes memberPulse {
+      0% { box-shadow: 0 0 0 0 rgba(255, 107, 0, 0.5); }
+      70% { box-shadow: 0 0 0 16px rgba(255, 107, 0, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 107, 0, 0); }
+    }
+    @keyframes shimmerSweep {
+      0% { transform: translateX(-120%) skewX(-18deg); }
+      100% { transform: translateX(220%) skewX(-18deg); }
+    }
+
+    .auth-animate {
+      animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Left Digital Showcase Card */
+    .auth-hero-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 24px;
+      background: linear-gradient(140deg, #064E3B 0%, #0D7A3E 52%, #0F172A 100%);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 22px 50px rgba(6, 78, 59, 0.24);
+    }
+    .auth-hero-card::before {
+      content: "NAWADIR BD • MEMBER";
+      position: absolute;
+      right: -28px;
+      bottom: -14px;
+      font-size: clamp(2.4rem, 5.5vw, 4.2rem);
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: rgba(255, 255, 255, 0.05);
+      transform: rotate(-10deg);
+      pointer-events: none;
+      user-select: none;
+    }
+    .auth-glow-orb {
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 107, 0, 0.28), transparent 70%);
+      top: -85px;
+      right: -40px;
+      pointer-events: none;
+    }
+    .auth-member-badge {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: rgba(255, 107, 0, 0.18);
+      border: 1px solid rgba(255, 138, 61, 0.45);
+      color: #FF8A3D;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      animation: memberPulse 2.4s infinite;
+    }
+    .auth-perk-item {
+      background: rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .auth-perk-item:hover {
+      transform: translateX(4px);
+      background: rgba(255, 255, 255, 0.15);
+    }
+    .auth-slide-box {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 14px;
+    }
+    .auth-slide-img {
+      width: 66px;
+      height: 66px;
+      border-radius: 12px;
+      object-fit: contain;
+      background: #fff;
+      padding: 4px;
+      flex-shrink: 0;
+    }
+
+    /* Right Auth Form Card */
+    .auth-form-card {
+      position: relative;
+      overflow: hidden;
+      background: #FFFFFF;
+      border: 1px solid rgba(13, 122, 62, 0.18);
+      border-radius: 24px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.09);
+    }
+    .auth-watermark-bg {
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        -28deg,
+        transparent,
+        transparent 48px,
+        rgba(13, 122, 62, 0.015) 48px,
+        rgba(13, 122, 62, 0.015) 96px
+      );
+      pointer-events: none;
+      z-index: 0;
+    }
+    .auth-form-inner {
+      position: relative;
+      z-index: 2;
+    }
+    .auth-mode-tabs {
+      background: #F1F5F9;
+      padding: 5px;
+      border-radius: 14px;
+    }
+    .auth-mode-tabs .nav-link {
+      border-radius: 10px;
+      color: #475569;
+      font-weight: 700;
+      font-size: 0.86rem;
+      padding: 9px 10px;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .auth-mode-tabs .nav-link.active {
+      background: linear-gradient(135deg, #10B981, #0D7A3E);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(13, 122, 62, 0.25);
+    }
+    .auth-input .input-group-text {
+      background: #F8FAFC;
+      border-color: #E2E8F0;
+      color: #0D7A3E;
+    }
+    .auth-input .form-control {
+      border-color: #E2E8F0;
+      padding: 10px 14px;
+    }
+    .auth-input .form-control:focus {
+      border-color: #10B981;
+      box-shadow: 0 0 0 0.2rem rgba(16, 185, 129, 0.16);
+    }
+    .auth-shimmer {
+      position: relative;
+      overflow: hidden;
+    }
+    .auth-shimmer::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+      animation: shimmerSweep 2.8s infinite;
+    }
+  </style>
 </head>
-<body data-page="login">
-  <main id="app-root" class="container my-3 my-md-4 fade-in-up"></main>
+<body data-page="static-login">
+  <main id="auth-page-root" class="container my-4 my-md-5">
+    <div class="row g-4 align-items-stretch justify-content-center mx-auto" style="max-width: 1060px;">
+      <!-- Left Showcase Card -->
+      <div class="col-lg-6 auth-animate">
+        <div class="auth-hero-card p-4 p-md-5 h-100 d-flex flex-column justify-content-between">
+          <div class="auth-glow-orb"></div>
+          <div class="position-relative" style="z-index: 2;">
+            <div class="d-flex align-items-center gap-3 mb-4">
+              <div class="auth-member-badge">
+                <i class="bi bi-person-badge-fill"></i>
+              </div>
+              <div>
+                <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fw-semibold mb-1">
+                  NAWADIR BD Customer Hub
+                </span>
+                <h1 class="h4 fw-bold mb-0">সেরা পণ্য, সেরা দাম, সেরা অভিজ্ঞতা।</h1>
+              </div>
+            </div>
+
+            <div class="d-grid gap-2 mb-4">
+              <div class="auth-perk-item">
+                <i class="bi bi-truck fs-4 text-warning"></i>
+                <div>
+                  <div class="fw-bold small">রিয়েল-টাইম অর্ডার ট্র্যাকিং ও ইনভয়েস</div>
+                  <small class="text-white-50">সব অর্ডার, স্ট্যাটাস ও PDF ইনভয়েস এক ড্যাশবোর্ডে</small>
+                </div>
+              </div>
+              <div class="auth-perk-item">
+                <i class="bi bi-ticket-perforated-fill fs-4 text-info"></i>
+                <div>
+                  <div class="fw-bold small">এক্সক্লুসিভ বোনাস ভাউচার ও অফার</div>
+                  <small class="text-white-50">প্রতিটি অর্ডারে পেয়ে যান পরবর্তী অর্ডারের ডিসকাউন্ট কোড</small>
+                </div>
+              </div>
+              <div class="auth-perk-item">
+                <i class="bi bi-cloud-check-fill fs-4 text-success"></i>
+                <div>
+                  <div class="fw-bold small">Cloudflare সিঙ্কড কার্ট ও উইশলিস্ট</div>
+                  <small class="text-white-50">যেকোনো ডিভাইস থেকে পছন্দের পণ্য ও কার্ট অ্যাক্সেস</small>
+                </div>
+              </div>
+            </div>
+
+            <!-- Auto-Sliding Featured Deals Carousel -->
+            <div class="auth-slide-box">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <small class="fw-bold text-warning text-uppercase">
+                  <i class="bi bi-lightning-charge-fill me-1"></i>আজকের জনপ্রিয় কালেকশন
+                </small>
+                <span class="badge bg-success rounded-pill" style="font-size: 0.68rem;">Auto Slide</span>
+              </div>
+              <div id="auth-deals-carousel" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="2600">
+                <div class="carousel-inner" id="auth-carousel-inner">
+                  <div class="carousel-item active">
+                    <div class="d-flex align-items-center gap-3">
+                      <img src="/assets/img/logo.jpg" alt="NAWADIR BD" class="auth-slide-img" />
+                      <div>
+                        <div class="fw-bold">NAWADIR BD Official Store</div>
+                        <small class="text-white-50">কুমিল্লা ও ঢাকা ৯০৳ | সারা বাংলাদেশ ১২০৳</small>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center small text-white-50 pt-3 mt-4 border-top border-white border-opacity-10 position-relative" style="z-index: 2;">
+            <span><i class="bi bi-shield-check text-warning me-1"></i>১০০% নিরাপদ অ্যাকাউন্ট</span>
+            <span><i class="bi bi-whatsapp text-info me-1"></i>+8801794053799</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Auth Form Card -->
+      <div class="col-lg-6 auth-animate" style="animation-delay: 0.08s;">
+        <div class="auth-form-card p-4 p-md-5 h-100 d-flex flex-column justify-content-center">
+          <div class="auth-watermark-bg"></div>
+          <div class="auth-form-inner">
+            <div class="text-center mb-4">
+              <img src="/assets/img/logo.jpg" alt="NAWADIR BD" class="rounded-4 border border-2 border-success shadow-sm mb-2" style="width: 64px; height: 64px; object-fit: cover;" />
+              <h3 class="fw-bold text-success mb-1" id="auth-heading">স্বাগতম! লগইন করুন</h3>
+              <p class="text-muted small mb-0" id="auth-subheading">আপনার অ্যাকাউন্টে প্রবেশ করতে ইমেইল ও পাসওয়ার্ড দিন</p>
+            </div>
+
+            <!-- Mode Tabs -->
+            <ul class="nav nav-pills nav-fill auth-mode-tabs mb-4">
+              <li class="nav-item">
+                <button type="button" class="nav-link active" id="tab-btn-login" onclick="authPage.switchMode('login')">
+                  <i class="bi bi-box-arrow-in-right me-1"></i>লগইন
+                </button>
+              </li>
+              <li class="nav-item">
+                <button type="button" class="nav-link" id="tab-btn-register" onclick="authPage.switchMode('register')">
+                  <i class="bi bi-person-plus me-1"></i>রেজিস্ট্রেশন
+                </button>
+              </li>
+              <li class="nav-item">
+                <button type="button" class="nav-link" id="tab-btn-reset" onclick="authPage.switchMode('reset')">
+                  <i class="bi bi-key me-1"></i>রিসেট
+                </button>
+              </li>
+            </ul>
+
+            <!-- Dynamic Form Mount -->
+            <div id="auth-form-mount"></div>
+
+            <div class="text-center mt-4 pt-3 border-top small text-muted">
+              অ্যাকাউন্ট নিয়ে সমস্যা হচ্ছে? <a href="/contact.html" class="text-success fw-semibold text-decoration-none">সাপোর্টে যোগাযোগ করুন</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="/assets/js/layout.js"></script>
@@ -20,5 +304,92 @@
   <script src="/assets/js/store-data.js"></script>
   <script src="/assets/js/app.js"></script>
   <script src="/assets/js/admin.js"></script>
-</body>
-</html>
+  <script>
+    const authPage = {
+      mode: 'login',
+
+      togglePwd(inputId, iconId) {
+        const inp = document.getElementById(inputId);
+        const ico = document.getElementById(iconId);
+        if (!inp || !ico) return;
+        const isPwd = inp.type === 'password';
+        inp.type = isPwd ? 'text' : 'password';
+        ico.className = isPwd ? 'bi bi-eye-slash' : 'bi bi-eye';
+      },
+
+      switchMode(newMode) {
+        this.mode = ['login', 'register', 'reset'].includes(newMode) ? newMode : 'login';
+        const url = new URL(window.location.href);
+        url.searchParams.set('mode', this.mode);
+        window.history.replaceState({}, '', url.toString());
+
+        ['login', 'register', 'reset'].forEach((m) => {
+          const btn = document.getElementById('tab-btn-' + m);
+          if (btn) btn.classList.toggle('active', m === this.mode);
+        });
+
+        const heading = document.getElementById('auth-heading');
+        const sub = document.getElementById('auth-subheading');
+        if (this.mode === 'login') {
+          heading.textContent = 'স্বাগতম! লগইন করুন';
+          sub.textContent = 'আপনার অ্যাকাউন্টে প্রবেশ করতে ইমেইল ও পাসওয়ার্ড দিন';
+        } else if (this.mode === 'register') {
+          heading.textContent = 'নতুন অ্যাকাউন্ট তৈরি করুন';
+          sub.textContent = 'দ্রুত চেকআউট ও বোনাস ভাউচারের জন্য রেজিস্ট্রেশন করুন';
+        } else {
+          heading.textContent = 'পাসওয়ার্ড রিসেট করুন';
+          sub.textContent = 'আপনার নিবন্ধিত ইমেইলে ৬-ডিজিটের OTP কোড পাঠান';
+        }
+
+        this.renderForm();
+      },
+
+      renderForm() {
+        const mount = document.getElementById('auth-form-mount');
+        if (!mount) return;
+
+        if (this.mode === 'reset') {
+          mount.innerHTML = `
+            <div class="mb-3">
+              <label class="form-label small fw-bold">নিবন্ধিত ইমেইল (Registered Email) *</label>
+              <div class="input-group auth-input">
+                <span class="input-group-text"><i class="bi bi-envelope-fill"></i></span>
+                <input type="email" id="reset-email-inp" class="form-control" placeholder="example@gmail.com" />
+                <button class="btn nw-btn-green px-3 fw-semibold" type="button" onclick="app.sendPasswordResetCode(document.getElementById('reset-email-inp').value)">
+                  কোড পাঠান
+                </button>
+              </div>
+            </div>
+            <form onsubmit="app.submitPasswordResetByCode(event, document.getElementById('reset-email-inp').value)">
+              <div class="mb-3">
+                <label class="form-label small fw-bold">৬-ডিজিটের ইমেইল কোড *</label>
+                <div class="input-group auth-input">
+                  <span class="input-group-text"><i class="bi bi-shield-lock-fill"></i></span>
+                  <input required name="code" class="form-control" placeholder="ইমেইল থেকে পাওয়া কোড লিখুন" />
+                </div>
+              </div>
+              <div class="mb-4">
+                <label class="form-label small fw-bold">নতুন পাসওয়ার্ড *</label>
+                <div class="input-group auth-input">
+                  <span class="input-group-text"><i class="bi bi-key-fill"></i></span>
+                  <input required type="password" id="reset-pwd-inp" name="newPassword" minlength="6" class="form-control" placeholder="কমপক্ষে ৬ অক্ষর" />
+                  <button type="button" class="btn btn-light border" onclick="authPage.togglePwd('reset-pwd-inp', 'reset-eye-ico')">
+                    <i id="reset-eye-ico" class="bi bi-eye"></i>
+                  </button>
+                </div>
+              </div>
+              <button type="submit" class="btn nw-btn-orange w-100 py-2 fw-bold auth-shimmer">
+                <i class="bi bi-check-circle-fill me-1"></i>পাসওয়ার্ড আপডেট করুন
+              </button>
+            </form>`;
+          return;
+        }
+
+        if (this.mode === 'register') {
+          mount.innerHTML = `
+            <form onsubmit="app.handleCustomerAuth(event, 'register')">
+              <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold">পূর্ণ নাম (Full Name) *</label>
+                  <div class="input-group auth-input">
+                    <span class="input-group-text"><i
