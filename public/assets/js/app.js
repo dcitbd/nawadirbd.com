@@ -121,6 +121,7 @@ const app = {
     switch (page) {
       case 'home': root.innerHTML = this.viewHome(); this.startDealCountdown(); break;
       case 'products': root.innerHTML = this.viewProducts(); break;
+      case 'product': root.innerHTML = this.viewProductDetail(this.getQueryParam('id') || this.getQueryParam('slug')); break;
       case 'cart': root.innerHTML = this.viewCart(); break;
       case 'favourites': root.innerHTML = this.viewFavourites(); break;
       case 'categories': root.innerHTML = this.viewCategories(); break;
@@ -146,7 +147,12 @@ const app = {
   },
 
   // ---------- CART & FAVOURITES ----------
-  async addToCart(productId, variantLabel = '') {
+  async buyNow(productId, variantLabel = '', qty = 1) {
+    await this.addToCart(productId, variantLabel, qty);
+    window.location.href = '/checkout.html';
+  },
+
+  async addToCart(productId, variantLabel = '', qty = 1) {
     const prod = this.data.products.find((p) => p.id === productId);
     if (!prod) return;
     let price = prod.price;
@@ -155,8 +161,8 @@ const app = {
       if (v) price = v.price;
     }
     const existing = this.data.cart.find((c) => c.productId === productId && (c.variant || '') === variantLabel);
-    if (existing) existing.qty += 1;
-    else this.data.cart.push({ productId, name: prod.name, image: prod.image, variant: variantLabel, price, qty: 1 });
+    if (existing) existing.qty += Number(qty || 1);
+    else this.data.cart.push({ productId, name: prod.name, image: prod.image, variant: variantLabel, price, qty: Number(qty || 1) });
 
     this.updateHeaderWidgets();
     await api.post('cart/update', { cart: this.data.cart });
@@ -224,6 +230,8 @@ const app = {
   renderProductCard(p) {
     const isFav = (this.data.favourites || []).includes(p.id);
     const disc = p.oldPrice > p.price ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0;
+    const defVar = p.variants && p.variants[0] ? escapeHtml(p.variants[0].label) : '';
+    const waText = encodeURIComponent(`Hello NAWADIR BD, I want to order: ${p.name} (SKU: ${p.sku}) - Price: ৳${p.price}`);
     return `
       <div class="col-6 col-md-4 col-lg-3">
         <div class="nw-product-card">
@@ -234,24 +242,140 @@ const app = {
               <button class="nw-card-action-btn ${isFav ? 'active' : ''}" onclick="app.toggleFavourite('${p.id}')" title="Save"><i class="bi bi-heart${isFav ? '-fill' : ''}"></i></button>
               <button class="nw-card-action-btn" onclick="app.openQuickView('${p.id}')" title="Quick View"><i class="bi bi-eye"></i></button>
             </div>
-            <img src="${p.image}" alt="${escapeHtml(p.name)}" onclick="app.openQuickView('${p.id}')" style="cursor:pointer;" />
+            <a href="/product.html?id=${encodeURIComponent(p.id)}" class="d-flex align-items-center justify-content-center w-100 h-100">
+              <img src="${p.image}" alt="${escapeHtml(p.name)}" />
+            </a>
           </div>
           <div class="p-3 d-flex flex-column flex-grow-1">
             <small class="text-muted">${escapeHtml(p.brand)} • ${escapeHtml(p.category)}</small>
-            <h6 class="fw-bold mt-1 mb-1 text-truncate" style="cursor:pointer;" onclick="app.openQuickView('${p.id}')">${escapeHtml(p.name)}</h6>
+            <a href="/product.html?id=${encodeURIComponent(p.id)}" class="text-decoration-none text-dark">
+              <h6 class="fw-bold mt-1 mb-1 text-truncate">${escapeHtml(p.name)}</h6>
+            </a>
             <div class="small text-warning mb-2"><i class="bi bi-star-fill"></i> ${p.rating || 5.0} <span class="text-muted">(${p.reviewsCount || 0})</span></div>
             <div class="mt-auto">
               <div class="d-flex align-items-baseline gap-2 mb-2">
                 <span class="fw-bold fs-5 text-success">৳${Number(p.price).toLocaleString()}</span>
                 ${p.oldPrice > p.price ? `<small class="text-muted text-decoration-line-through">৳${Number(p.oldPrice).toLocaleString()}</small>` : ''}
               </div>
-              <button class="btn nw-btn-orange btn-sm w-100" onclick="app.addToCart('${p.id}', '${p.variants && p.variants[0] ? escapeHtml(p.variants[0].label) : ''}')">
-                <i class="bi bi-cart-plus me-1"></i> Add to Cart
-              </button>
+              <div class="d-flex gap-1 mb-2">
+                <button class="btn nw-btn-orange btn-sm flex-grow-1" onclick="app.buyNow('${p.id}', '${defVar}')">Buy Now</button>
+                <button class="btn nw-btn-green btn-sm px-2" onclick="app.addToCart('${p.id}', '${defVar}')" title="Add to Cart"><i class="bi bi-cart-plus fs-6"></i></button>
+              </div>
+              <a href="https://wa.me/8801794053799?text=${waText}" target="_blank" class="btn btn-outline-success btn-sm w-100 fw-semibold">
+                <i class="bi bi-whatsapp me-1"></i> Buy With WhatsApp
+              </a>
             </div>
           </div>
         </div>
       </div>`;
+  },
+
+  viewProductDetail(idOrSlug) {
+    const p = (this.data.products || []).find((x) => x.id === idOrSlug || x.slug === idOrSlug) || (this.data.products || [])[0];
+    if (!p) return `<div class="nw-card p-5 text-center"><h4>Product not found</h4><a href="/products.html" class="btn nw-btn-orange mt-2">Browse Products</a></div>`;
+    const isFav = (this.data.favourites || []).includes(p.id);
+    const disc = p.oldPrice > p.price ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0;
+    const revs = (this.data.reviews || []).filter((r) => r.productId === p.id);
+    const related = (this.data.products || []).filter((x) => x.active && x.id !== p.id && x.category === p.category).slice(0, 4);
+    const waText = encodeURIComponent(`Hello NAWADIR BD, I want to order: ${p.name} (SKU: ${p.sku}) - Price: ৳${p.price}`);
+
+    return `
+      <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+          <li class="breadcrumb-item"><a href="/index.html" class="text-success text-decoration-none">Home</a></li>
+          <li class="breadcrumb-item"><a href="/products.html?cat=${encodeURIComponent(p.category)}" class="text-success text-decoration-none">${escapeHtml(p.category)}</a></li>
+          <li class="breadcrumb-item active">${escapeHtml(p.name)}</li>
+        </ol>
+      </nav>
+
+      <div class="nw-card p-3 p-md-4 mb-4 fade-in-up">
+        <div class="row g-4 align-items-center">
+          <div class="col-lg-5">
+            <div class="bg-light rounded-4 p-4 text-center position-relative overflow-hidden border" style="min-height:360px; display:flex; align-items:center; justify-content:center;">
+              ${disc > 0 ? `<span class="nw-discount-badge fs-6 px-3 py-1">-${disc}% OFF</span>` : ''}
+              <img src="${p.image}" alt="${escapeHtml(p.name)}" class="img-fluid rounded-3" style="max-height:320px; transition:transform 0.35s;" onmouseover="this.style.transform='scale(1.07)'" onmouseout="this.style.transform='scale(1)'" />
+            </div>
+          </div>
+          <div class="col-lg-7">
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              <span class="badge bg-success-subtle text-success border border-success-subtle">${escapeHtml(p.category)}</span>
+              ${p.subCategory ? `<span class="badge bg-light text-dark border">${escapeHtml(p.subCategory)}</span>` : ''}
+              <span class="badge bg-dark">SKU: ${escapeHtml(p.sku)}</span>
+            </div>
+            <h2 class="fw-bold mb-2">${escapeHtml(p.name)}</h2>
+            <div class="d-flex align-items-center gap-3 mb-3 small">
+              <span class="text-warning fw-bold"><i class="bi bi-star-fill"></i> ${p.rating || 5.0} (${revs.length} Reviews)</span>
+              <span class="text-muted">Brand: <strong>${escapeHtml(p.brand)}</strong></span>
+              <span class="badge ${p.stock > 0 ? 'bg-success' : 'bg-danger'}">${p.stock > 0 ? 'In Stock (' + p.stock + ')' : 'Out of Stock'}</span>
+            </div>
+            <div class="p-3 rounded-4 bg-light border mb-3 d-flex align-items-baseline gap-3">
+              <span class="display-6 fw-bold text-success mb-0" id="pd-price">৳${Number(p.price).toLocaleString()}</span>
+              ${p.oldPrice > p.price ? `<span class="fs-5 text-muted text-decoration-line-through">৳${Number(p.oldPrice).toLocaleString()}</span>` : ''}
+            </div>
+            <p class="text-muted mb-3">${escapeHtml(p.description)}</p>
+
+            ${p.variants && p.variants.length ? `
+              <div class="mb-3">
+                <label class="form-label small fw-bold">Select Variant:</label>
+                <select id="pd-variant" class="form-select" style="max-width:260px;" onchange="document.getElementById('pd-price').textContent='৳'+Number(this.selectedOptions[0].dataset.price).toLocaleString()">
+                  ${p.variants.map((v) => `<option value="${escapeHtml(v.label)}" data-price="${v.price}">${escapeHtml(v.label)} — ৳${v.price}</option>`).join('')}
+                </select>
+              </div>` : ''}
+
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <label class="small fw-bold mb-0">Quantity:</label>
+              <div class="input-group input-group-sm" style="width:120px;">
+                <button class="btn btn-outline-secondary" type="button" onclick="const el=document.getElementById('pd-qty'); el.value=Math.max(1, Number(el.value)-1)">-</button>
+                <input id="pd-qty" type="number" class="form-control text-center fw-bold" value="1" min="1" />
+                <button class="btn btn-outline-secondary" type="button" onclick="const el=document.getElementById('pd-qty'); el.value=Number(el.value)+1">+</button>
+              </div>
+              <button class="btn btn-sm ${isFav ? 'btn-danger' : 'btn-outline-danger'}" onclick="app.toggleFavourite('${p.id}')"><i class="bi bi-heart${isFav ? '-fill' : ''} me-1"></i>${isFav ? 'Saved' : 'Save'}</button>
+            </div>
+
+            <div class="row g-2">
+              <div class="col-sm-6"><button class="btn nw-btn-orange w-100 py-2 fw-bold" onclick="app.buyNow('${p.id}', document.getElementById('pd-variant')?.value || '', document.getElementById('pd-qty').value)">Buy Now</button></div>
+              <div class="col-sm-6"><button class="btn nw-btn-green w-100 py-2 fw-bold" onclick="app.addToCart('${p.id}', document.getElementById('pd-variant')?.value || '', document.getElementById('pd-qty').value)"><i class="bi bi-cart-plus me-1"></i> Add to Cart</button></div>
+              <div class="col-12"><a href="https://wa.me/8801794053799?text=${waText}" target="_blank" class="btn btn-outline-success w-100 py-2 fw-bold"><i class="bi bi-whatsapp me-2"></i>Buy With WhatsApp (+8801794053799)</a></div>
+            </div>
+
+            <div class="row g-2 mt-3 small text-muted">
+              <div class="col-4"><div class="p-2 bg-light rounded-3 text-center border"><i class="bi bi-truck text-success d-block fs-5"></i>Cumilla/Dhaka ৳90</div></div>
+              <div class="col-4"><div class="p-2 bg-light rounded-3 text-center border"><i class="bi bi-cash-coin text-warning d-block fs-5"></i>Cash On Delivery</div></div>
+              <div class="col-4"><div class="p-2 bg-light rounded-3 text-center border"><i class="bi bi-shield-check text-primary d-block fs-5"></i>100% Authentic</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Description, Specifications & Reviews Tabs -->
+      <div class="nw-card p-4 mb-4">
+        <ul class="nav nav-tabs mb-3" role="tablist">
+          <li class="nav-item"><button class="nav-link active fw-bold" data-bs-toggle="tab" data-bs-target="#tab-desc">Description & Specs</button></li>
+          <li class="nav-item"><button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#tab-rev">Customer Reviews (${revs.length})</button></li>
+        </ul>
+        <div class="tab-content">
+          <div class="tab-pane fade show active" id="tab-desc">
+            <p>${escapeHtml(p.description)}</p>
+            <div class="p-3 bg-light rounded-3 border small"><strong>Specifications:</strong> ${escapeHtml(p.specs)}</div>
+          </div>
+          <div class="tab-pane fade" id="tab-rev">
+            <div class="mb-3">${revs.map((r) => `<div class="border-bottom py-2"><strong>${escapeHtml(r.author)}</strong> <span class="text-warning">${'★'.repeat(r.rating)}</span><p class="small text-muted mb-0">${escapeHtml(r.comment)}</p></div>`).join('') || '<p class="text-muted">No reviews yet. Be the first!</p>'}</div>
+            <form class="row g-2" onsubmit="app.submitReview(event, '${p.id}', '${escapeHtml(p.name)}')">
+              <div class="col-md-3"><input required name="author" class="form-control form-control-sm" placeholder="Your Name" /></div>
+              <div class="col-md-2"><select name="rating" class="form-select form-select-sm"><option value="5">5★</option><option value="4">4★</option><option value="3">3★</option></select></div>
+              <div class="col-md-5"><input required name="comment" class="form-control form-control-sm" placeholder="Write your review..." /></div>
+              <div class="col-md-2"><button class="btn nw-btn-green btn-sm w-100">Submit</button></div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Related Products -->
+      ${related.length ? `
+        <section class="mb-4">
+          <h4 class="fw-bold mb-3">Related Products</h4>
+          <div class="row g-3">${related.map((rp) => this.renderProductCard(rp)).join('')}</div>
+        </section>` : ''}`;
   },
 
   openQuickView(productId) {

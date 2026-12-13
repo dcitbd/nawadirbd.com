@@ -1,6 +1,6 @@
 /**
  * NAWADIR BD - Shared Multi-Page Layout Shell
- * Injects Header, Menu Bar, Sidebars, Footer, Floating Controls & Modals into every .html page
+ * Zero Admin links on any public menu, header, drawer, or footer.
  */
 (function injectSharedLayout() {
   const loaderHtml = `
@@ -42,9 +42,6 @@
             <button class="nw-icon-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartSidebar">
               <i class="bi bi-cart3"></i><span class="d-none d-md-inline">My Cart</span><span class="nw-badge-count" id="cart-badge">0</span>
             </button>
-            <a href="/admin.html" class="btn btn-sm nw-btn-green ms-1 d-none d-xl-inline-flex align-items-center gap-1">
-              <i class="bi bi-shield-lock"></i> Admin
-            </a>
           </div>
         </div>
       </div>
@@ -58,7 +55,6 @@
             <li class="nav-item"><a class="nav-link" href="/track.html">Track Order</a></li>
             <li class="nav-item"><a class="nav-link" href="/contact.html">Contact</a></li>
             <li class="nav-item"><a class="nav-link" href="/terms.html">Terms</a></li>
-            <li class="nav-item"><a class="nav-link text-success fw-bold" href="/admin.html"><i class="bi bi-speedometer2 me-1"></i>Admin Panel</a></li>
           </ul>
           <div class="d-flex align-items-center gap-3 small text-muted">
             <span><i class="bi bi-geo-alt-fill text-danger"></i> Cumilla & Dhaka (90৳) | BD (120৳)</span>
@@ -104,7 +100,7 @@
               <li><a href="/track.html" class="text-decoration-none text-muted">Smart Order Tracking</a></li>
               <li><a href="/cart.html" class="text-decoration-none text-muted">Shopping Cart</a></li>
               <li><a href="/favourites.html" class="text-decoration-none text-muted">Saved Favourites</a></li>
-              <li><a href="/admin-login.html" class="text-decoration-none text-success fw-semibold">Admin Panel Login</a></li>
+              <li><a href="/contact.html" class="text-decoration-none text-muted">Contact & Custom Order</a></li>
             </ul>
           </div>
           <div class="col-lg-3">
@@ -157,7 +153,6 @@
           <a class="list-group-item list-group-item-action" href="/track.html"><i class="bi bi-truck me-2"></i>Track Order</a>
           <a class="list-group-item list-group-item-action" href="/customer.html"><i class="bi bi-person me-2"></i>Customer Panel</a>
           <a class="list-group-item list-group-item-action" href="/contact.html"><i class="bi bi-headset me-2"></i>Contact & Custom Order</a>
-          <a class="list-group-item list-group-item-action text-success fw-bold" href="/admin.html"><i class="bi bi-shield-lock me-2"></i>Admin Panel</a>
         </div>
       </div>
     </div>
