@@ -624,6 +624,14 @@ async function handleApiRequest(request, env) {
     if (!customerName || !phone || !address || !Array.isArray(items) || items.length === 0) {
       return respond({ ok: false, error: 'Required checkout fields missing' }, 400);
     }
+    const hasDigitalItem = items.some((it) => {
+      const p = (state.products || []).find((pr) => pr.id === it.productId);
+      return p && p.type === 'digital';
+    });
+    const pmNorm = String(paymentMethod || '').toLowerCase();
+    if (hasDigitalItem && (pmNorm.includes('cash') || pmNorm.includes('cod'))) {
+      return respond({ ok: false, error: 'ডিজিটাল পণ্যের জন্য Cash On Delivery প্রযোজ্য নয়। অনুগ্রহ করে অনলাইন পেমেন্ট নির্বাচন করুন।' }, 400);
+    }
     const areaObj = (state.deliveryAreas || []).find((d) => d.name === deliveryArea) || state.deliveryAreas[0];
     const deliveryFee = areaObj ? Number(areaObj.fee) : 90;
     const subtotal = items.reduce((s, it) => s + Number(it.price) * Number(it.qty), 0);
@@ -697,7 +705,21 @@ async function handleApiRequest(request, env) {
     if (!q) return respond({ ok: false, error: 'Order ID or Phone required' }, 400);
     const matches = (state.orders || []).filter((o) =>
       o.id.toLowerCase() === q || (o.phone && o.phone.toLowerCase().includes(q))
-    );
+    ).map((o) => {
+      const digitalItems = (o.items || []).map((it) => {
+        const prod = (state.products || []).find((pr) => pr.id === it.productId || pr.name === it.name);
+        return prod && prod.type === 'digital' && prod.digitalUrl ? { name: prod.name, url: prod.digitalUrl } : null;
+      }).filter(Boolean);
+      const isApproved = o.digitalApproved === true ||
+        ['Confirmed', 'Processing', 'Shipped', 'Delivered'].includes(o.status) ||
+        String(o.paymentStatus || '').toLowerCase() === 'paid';
+      return {
+        ...o,
+        hasDigital: digitalItems.length > 0,
+        digitalApproved: isApproved,
+        digitalDownloads: isApproved ? digitalItems : []
+      };
+    });
     return respond({ ok: true, orders: matches });
   }
 
@@ -801,7 +823,8 @@ async function handleApiRequest(request, env) {
         isFeatured: p.isFeatured !== false,
         active: p.active !== false,
         digitalUrl: p.digitalUrl || '',
-        image: p.image || svgThumb(p.name, '#0D7A3E', '#064E3B', '📦'),
+        image: p.image || (Array.isArray(p.images) && p.images[0]) || svgThumb(p.name, '#0D7A3E', '#064E3B', '📦'),
+        images: Array.isArray(p.images) && p.images.length ? p.images : (p.image ? [p.image] : []),
         description: p.description || '',
         specs: p.specs || '',
         variants: Array.isArray(p.variants) ? p.variants : []
@@ -863,12 +886,14 @@ async function handleApiRequest(request, env) {
           rating: 5.0,
           reviewsCount: 0,
           isDeal: !!p.isDeal,
-          isFeatured: true,
-          active: true,
+          isFeatured: p.isFeatured !== false,
+          active: p.active !== false,
+          digitalUrl: p.digitalUrl || '',
           image: p.image || svgThumb(p.name, '#0D7A3E', '#FF6B00', '📦'),
+          images: p.image ? [p.image] : [],
           description: p.description || '',
           specs: p.specs || '',
-          variants: []
+          variants: Array.isArray(p.variants) ? p.variants : []
         });
         added++;
       });
@@ -906,6 +931,49 @@ async function handleApiRequest(request, env) {
     }
 
     // Orders, Incomplete Orders, Custom Orders, Customers, Reviews
+    if (path === 'admin/orders' && method === 'POST') {
+      const { customerName, phone, email, deliveryArea, deliveryFee, address, paymentMethod, txId, paymentStatus, status, items, discount, couponCode, isCustomOrder } = body;
+      if (!customerName || !phone || !address || !Array.isArray(items) || !items.length) {
+        return respond({ ok: false, error: 'Customer name, phone, address and items required' }, 400);
+      }
+      const areaObj = (state.deliveryAreas || []).find((d) => d.name === deliveryArea);
+      const fee = deliveryFee !== undefined ? Number(deliveryFee) : (areaObj ? Number(areaObj.fee) : 90);
+      const subtotal = items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0);
+      const disc = Number(discount || 0);
+      const total = Math.max(0, subtotal - disc + fee);
+      const orderId = (isCustomOrder ? 'NWC-' : 'NW-') + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000);
+      const newOrder = {
+        id: orderId,
+        customerName,
+        phone,
+        email: email || '',
+        deliveryArea: deliveryArea || (areaObj ? areaObj.name : 'In Dhaka'),
+        deliveryFee: fee,
+        address,
+        paymentMethod: paymentMethod || 'Cash On Delivery',
+        txId: txId || '',
+        paymentStatus: paymentStatus || 'Unpaid',
+        status: status || 'Confirmed',
+        items,
+        subtotal,
+        discount: disc,
+        couponCode: couponCode || '',
+        total,
+        isCustomOrder: !!isCustomOrder,
+        digitalApproved: ['Confirmed', 'Processing', 'Shipped', 'Delivered'].includes(status) || String(paymentStatus || '').toLowerCase() === 'paid',
+        createdAt: new Date().toISOString()
+      };
+      state.orders.unshift(newOrder);
+      items.forEach((it) => {
+        const pr = state.products.find((p) => p.id === it.productId);
+        if (pr && pr.type !== 'digital') {
+          pr.stock = Math.max(0, Number(pr.stock || 0) - Number(it.qty || 1));
+        }
+      });
+      addLog(state, admin.email, `Admin created order ${orderId} (৳${total})`);
+      await saveState(env, state);
+      return respond({ ok: true, order: newOrder });
+    }
     if (path === 'admin/orders' && method === 'PUT') {
       const idx = state.orders.findIndex((o) => o.id === body.id);
       if (idx > -1) {
@@ -922,6 +990,44 @@ async function handleApiRequest(request, env) {
       return respond({ ok: true });
     }
 
+    if (path === 'admin/incompleteOrders' && method === 'PUT') {
+      const idx = (state.incompleteOrders || []).findIndex((o) => o.id === body.id);
+      if (idx > -1) state.incompleteOrders[idx] = { ...state.incompleteOrders[idx], ...body };
+      await saveState(env, state);
+      return respond({ ok: true });
+    }
+    if (path === 'admin/incompleteOrders/convert' && method === 'POST') {
+      const inc = (state.incompleteOrders || []).find((o) => o.id === body.id);
+      if (!inc) return respond({ ok: false, error: 'Incomplete order not found' }, 404);
+      const items = Array.isArray(inc.items) && inc.items.length ? inc.items : [];
+      const subtotal = items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0) || Number(inc.subtotal || 0);
+      const areaObj = (state.deliveryAreas || []).find((d) => d.name === inc.deliveryArea);
+      const fee = areaObj ? Number(areaObj.fee) : 90;
+      const orderId = 'NW-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000);
+      const newOrder = {
+        id: orderId,
+        customerName: inc.customerName || 'Guest Customer',
+        phone: inc.phone || '',
+        email: inc.email || '',
+        deliveryArea: inc.deliveryArea || 'In Dhaka',
+        deliveryFee: fee,
+        address: inc.address || 'Not Provided',
+        paymentMethod: 'Cash On Delivery',
+        txId: '',
+        paymentStatus: 'Unpaid',
+        status: 'Pending',
+        items,
+        subtotal,
+        discount: 0,
+        total: subtotal + fee,
+        createdAt: new Date().toISOString()
+      };
+      state.orders.unshift(newOrder);
+      state.incompleteOrders = (state.incompleteOrders || []).filter((o) => o.id !== body.id);
+      addLog(state, admin.email, `Converted incomplete order ${inc.id} -> ${orderId}`);
+      await saveState(env, state);
+      return respond({ ok: true, order: newOrder });
+    }
     if (path === 'admin/incompleteOrders' && method === 'DELETE') {
       state.incompleteOrders = (state.incompleteOrders || []).filter((o) => o.id !== body.id);
       await saveState(env, state);

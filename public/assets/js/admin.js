@@ -1,6 +1,10 @@
 /**
- * NAWADIR BD - Upgraded Admin Panel
- * Features Collapsible Accordion Sidebar, Digital Counters, Search & Filters on Products & Orders
+ * NAWADIR BD - Complete Upgraded Admin Panel
+ * Covers all 19 Admin Modules: Dashboard, Products (Click-to-Expand Variants, Digital URL),
+ * Add/Edit Product, CSV/Sheets Bulk Add, Brands, Categories (On-click Sub & Child Categories),
+ * Variants, Banners, Popups (Size Management), Orders + Add Order Page, Incomplete Orders (1-Click Convert),
+ * Custom Orders + Add Custom Order Page, Customers, Report Center (60/page + Isolated List Print),
+ * Admin & Workers, Site Settings, Payment Methods, Delivery Areas, Coupons, Reviews & Logs.
  */
 const adminPanel = {
   overview: {
@@ -9,21 +13,39 @@ const adminPanel = {
   },
   currentTab: 'dashboard',
   editingProductId: null,
+  editingIds: {},
+  expandedProducts: {},
+  productVariantsDraft: [],
   bulkRows: [],
-  reportPeriod: 'daily',
-  prodFilter: { search: '', category: '', status: '' },
-  orderFilter: { search: '', status: '', payment: '' },
+  filters: {
+    products: { search: '', pill: 'all' },
+    brands: { search: '', pill: 'all' },
+    categories: { search: '', pill: 'all' },
+    variants: { search: '', pill: 'all' },
+    banners: { search: '', pill: 'all' },
+    popups: { search: '', pill: 'all' },
+    orders: { search: '', pill: 'all' },
+    incomplete: { search: '', pill: 'all' },
+    customOrders: { search: '', pill: 'all' },
+    customers: { search: '', pill: 'all' },
+    team: { search: '', pill: 'all' },
+    payments: { search: '', pill: 'all' },
+    delivery: { search: '', pill: 'all' }
+  },
+  reportState: { period: 'all', page: 1, perPage: 60 },
+  orderBuilder: { search: '', items: [], discount: 0, deliveryFee: 90, isCustom: false },
 
   async render(tab = 'dashboard') {
     this.currentTab = tab;
     const root = document.getElementById('app-root');
+    if (!root) return;
     if (!app.data.admin) {
       root.innerHTML = this.viewLogin();
       return;
     }
 
     const res = await api.get('admin/overview');
-    if (!res.ok) {
+    if (!res || !res.ok) {
       app.data.admin = null;
       root.innerHTML = this.viewLogin();
       return;
@@ -31,18 +53,13 @@ const adminPanel = {
     this.overview = res;
 
     const prodTabs = ['products', 'add-product', 'bulk-add', 'brands', 'categories', 'variants', 'banners', 'popups'];
-    const orderTabs = ['orders', 'incomplete-orders', 'custom-orders', 'customers', 'reviews'];
+    const orderTabs = ['orders', 'add-order', 'incomplete-orders', 'custom-orders', 'add-custom-order', 'customers', 'reviews'];
     const teamTabs = ['admins', 'workers', 'work-history'];
     const settingTabs = ['site-settings', 'payment-settings', 'delivery-settings', 'coupon-settings', 'profile', 'logs'];
 
-    const isProdOpen = prodTabs.includes(tab);
-    const isOrderOpen = orderTabs.includes(tab);
-    const isTeamOpen = teamTabs.includes(tab);
-    const isSettingOpen = settingTabs.includes(tab);
-
     root.innerHTML = `
       <div class="row g-3">
-        <div class="col-lg-3">
+        <div class="col-lg-3 no-print">
           <div class="nw-panel-sidebar">
             <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-secondary">
               <div>
@@ -52,18 +69,17 @@ const adminPanel = {
               <span class="badge bg-success">LIVE</span>
             </div>
 
-            <nav class="nav flex-column" style="max-height:76vh; overflow-y:auto;">
+            <nav class="nav flex-column" style="max-height:78vh; overflow-y:auto;">
               ${this.navItem('dashboard', 'bi-speedometer2', 'Digital Dashboard')}
 
-              <!-- Collapsible Group: Products Management -->
-              <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#grp-products" aria-expanded="${isProdOpen}">
-                <span><i class="bi bi-box-seam me-2 text-warning"></i>Products Management</span>
+              <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#grp-products" aria-expanded="${prodTabs.includes(tab)}">
+                <span><i class="bi bi-box-seam me-2 text-warning"></i>Products &amp; Catalog</span>
                 <i class="bi bi-chevron-down small"></i>
               </button>
-              <div class="collapse ${isProdOpen ? 'show' : ''} nw-sidebar-sublist" id="grp-products">
+              <div class="collapse ${prodTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="grp-products">
                 ${this.navItem('products', 'bi-list-ul', 'Products List')}
-                ${this.navItem('add-product', 'bi-plus-circle', 'Add Products')}
-                ${this.navItem('bulk-add', 'bi-file-earmark-spreadsheet', 'Bulk Add Products')}
+                ${this.navItem('add-product', 'bi-plus-circle', 'Add / Edit Product')}
+                ${this.navItem('bulk-add', 'bi-file-earmark-spreadsheet', 'Bulk Add (CSV/Sheets)')}
                 ${this.navItem('brands', 'bi-award', 'Brand Management')}
                 ${this.navItem('categories', 'bi-diagram-3', 'Category Management')}
                 ${this.navItem('variants', 'bi-sliders', 'Variant Management')}
@@ -71,42 +87,41 @@ const adminPanel = {
                 ${this.navItem('popups', 'bi-window-stack', 'Popup Management')}
               </div>
 
-              <!-- Collapsible Group: Order & Customers -->
-              <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#grp-orders" aria-expanded="${isOrderOpen}">
-                <span><i class="bi bi-bag-check me-2 text-info"></i>Order & Customers</span>
+              <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#grp-orders" aria-expanded="${orderTabs.includes(tab)}">
+                <span><i class="bi bi-cart-check me-2 text-info"></i>Orders &amp; Customers</span>
                 <i class="bi bi-chevron-down small"></i>
               </button>
-              <div class="collapse ${isOrderOpen ? 'show' : ''} nw-sidebar-sublist" id="grp-orders">
-                ${this.navItem('orders', 'bi-receipt', `Order List (${res.orders.length})`)}
-                ${this.navItem('incomplete-orders', 'bi-cart-dash', `Incomplete (${res.incompleteOrders.length})`)}
-                ${this.navItem('custom-orders', 'bi-chat-square-text', `Custom Orders (${res.customOrders.length})`)}
+              <div class="collapse ${orderTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="grp-orders">
+                ${this.navItem('orders', 'bi-bag-check', 'Orders List')}
+                ${this.navItem('add-order', 'bi-bag-plus', 'Add New Order')}
+                ${this.navItem('incomplete-orders', 'bi-hourglass-split', 'Incomplete Orders')}
+                ${this.navItem('custom-orders', 'bi-stars', 'Custom Orders List')}
+                ${this.navItem('add-custom-order', 'bi-plus-square', 'Create Custom Order')}
                 ${this.navItem('customers', 'bi-people', 'Customers List')}
-                ${this.navItem('reviews', 'bi-star', 'Reviews')}
+                ${this.navItem('reviews', 'bi-chat-quote', 'Reviews')}
               </div>
 
-              ${this.navItem('reports', 'bi-bar-chart-line', 'Report Center')}
+              ${this.navItem('reports', 'bi-file-earmark-bar-graph', 'Report Center')}
 
-              <!-- Collapsible Group: Admin & Workers -->
-              <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#grp-team" aria-expanded="${isTeamOpen}">
-                <span><i class="bi bi-person-badge me-2 text-success"></i>Admin & Workers</span>
+              <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#grp-team" aria-expanded="${teamTabs.includes(tab)}">
+                <span><i class="bi bi-person-badge me-2 text-success"></i>Admin &amp; Workers</span>
                 <i class="bi bi-chevron-down small"></i>
               </button>
-              <div class="collapse ${isTeamOpen ? 'show' : ''} nw-sidebar-sublist" id="grp-team">
-                ${this.navItem('admins', 'bi-shield-check', 'Admin List')}
-                ${this.navItem('workers', 'bi-people-fill', 'Worker List')}
+              <div class="collapse ${teamTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="grp-team">
+                ${this.navItem('admins', 'bi-shield-check', 'Admin &amp; Workers List')}
+                ${this.navItem('workers', 'bi-people-fill', 'Workers Directory')}
                 ${this.navItem('work-history', 'bi-clock-history', 'Work History')}
               </div>
 
-              <!-- Collapsible Group: Settings -->
-              <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#grp-settings" aria-expanded="${isSettingOpen}">
+              <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#grp-settings" aria-expanded="${settingTabs.includes(tab)}">
                 <span><i class="bi bi-gear me-2 text-light"></i>Settings</span>
                 <i class="bi bi-chevron-down small"></i>
               </button>
-              <div class="collapse ${isSettingOpen ? 'show' : ''} nw-sidebar-sublist" id="grp-settings">
+              <div class="collapse ${settingTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="grp-settings">
                 ${this.navItem('site-settings', 'bi-globe', 'Site Settings')}
                 ${this.navItem('payment-settings', 'bi-credit-card', 'Payment Methods')}
-                ${this.navItem('delivery-settings', 'bi-truck', 'Delivery Area & Fee')}
-                ${this.navItem('coupon-settings', 'bi-ticket-perforated', 'Offers & Coupons')}
+                ${this.navItem('delivery-settings', 'bi-truck', 'Delivery Area &amp; Fee')}
+                ${this.navItem('coupon-settings', 'bi-ticket-perforated', 'Offers &amp; Coupons')}
                 ${this.navItem('profile', 'bi-person-gear', 'Profile Update')}
                 ${this.navItem('logs', 'bi-terminal', 'System Logs')}
               </div>
@@ -116,7 +131,7 @@ const adminPanel = {
           </div>
         </div>
         <div class="col-lg-9">
-          <div class="nw-card p-3 p-md-4">${this.renderTabContent(tab)}</div>
+          <div class="nw-card p-3 p-md-4 fade-in-up">${this.renderTabContent(tab)}</div>
         </div>
       </div>`;
     setTimeout(animateDigitalCounters, 50);
@@ -145,21 +160,23 @@ const adminPanel = {
   async login(e) {
     e.preventDefault();
     const f = e.target;
-    showSmartLoader();
     const res = await api.post('admin/login', { email: f.email.value, password: f.password.value });
-    hideSmartLoader();
-    if (res.ok) {
-      app.data.admin = res.admin;
-      showToast('Admin login successful!');
-      if (document.body.dataset.page === 'admin-login') window.location.href = '/admin.html';
-      else this.render('dashboard');
-    } else showToast(res.error || 'Invalid credentials', 'danger');
+    if (res && res.ok) {
+      await app.refreshBootstrap();
+      if (window.location.pathname.includes('admin-login')) {
+        window.location.href = '/admin.html';
+      } else {
+        this.render('dashboard');
+      }
+    } else {
+      showToast((res && res.error) || 'Invalid credentials', 'danger');
+    }
   },
 
   async logout() {
     await api.post('admin/logout');
     app.data.admin = null;
-    window.location.href = '/index.html';
+    window.location.href = '/admin-login.html';
   },
 
   renderTabContent(tab) {
@@ -168,19 +185,21 @@ const adminPanel = {
       case 'products': return this.tabProducts();
       case 'add-product': return this.tabAddProduct();
       case 'bulk-add': return this.tabBulkAdd();
-      case 'brands': return this.tabSimpleCollection('brands', 'Brand Management', 'Brand Name');
+      case 'brands': return this.tabBrands();
       case 'categories': return this.tabCategories();
-      case 'variants': return this.tabSimpleCollection('variants', 'Variant Management', 'Variant Attribute (e.g. Color)');
+      case 'variants': return this.tabVariants();
       case 'banners': return this.tabBanners();
       case 'popups': return this.tabPopups();
       case 'orders': return this.tabOrders();
+      case 'add-order': return this.tabOrderBuilder(false);
       case 'incomplete-orders': return this.tabIncompleteOrders();
       case 'custom-orders': return this.tabCustomOrders();
+      case 'add-custom-order': return this.tabOrderBuilder(true);
       case 'customers': return this.tabCustomers();
       case 'reviews': return this.tabReviews();
       case 'reports': return this.tabReports();
-      case 'admins': return this.tabSimpleCollection('admins', 'Admin List & Management', 'Admin Name', true);
-      case 'workers': return this.tabWorkers();
+      case 'admins': return this.tabTeam('admins');
+      case 'workers': return this.tabTeam('workers');
       case 'work-history': return this.tabWorkHistory();
       case 'site-settings': return this.tabSiteSettings();
       case 'payment-settings': return this.tabPaymentSettings();
@@ -192,590 +211,1570 @@ const adminPanel = {
     }
   },
 
-  tabDashboard() {
-    const rev = this.overview.orders.reduce((s, o) => s + Number(o.total || 0), 0);
-    const pending = this.overview.orders.filter((o) => o.status === 'Pending').length;
+  slugify(str) {
+    return String(str || '').toLowerCase().trim().replace(/[^a-z0-9\u0980-\u09FF]+/g, '-').replace(/^-+|-+$/g, '');
+  },
+
+  renderFilterPills(key, pills, onSelectTab) {
+    const active = (this.filters[key] && this.filters[key].pill) || 'all';
     return `
-      <div class="d-flex justify-content-between align-items-center mb-4">
-        <h4 class="fw-bold mb-0">Smart Digital Dashboard</h4>
-        <button class="btn btn-sm nw-btn-orange" onclick="adminPanel.editingProductId=null; adminPanel.render('add-product')"><i class="bi bi-plus-lg me-1"></i>Add Product</button>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        ${pills.map((p) => `
+          <button type="button" class="nw-filter-pill ${active === p.id ? 'active' : ''}" onclick="adminPanel.setFilterPill('${key}', '${p.id}', '${onSelectTab}')">
+            <span>${escapeHtml(p.label)}</span>
+            <span class="badge ${active === p.id ? 'bg-white text-success' : 'bg-light text-dark border'} rounded-pill" data-count="${p.count}">${p.count}</span>
+          </button>`).join('')}
+      </div>`;
+  },
+
+  setFilterPill(key, pill, tab) {
+    if (!this.filters[key]) this.filters[key] = { search: '', pill: 'all' };
+    this.filters[key].pill = pill;
+    this.render(tab);
+  },
+
+  setFilterSearch(key, val, tab) {
+    if (!this.filters[key]) this.filters[key] = { search: '', pill: 'all' };
+    this.filters[key].search = val || '';
+    this.render(tab);
+  },
+
+  // ==================== 1. DIGITAL DASHBOARD ====================
+  tabDashboard() {
+    const orders = this.overview.orders || [];
+    const products = app.data.products || [];
+    const customers = this.overview.customers || [];
+    const incomplete = this.overview.incompleteOrders || [];
+    const customOrders = this.overview.customOrders || [];
+
+    const totalRev = orders.reduce((s, o) => s + Number(o.total || 0), 0);
+    const paidRev = orders.filter((o) => String(o.paymentStatus || '').toLowerCase() === 'paid').reduce((s, o) => s + Number(o.total || 0), 0);
+    const pendingOrd = orders.filter((o) => o.status === 'Pending').length;
+    const lowStock = products.filter((p) => p.type !== 'digital' && Number(p.stock || 0) <= 5);
+
+    return `
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+          <h4 class="fw-bold mb-0"><i class="bi bi-speedometer2 text-success me-2"></i>Digital Admin Dashboard</h4>
+          <small class="text-muted">NAWADIR BD লাইভ স্টোর ও অর্ডার সামারি</small>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn nw-btn-orange btn-sm" onclick="adminPanel.editingProductId=null; adminPanel.productVariantsDraft=[]; adminPanel.render('add-product')"><i class="bi bi-plus-circle me-1"></i>Add Product</button>
+          <button class="btn nw-btn-green btn-sm" onclick="adminPanel.render('add-order')"><i class="bi bi-bag-plus me-1"></i>Add Order</button>
+          <button class="btn btn-outline-dark btn-sm" onclick="adminPanel.render('reports')"><i class="bi bi-printer me-1"></i>Reports</button>
+        </div>
       </div>
+
       <div class="row g-3 mb-4">
-        <div class="col-6 col-md-4"><div class="nw-digital-stat"><div class="stat-num" data-count="${rev}" data-prefix="৳">0</div><div class="small">Total Revenue</div></div></div>
-        <div class="col-6 col-md-4"><div class="nw-digital-stat"><div class="stat-num" data-count="${this.overview.orders.length}">0</div><div class="small">Total Orders (${pending} Pending)</div></div></div>
-        <div class="col-6 col-md-4"><div class="nw-digital-stat"><div class="stat-num" data-count="${app.data.products.length}">0</div><div class="small">Total Products</div></div></div>
-        <div class="col-6 col-md-4"><div class="nw-digital-stat"><div class="stat-num" data-count="${this.overview.customers.length}">0</div><div class="small">Customers</div></div></div>
-        <div class="col-6 col-md-4"><div class="nw-digital-stat"><div class="stat-num" data-count="${this.overview.incompleteOrders.length}">0</div><div class="small">Incomplete Orders</div></div></div>
-        <div class="col-6 col-md-4"><div class="nw-digital-stat"><div class="stat-num" data-count="${this.overview.workers.length}">0</div><div class="small">Active Workers</div></div></div>
+        <div class="col-6 col-md-3">
+          <div class="nw-admin-kpi">
+            <small class="text-white-50">Total Revenue</small>
+            <div class="fs-4 fw-bold text-warning" data-count="${totalRev}" data-prefix="৳">৳0</div>
+            <small class="text-info">Paid: ৳${paidRev.toLocaleString()}</small>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="nw-admin-kpi" style="background:linear-gradient(135deg,#1E293B,#0D7A3E);">
+            <small class="text-white-50">Total Orders</small>
+            <div class="fs-4 fw-bold" data-count="${orders.length}">0</div>
+            <small class="text-warning">Pending: ${pendingOrd}</small>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="nw-admin-kpi" style="background:linear-gradient(135deg,#064E3B,#10B981);">
+            <small class="text-white-50">Products</small>
+            <div class="fs-4 fw-bold" data-count="${products.length}">0</div>
+            <small class="text-white-50">Low Stock: ${lowStock.length}</small>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="nw-admin-kpi" style="background:linear-gradient(135deg,#334155,#0F172A);">
+            <small class="text-white-50">Customers &amp; Leads</small>
+            <div class="fs-4 fw-bold" data-count="${customers.length}">0</div>
+            <small class="text-warning">Incomplete: ${incomplete.length} | Custom: ${customOrders.length}</small>
+          </div>
+        </div>
       </div>
-      <h6 class="fw-bold mb-2">Recent Orders</h6>
-      <div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Order ID</th><th>Customer</th><th>Area</th><th>Total</th><th>Status</th></tr></thead><tbody>
-        ${this.overview.orders.slice(0, 6).map((o) => `<tr><td class="fw-bold">${escapeHtml(o.id)}</td><td>${escapeHtml(o.customerName)}</td><td>${escapeHtml(o.deliveryArea)}</td><td>৳${o.total}</td><td><span class="badge bg-success">${escapeHtml(o.status)}</span></td></tr>`).join('')}
-      </tbody></table></div>`;
+
+      <div class="row g-3">
+        <div class="col-lg-7">
+          <div class="border rounded-4 p-3 h-100 bg-light">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="fw-bold mb-0"><i class="bi bi-bag-check text-success me-1"></i>Recent Orders</h6>
+              <button class="btn btn-link btn-sm p-0 text-success" onclick="adminPanel.render('orders')">View All →</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover small mb-0 bg-white rounded-3 overflow-hidden">
+                <thead class="table-light"><tr><th>Order ID</th><th>Customer</th><th>Total</th><th>Pay</th><th>Status</th></tr></thead>
+                <tbody>
+                  ${orders.slice(0, 6).map((o) => `
+                    <tr>
+                      <td class="fw-bold">${escapeHtml(o.id)}</td>
+                      <td>${escapeHtml(o.customerName)}<br/><small class="text-muted">${escapeHtml(o.phone)}</small></td>
+                      <td class="fw-bold text-success">৳${Number(o.total || 0).toLocaleString()}</td>
+                      <td><span class="badge ${String(o.paymentStatus).toLowerCase() === 'paid' ? 'bg-success' : 'bg-danger'}">${escapeHtml(o.paymentStatus || 'Unpaid')}</span></td>
+                      <td><span class="badge bg-dark">${escapeHtml(o.status)}</span></td>
+                    </tr>`).join('') || '<tr><td colspan="5" class="text-center text-muted py-3">No orders yet</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="border rounded-4 p-3 h-100 bg-light">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="fw-bold mb-0"><i class="bi bi-exclamation-triangle text-danger me-1"></i>Low Stock &amp; Alerts</h6>
+              <button class="btn btn-link btn-sm p-0 text-success" onclick="adminPanel.render('products')">Manage →</button>
+            </div>
+            <div class="d-grid gap-2">
+              ${lowStock.slice(0, 5).map((p) => `
+                <div class="d-flex justify-content-between align-items-center bg-white p-2 rounded-3 border small">
+                  <span class="fw-semibold text-truncate" style="max-width:190px;">${escapeHtml(p.name)}</span>
+                  <span class="badge bg-danger">Stock: ${p.stock}</span>
+                </div>`).join('') || '<div class="text-muted small py-3 text-center">All products have healthy stock!</div>'}
+            </div>
+          </div>
+        </div>
+      </div>`;
+  },
+
+  // ==================== 2. PRODUCTS LIST (WITH CLICK-TO-EXPAND VARIANTS) ====================
+  toggleExpandProduct(id) {
+    this.expandedProducts[id] = !this.expandedProducts[id];
+    this.render('products');
+  },
+
+  async toggleProductActive(id, active) {
+    const res = await api.put('admin/products', { id, active });
+    if (res && res.ok) {
+      await app.refreshBootstrap();
+      this.render('products');
+      showToast('Product status updated!');
+    }
   },
 
   tabProducts() {
     const all = app.data.products || [];
-    const activeCount = all.filter((p) => p.active).length;
-    const lowStock = all.filter((p) => Number(p.stock) <= 10).length;
-    const dealCount = all.filter((p) => p.isDeal).length;
+    const f = this.filters.products;
+    const pills = [
+      { id: 'all', label: 'All', count: all.length },
+      { id: 'active', label: 'Active', count: all.filter((p) => p.active !== false).length },
+      { id: 'inactive', label: 'Inactive', count: all.filter((p) => p.active === false).length },
+      { id: 'variant', label: 'Variant', count: all.filter((p) => p.type === 'variant' || (p.variants && p.variants.length)).length },
+      { id: 'single', label: 'Single', count: all.filter((p) => p.type === 'single').length },
+      { id: 'digital', label: 'Digital', count: all.filter((p) => p.type === 'digital').length },
+      { id: 'low', label: 'Low Stock', count: all.filter((p) => p.type !== 'digital' && Number(p.stock || 0) <= 5).length }
+    ];
 
     let list = [...all];
-    if (this.prodFilter.search) {
-      const q = this.prodFilter.search.toLowerCase();
-      list = list.filter((p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q));
+    if (f.pill === 'active') list = list.filter((p) => p.active !== false);
+    else if (f.pill === 'inactive') list = list.filter((p) => p.active === false);
+    else if (f.pill === 'variant') list = list.filter((p) => p.type === 'variant' || (p.variants && p.variants.length));
+    else if (f.pill === 'single') list = list.filter((p) => p.type === 'single');
+    else if (f.pill === 'digital') list = list.filter((p) => p.type === 'digital');
+    else if (f.pill === 'low') list = list.filter((p) => p.type !== 'digital' && Number(p.stock || 0) <= 5);
+
+    if (f.search) {
+      const q = f.search.toLowerCase();
+      list = list.filter((p) =>
+        (p.name || '').toLowerCase().includes(q) ||
+        (p.sku || '').toLowerCase().includes(q) ||
+        (p.brand || '').toLowerCase().includes(q) ||
+        (p.category || '').toLowerCase().includes(q)
+      );
     }
-    if (this.prodFilter.category) list = list.filter((p) => p.category === this.prodFilter.category);
-    if (this.prodFilter.status === 'active') list = list.filter((p) => p.active);
-    if (this.prodFilter.status === 'inactive') list = list.filter((p) => !p.active);
 
     return `
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h5 class="fw-bold mb-0">Products Management</h5>
+        <h5 class="fw-bold mb-0"><i class="bi bi-box-seam text-success me-2"></i>Products List (${list.length})</h5>
         <div class="d-flex gap-2">
-          <button class="btn btn-sm btn-outline-primary" onclick="adminPanel.render('bulk-add')">Bulk CSV</button>
-          <button class="btn btn-sm nw-btn-orange" onclick="adminPanel.editingProductId=null; adminPanel.render('add-product')">+ Add Product</button>
+          <input class="form-control form-control-sm" style="width:220px;" placeholder="Search Name, SKU, Brand..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('products', this.value, 'products')" />
+          <button class="btn nw-btn-orange btn-sm" onclick="adminPanel.editingProductId=null; adminPanel.productVariantsDraft=[]; adminPanel.render('add-product')">+ Add Product</button>
         </div>
       </div>
 
-      <!-- Product Digital Counters -->
-      <div class="row g-2 mb-3">
-        <div class="col-6 col-md-3"><div class="nw-digital-stat p-3"><div class="stat-num fs-4" data-count="${all.length}">0</div><small>Total Products</small></div></div>
-        <div class="col-6 col-md-3"><div class="nw-digital-stat p-3"><div class="stat-num fs-4" data-count="${activeCount}">0</div><small>Active Products</small></div></div>
-        <div class="col-6 col-md-3"><div class="nw-digital-stat p-3"><div class="stat-num fs-4" data-count="${lowStock}">0</div><small>Low Stock (≤10)</small></div></div>
-        <div class="col-6 col-md-3"><div class="nw-digital-stat p-3"><div class="stat-num fs-4" data-count="${dealCount}">0</div><small>Flash Deals</small></div></div>
-      </div>
+      ${this.renderFilterPills('products', pills, 'products')}
 
-      <!-- Search & Filters -->
-      <div class="row g-2 mb-3 bg-light p-2 rounded-3 border">
-        <div class="col-md-5"><input class="form-control form-control-sm" placeholder="Search by Name or SKU..." value="${escapeHtml(this.prodFilter.search)}" oninput="adminPanel.prodFilter.search=this.value; adminPanel.render('products')" /></div>
-        <div class="col-md-4"><select class="form-select form-select-sm" onchange="adminPanel.prodFilter.category=this.value; adminPanel.render('products')">
-          <option value="">All Categories</option>
-          ${(app.data.categories || []).map((c) => `<option ${this.prodFilter.category === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
-        </select></div>
-        <div class="col-md-3"><select class="form-select form-select-sm" onchange="adminPanel.prodFilter.status=this.value; adminPanel.render('products')">
-          <option value="">All Status</option>
-          <option value="active" ${this.prodFilter.status === 'active' ? 'selected' : ''}>Active Only</option>
-          <option value="inactive" ${this.prodFilter.status === 'inactive' ? 'selected' : ''}>Inactive Only</option>
-        </select></div>
-      </div>
-
-      <div class="table-responsive"><table class="table table-sm align-middle">
-        <thead><tr><th>Product</th><th>SKU</th><th>Type</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
-        <tbody>
-          ${list.map((p) => `
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+          <thead class="table-light">
             <tr>
-              <td><div class="d-flex align-items-center gap-2"><img src="${p.image}" style="width:38px;height:38px;object-fit:contain;border-radius:8px;" /><div><div class="fw-semibold small">${escapeHtml(p.name)}</div><small class="text-muted">${escapeHtml(p.category)}</small></div></div></td>
-              <td><code>${escapeHtml(p.sku)}</code></td>
-              <td><span class="badge bg-light text-dark border">${escapeHtml(p.type)}</span></td>
-              <td class="fw-bold text-success">৳${p.price}</td>
-              <td>${p.stock}</td>
-              <td><button class="btn btn-xs ${p.active ? 'btn-success' : 'btn-secondary'}" onclick="adminPanel.toggleProductActive('${p.id}', ${!p.active})">${p.active ? 'Active' : 'Inactive'}</button></td>
-              <td>
-                <a class="btn btn-xs btn-outline-info" href="/product.html?id=${p.id}" target="_blank" title="View Product Page"><i class="bi bi-eye"></i></a>
-                <button class="btn btn-xs btn-outline-primary" onclick="adminPanel.editingProductId='${p.id}'; adminPanel.render('add-product')" title="Edit"><i class="bi bi-pencil"></i></button>
-                <button class="btn btn-xs btn-outline-danger" onclick="adminPanel.deleteProduct('${p.id}')" title="Delete"><i class="bi bi-trash"></i></button>
-              </td>
-            </tr>`).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">No matching products found.</td></tr>'}
-        </tbody>
-      </table></div>`;
+              <th>Product</th>
+              <th>SKU &amp; Brand</th>
+              <th>Category Tree</th>
+              <th>Type</th>
+              <th>Price</th>
+              <th>Stock</th>
+              <th>Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map((p) => {
+              const hasVars = Array.isArray(p.variants) && p.variants.length > 0;
+              const isOpen = !!this.expandedProducts[p.id];
+              const minVarPrice = hasVars ? Math.min(...p.variants.map((v) => Number(v.price || p.price))) : p.price;
+              const maxVarPrice = hasVars ? Math.max(...p.variants.map((v) => Number(v.price || p.price))) : p.price;
+              const totalVarStock = hasVars ? p.variants.reduce((s, v) => s + Number(v.stock || 0), 0) : p.stock;
+
+              return `
+                <tr class="${hasVars ? 'cursor-pointer' : ''}" style="${hasVars ? 'cursor:pointer;' : ''}" onclick="${hasVars ? `adminPanel.toggleExpandProduct('${p.id}')` : ''}">
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <img src="${p.image}" style="width:42px;height:42px;object-fit:contain;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;" />
+                      <div>
+                        <div class="fw-bold">${escapeHtml(p.name)}</div>
+                        ${hasVars ? `<span class="badge bg-info-subtle text-dark border"><i class="bi bi-chevron-${isOpen ? 'up' : 'down'} me-1"></i>${p.variants.length} Variants (Click to ${isOpen ? 'Hide' : 'View'})</span>` : ''}
+                      </div>
+                    </div>
+                  </td>
+                  <td><code>${escapeHtml(p.sku)}</code><br/><small class="text-muted">${escapeHtml(p.brand || '')}</small></td>
+                  <td>
+                    <span class="fw-semibold">${escapeHtml(p.category || '')}</span>
+                    ${p.subCategory ? `<br/><small class="text-muted">↳ ${escapeHtml(p.subCategory)}${p.childCategory ? ' → ' + escapeHtml(p.childCategory) : ''}</small>` : ''}
+                  </td>
+                  <td><span class="badge ${p.type === 'digital' ? 'bg-primary' : p.type === 'variant' ? 'bg-info text-dark' : 'bg-secondary'}">${escapeHtml(p.type || 'single')}</span></td>
+                  <td class="fw-bold text-success">
+                    ${hasVars && minVarPrice !== maxVarPrice ? `৳${minVarPrice.toLocaleString()} - ৳${maxVarPrice.toLocaleString()}` : `৳${Number(p.price).toLocaleString()}`}
+                  </td>
+                  <td><span class="badge ${totalVarStock > 5 || p.type === 'digital' ? 'bg-success-subtle text-success' : 'bg-danger'}">${p.type === 'digital' ? 'Digital' : totalVarStock}</span></td>
+                  <td onclick="event.stopPropagation()">
+                    <div class="form-check form-switch mb-0">
+                      <input class="form-check-input" type="checkbox" ${p.active !== false ? 'checked' : ''} onchange="adminPanel.toggleProductActive('${p.id}', this.checked)" />
+                    </div>
+                  </td>
+                  <td class="text-end" onclick="event.stopPropagation()">
+                    <button class="btn btn-sm btn-outline-primary me-1" onclick="adminPanel.editProduct('${p.id}')"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteProduct('${p.id}')"><i class="bi bi-trash"></i></button>
+                  </td>
+                </tr>
+                ${hasVars && isOpen ? `
+                  <tr class="nw-variant-drawer">
+                    <td colspan="8" class="p-3">
+                      <div class="small fw-bold text-success mb-2"><i class="bi bi-diagram-2 me-1"></i>Variants under "${escapeHtml(p.name)}":</div>
+                      <div class="row g-2">
+                        ${p.variants.map((v) => `
+                          <div class="col-6 col-md-4 col-lg-3">
+                            <div class="bg-white border rounded-3 p-2 small d-flex justify-content-between align-items-center">
+                              <div><strong>${escapeHtml(v.label)}</strong><div class="text-muted">Stock: ${Number(v.stock || 0)}</div></div>
+                              <span class="fw-bold text-success">৳${Number(v.price || 0).toLocaleString()}</span>
+                            </div>
+                          </div>`).join('')}
+                      </div>
+                    </td>
+                  </tr>` : ''}`;
+            }).join('') || '<tr><td colspan="8" class="text-center text-muted py-4">No products found.</td></tr>'}
+          </tbody>
+        </table>
+      </div>`;
   },
 
-  async toggleProductActive(id, active) {
-    await api.put('admin/products', { id, active });
-    await app.refreshBootstrap();
-    this.render('products');
+  // ==================== 3 & 4. ADD / EDIT PRODUCT (SINGLE, VARIANT, DIGITAL) ====================
+  editProduct(id) {
+    const p = (app.data.products || []).find((x) => x.id === id);
+    if (!p) return;
+    this.editingProductId = id;
+    this.productVariantsDraft = Array.isArray(p.variants) ? p.variants.map((v) => ({ ...v })) : [];
+    this.render('add-product');
   },
 
   async deleteProduct(id) {
     if (!confirm('Delete this product?')) return;
-    await api.del('admin/products', { id });
-    await app.refreshBootstrap();
-    showToast('Product deleted');
-    this.render('products');
-  },
-
-  tabAddProduct() {
-    const p = this.editingProductId ? app.data.products.find((x) => x.id === this.editingProductId) : null;
-    const cats = app.data.categories || [];
-    const brands = app.data.brands || [];
-    return `
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0">${p ? 'Edit Product' : 'Smart Add Product'}</h5>
-        <button class="btn btn-sm btn-outline-secondary" onclick="adminPanel.render('products')">← Back to List</button>
-      </div>
-      <div class="alert alert-info small py-2"><i class="bi bi-magic me-1"></i><strong>Smart Auto-Fill:</strong> Type a product name (e.g. "Wireless Headphone", "Smart Watch", "Face Serum", "Coffee Maker", "E-Book") and Category, Sub-Category, Child-Category, Slug, SKU, Description & Specs will auto-fill!</div>
-      <form id="admin-prod-form" onsubmit="adminPanel.saveProduct(event)">
-        <div class="row g-3">
-          <div class="col-md-6"><label class="form-label small fw-bold">Product Name * (Unique)</label><input required name="name" id="ap-name" class="form-control" value="${escapeHtml(p?.name || '')}" oninput="adminPanel.onProductNameInput(this.value)" /></div>
-          <div class="col-md-3"><label class="form-label small fw-bold">Product Type</label>
-            <select name="type" id="ap-type" class="form-select" onchange="document.getElementById('ap-variants-box').style.display=this.value==='variant'?'block':'none'; document.getElementById('ap-digital-box').style.display=this.value==='digital'?'block':'none';">
-              <option value="single" ${p?.type === 'single' ? 'selected' : ''}>Single Product</option>
-              <option value="variant" ${p?.type === 'variant' ? 'selected' : ''}>Variant Product</option>
-              <option value="digital" ${p?.type === 'digital' ? 'selected' : ''}>Digital Product</option>
-            </select></div>
-          <div class="col-md-3"><label class="form-label small fw-bold">Brand</label><select name="brand" class="form-select">${brands.map((b) => `<option ${p?.brand === b.name ? 'selected' : ''}>${escapeHtml(b.name)}</option>`).join('')}</select></div>
-          <div class="col-md-4"><label class="form-label small fw-bold">Slug</label><input required name="slug" id="ap-slug" class="form-control" value="${escapeHtml(p?.slug || '')}" /></div>
-          <div class="col-md-4"><label class="form-label small fw-bold">SKU * (Unique)</label><div class="input-group"><input required name="sku" id="ap-sku" class="form-control" value="${escapeHtml(p?.sku || generateAutoSku())}" /><button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('ap-sku').value=generateAutoSku()">Auto</button></div></div>
-          <div class="col-md-4"><label class="form-label small fw-bold">Category</label><select name="category" id="ap-cat" class="form-select">${cats.map((c) => `<option ${p?.category === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
-          <div class="col-md-6"><label class="form-label small fw-bold">Sub-Category</label><input name="subCategory" id="ap-subcat" class="form-control" value="${escapeHtml(p?.subCategory || '')}" /></div>
-          <div class="col-md-6"><label class="form-label small fw-bold">Child-Category</label><input name="childCategory" id="ap-childcat" class="form-control" value="${escapeHtml(p?.childCategory || '')}" /></div>
-          <div class="col-md-4"><label class="form-label small fw-bold">Price (৳) *</label><input required type="number" name="price" class="form-control" value="${p?.price || ''}" /></div>
-          <div class="col-md-4"><label class="form-label small fw-bold">Old Price (৳)</label><input type="number" name="oldPrice" class="form-control" value="${p?.oldPrice || ''}" /></div>
-          <div class="col-md-4"><label class="form-label small fw-bold">Stock Qty</label><input type="number" name="stock" class="form-control" value="${p?.stock ?? 25}" /></div>
-          <div class="col-md-8"><label class="form-label small fw-bold">Image URL OR Upload File</label>
-            <input name="image" id="ap-img-url" class="form-control mb-2" placeholder="https://..." value="${escapeHtml(p?.image || '')}" oninput="document.getElementById('ap-img-preview').src=this.value" />
-            <input type="file" accept="image/*" class="form-control form-control-sm" onchange="adminPanel.handleImageUpload(this)" /></div>
-          <div class="col-md-4 text-center"><label class="form-label small fw-bold d-block">Live Preview</label><img id="ap-img-preview" src="${p?.image || '/assets/img/logo.jpg'}" style="height:88px;width:88px;object-fit:contain;border:1px solid #ddd;border-radius:8px;" /></div>
-          <div id="ap-digital-box" class="col-12" style="display:${p?.type === 'digital' ? 'block' : 'none'};"><label class="form-label small fw-bold">Digital Download Link</label><input name="digitalUrl" class="form-control" value="${escapeHtml(p?.digitalUrl || '')}" /></div>
-          <div id="ap-variants-box" class="col-12" style="display:${p?.type === 'variant' ? 'block' : 'none'};"><label class="form-label small fw-bold">Variants (Label:Price:Stock per line)</label><textarea name="variantsText" class="form-control" rows="3">${(p?.variants || []).map((v) => `${v.label}:${v.price}:${v.stock}`).join('\n')}</textarea></div>
-          <div class="col-12"><label class="form-label small fw-bold">Description</label><textarea name="description" id="ap-desc" class="form-control" rows="2">${escapeHtml(p?.description || '')}</textarea></div>
-          <div class="col-12"><label class="form-label small fw-bold">Specifications</label><textarea name="specs" id="ap-specs" class="form-control" rows="2">${escapeHtml(p?.specs || '')}</textarea></div>
-          <div class="col-12 d-flex gap-4">
-            <div class="form-check"><input class="form-check-input" type="checkbox" name="isDeal" id="ap-deal" ${p?.isDeal ? 'checked' : ''}><label class="form-check-label small" for="ap-deal">Deals Of The Day</label></div>
-            <div class="form-check"><input class="form-check-input" type="checkbox" name="active" id="ap-active" ${p?.active !== false ? 'checked' : ''}><label class="form-check-label small" for="ap-active">Active</label></div>
-          </div>
-          <div class="col-12"><button class="btn nw-btn-orange px-4 fw-bold">${p ? 'Update Product' : 'Publish Product'}</button></div>
-        </div>
-      </form>`;
-  },
-
-  onProductNameInput(val) {
-    if (this.editingProductId) return;
-    document.getElementById('ap-slug').value = generateSlug(val);
-    const meta = matchSmartProductMeta(val);
-    if (meta) {
-      document.getElementById('ap-cat').value = meta.category;
-      document.getElementById('ap-subcat').value = meta.subCategory;
-      document.getElementById('ap-childcat').value = meta.childCategory;
-      document.getElementById('ap-desc').value = meta.description;
-      document.getElementById('ap-specs').value = meta.specs;
-      document.getElementById('ap-sku').value = generateAutoSku(meta.prefix);
-      if (meta.type) document.getElementById('ap-type').value = meta.type;
+    const res = await api.del('admin/products', { id });
+    if (res && res.ok) {
+      await app.refreshBootstrap();
+      this.render('products');
+      showToast('Product deleted!');
     }
   },
 
-  handleImageUpload(input) {
-    const file = input.files && input.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      document.getElementById('ap-img-url').value = e.target.result;
-      document.getElementById('ap-img-preview').src = e.target.result;
-    };
-    reader.readAsDataURL(file);
+  addVariantDraftRow(label = '', price = '', stock = '') {
+    this.productVariantsDraft.push({ label, price: Number(price || 0), stock: Number(stock || 10) });
+    this.renderVariantDraftRows();
+  },
+
+  removeVariantDraftRow(idx) {
+    this.productVariantsDraft.splice(idx, 1);
+    this.renderVariantDraftRows();
+  },
+
+  updateVariantDraftField(idx, field, value) {
+    if (!this.productVariantsDraft[idx]) return;
+    this.productVariantsDraft[idx][field] = field === 'label' ? value : Number(value || 0);
+  },
+
+  renderVariantDraftRows() {
+    const box = document.getElementById('ap-variant-rows');
+    if (!box) return;
+    box.innerHTML = this.productVariantsDraft.map((v, idx) => `
+      <div class="row g-2 align-items-center mb-2">
+        <div class="col-5"><input class="form-control form-control-sm" placeholder="Variant (e.g. Red / 128GB)" value="${escapeHtml(v.label)}" oninput="adminPanel.updateVariantDraftField(${idx}, 'label', this.value)" /></div>
+        <div class="col-3"><input type="number" class="form-control form-control-sm" placeholder="Price ৳" value="${v.price}" oninput="adminPanel.updateVariantDraftField(${idx}, 'price', this.value)" /></div>
+        <div class="col-3"><input type="number" class="form-control form-control-sm" placeholder="Stock" value="${v.stock ?? 10}" oninput="adminPanel.updateVariantDraftField(${idx}, 'stock', this.value)" /></div>
+        <div class="col-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger" onclick="adminPanel.removeVariantDraftRow(${idx})"><i class="bi bi-x"></i></button></div>
+      </div>`).join('') || '<div class="small text-muted">No variants added yet. Click chips above or "+ Add Variant Row".</div>';
+  },
+
+  onAddProductTypeChange(typeVal) {
+    const varSec = document.getElementById('ap-variant-section');
+    const digSec = document.getElementById('ap-digital-section');
+    if (varSec) varSec.style.display = typeVal === 'variant' ? 'block' : 'none';
+    if (digSec) digSec.style.display = typeVal === 'digital' ? 'block' : 'none';
+  },
+
+  onCategorySelectChange(catName) {
+    const cat = (app.data.categories || []).find((c) => c.name === catName);
+    const subSel = document.getElementById('ap-subcat');
+    const childSel = document.getElementById('ap-childcat');
+    if (!subSel || !childSel) return;
+    const subs = (cat && Array.isArray(cat.subCategories)) ? cat.subCategories : [];
+    subSel.innerHTML = `<option value="">-- Sub Category --</option>` + subs.map((s) => {
+      const sName = typeof s === 'string' ? s : s.name;
+      return `<option value="${escapeHtml(sName)}">${escapeHtml(sName)}</option>`;
+    }).join('');
+    childSel.innerHTML = `<option value="">-- Child Category --</option>`;
+  },
+
+  onSubCategorySelectChange(subName) {
+    const catName = document.getElementById('ap-cat')?.value || '';
+    const cat = (app.data.categories || []).find((c) => c.name === catName);
+    const childSel = document.getElementById('ap-childcat');
+    if (!childSel || !cat || !Array.isArray(cat.subCategories)) return;
+    const sub = cat.subCategories.find((s) => (typeof s === 'string' ? s : s.name) === subName);
+    const children = (sub && typeof sub === 'object' && Array.isArray(sub.children)) ? sub.children : [];
+    childSel.innerHTML = `<option value="">-- Child Category --</option>` + children.map((ch) => {
+      const cName = typeof ch === 'string' ? ch : ch.name;
+      return `<option value="${escapeHtml(cName)}">${escapeHtml(cName)}</option>`;
+    }).join('');
+  },
+
+  tabAddProduct() {
+    const p = this.editingProductId ? (app.data.products || []).find((x) => x.id === this.editingProductId) : null;
+    if (p && !this.productVariantsDraft.length && Array.isArray(p.variants)) {
+      this.productVariantsDraft = p.variants.map((v) => ({ ...v }));
+    }
+    const cats = app.data.categories || [];
+    const brands = app.data.brands || [];
+    const savedVariants = app.data.variants || [];
+    const curCat = cats.find((c) => c.name === (p?.category || ''));
+    const curSubs = (curCat && Array.isArray(curCat.subCategories)) ? curCat.subCategories : [];
+    const curSubObj = curSubs.find((s) => (typeof s === 'string' ? s : s.name) === (p?.subCategory || ''));
+    const curChildren = (curSubObj && typeof curSubObj === 'object' && Array.isArray(curSubObj.children)) ? curSubObj.children : [];
+
+    setTimeout(() => this.renderVariantDraftRows(), 30);
+
+    return `
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-plus-circle text-success me-2"></i>${p ? 'Edit Product' : 'Add New Product'}</h5>
+        <button class="btn btn-sm btn-outline-secondary" onclick="adminPanel.editingProductId=null; adminPanel.render('products')">← Back to List</button>
+      </div>
+
+      <form onsubmit="adminPanel.saveProduct(event)">
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label small fw-bold">Product Name * (Unique)</label><input required name="name" class="form-control" value="${escapeHtml(p?.name || '')}" /></div>
+          <div class="col-md-3"><label class="form-label small fw-bold">SKU * (Unique)</label><input required name="sku" class="form-control" value="${escapeHtml(p?.sku || '')}" /></div>
+          <div class="col-md-3">
+            <label class="form-label small fw-bold">Product Type</label>
+            <select name="type" class="form-select" onchange="adminPanel.onAddProductTypeChange(this.value)">
+              <option value="single" ${(!p || p.type === 'single') ? 'selected' : ''}>Single Product</option>
+              <option value="variant" ${p?.type === 'variant' ? 'selected' : ''}>Variant Product</option>
+              <option value="digital" ${p?.type === 'digital' ? 'selected' : ''}>Digital Product</option>
+            </select>
+          </div>
+
+          <div class="col-md-3">
+            <label class="form-label small fw-bold">Category</label>
+            <select id="ap-cat" name="category" class="form-select" onchange="adminPanel.onCategorySelectChange(this.value)">
+              <option value="">-- Category --</option>
+              ${cats.map((c) => `<option value="${escapeHtml(c.name)}" ${p?.category === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-bold">Sub Category</label>
+            <select id="ap-subcat" name="subCategory" class="form-select" onchange="adminPanel.onSubCategorySelectChange(this.value)">
+              <option value="">-- Sub Category --</option>
+              ${curSubs.map((s) => { const n = typeof s === 'string' ? s : s.name; return `<option value="${escapeHtml(n)}" ${p?.subCategory === n ? 'selected' : ''}>${escapeHtml(n)}</option>`; }).join('')}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-bold">Child Category</label>
+            <select id="ap-childcat" name="childCategory" class="form-select">
+              <option value="">-- Child Category --</option>
+              ${curChildren.map((ch) => { const n = typeof ch === 'string' ? ch : ch.name; return `<option value="${escapeHtml(n)}" ${p?.childCategory === n ? 'selected' : ''}>${escapeHtml(n)}</option>`; }).join('')}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-bold">Brand</label>
+            <select name="brand" class="form-select">
+              ${brands.map((b) => `<option value="${escapeHtml(b.name)}" ${p?.brand === b.name ? 'selected' : ''}>${escapeHtml(b.name)}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="col-md-4"><label class="form-label small fw-bold">Regular / Old Price (৳)</label><input type="number" name="oldPrice" class="form-control" value="${p?.oldPrice || ''}" /></div>
+          <div class="col-md-4"><label class="form-label small fw-bold">Sale Price (৳) *</label><input required type="number" name="price" class="form-control" value="${p?.price || ''}" /></div>
+          <div class="col-md-4"><label class="form-label small fw-bold">Stock Quantity *</label><input required type="number" name="stock" class="form-control" value="${p?.stock ?? 25}" /></div>
+
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Primary Image URL</label>
+            <input name="image" class="form-control" value="${escapeHtml(p?.image || '')}" oninput="const pr=document.getElementById('ap-img-prev'); if(pr) pr.src=this.value||'/assets/img/logo.jpg';" />
+          </div>
+          <div class="col-md-6 d-flex align-items-center gap-3">
+            <img id="ap-img-prev" src="${p?.image || '/assets/img/logo.jpg'}" style="width:54px;height:54px;object-fit:contain;border-radius:10px;border:1px solid #e2e8f0;" />
+            <div class="flex-grow-1">
+              <label class="form-label small fw-bold">Extra Gallery Images (Comma separated URLs)</label>
+              <input name="extraImages" class="form-control form-control-sm" value="${escapeHtml((p?.images || []).join(', '))}" placeholder="https://..., https://..." />
+            </div>
+          </div>
+
+          <!-- Digital Product Section -->
+          <div id="ap-digital-section" class="col-12" style="display:${p?.type === 'digital' ? 'block' : 'none'};">
+            <div class="p-3 rounded-4 bg-primary-subtle border border-primary-subtle">
+              <label class="form-label small fw-bold text-primary"><i class="bi bi-cloud-arrow-down-fill me-1"></i>Digital Product Download Link *</label>
+              <input name="digitalUrl" class="form-control" value="${escapeHtml(p?.digitalUrl || '')}" placeholder="https://drive.google.com/... or direct file URL" />
+              <small class="text-muted">নোট: ডিজিটাল পণ্যে Cash On Delivery বন্ধ থাকবে। অনলাইন পেমেন্টের পর অ্যাডমিন অর্ডার অনুমোদন করলেই কাস্টমার Track Page-এ ডাউনলোড বাটন পাবেন।</small>
+            </div>
+          </div>
+
+          <!-- Variant Product Section -->
+          <div id="ap-variant-section" class="col-12" style="display:${p?.type === 'variant' ? 'block' : 'none'};">
+            <div class="p-3 rounded-4 bg-light border">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <span class="small fw-bold text-success"><i class="bi bi-sliders me-1"></i>Variant Pricing &amp; Stock Builder</span>
+                <button type="button" class="btn btn-sm nw-btn-green" onclick="adminPanel.addVariantDraftRow('', document.querySelector('[name=price]').value, 10)">+ Add Variant Row</button>
+              </div>
+              <div class="mb-3">
+                <small class="text-muted d-block mb-1">সংরক্ষিত ভেরিয়েন্ট থেকে এক ক্লিকে যোগ করুন:</small>
+                <div class="d-flex flex-wrap gap-1">
+                  ${savedVariants.map((sv) => {
+                    const vals = String(sv.values || '').split(',').map((x) => x.trim()).filter(Boolean);
+                    return vals.map((v) => `<button type="button" class="btn btn-xs btn-outline-success py-0 px-2 rounded-pill" onclick="adminPanel.addVariantDraftRow('${escapeHtml(sv.name + ': ' + v)}', document.querySelector('[name=price]').value, 10)">+ ${escapeHtml(sv.name)}: ${escapeHtml(v)}</button>`).join('');
+                  }).join('') || '<small class="text-muted">Variant Management থেকে Attribute যোগ করুন।</small>'}
+                </div>
+              </div>
+              <div id="ap-variant-rows"></div>
+            </div>
+          </div>
+
+          <div class="col-md-6"><label class="form-label small fw-bold">Description</label><textarea name="description" rows="2" class="form-control">${escapeHtml(p?.description || '')}</textarea></div>
+          <div class="col-md-6"><label class="form-label small fw-bold">Specifications</label><textarea name="specs" rows="2" class="form-control">${escapeHtml(p?.specs || '')}</textarea></div>
+
+          <div class="col-12 d-flex flex-wrap gap-4">
+            <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="active" ${(!p || p.active !== false) ? 'checked' : ''} /><label class="form-check-label small fw-bold">Active (Visible in Store)</label></div>
+            <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="isDeal" ${p?.isDeal ? 'checked' : ''} /><label class="form-check-label small fw-bold">Deal Of The Day</label></div>
+          </div>
+
+          <div class="col-12"><button class="btn nw-btn-orange px-4 fw-bold">${p ? 'Update Product' : 'Save Product'}</button></div>
+        </div>
+      </form>`;
   },
 
   async saveProduct(e) {
     e.preventDefault();
     const f = e.target;
-    const variants = (f.variantsText?.value || '').split('\n').map((l) => l.trim()).filter(Boolean).map((line) => {
-      const [label, price, stock] = line.split(':');
-      return { label: label?.trim(), price: Number(price || f.price.value), stock: Number(stock || 10) };
-    });
+    const extraImgs = (f.extraImages.value || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const mainImg = f.image.value.trim();
+    const images = mainImg ? [mainImg, ...extraImgs.filter((x) => x !== mainImg)] : extraImgs;
+
     const payload = {
-      id: this.editingProductId, name: f.name.value.trim(), slug: f.slug.value.trim(), sku: f.sku.value.trim(),
-      type: f.type.value, brand: f.brand.value, category: f.category.value, subCategory: f.subCategory.value,
-      childCategory: f.childCategory.value, price: Number(f.price.value), oldPrice: Number(f.oldPrice.value || 0),
-      stock: Number(f.stock.value || 0), image: f.image.value.trim(), digitalUrl: f.digitalUrl?.value.trim() || '',
-      description: f.description.value, specs: f.specs.value, variants, isDeal: f.isDeal.checked, active: f.active.checked
+      id: this.editingProductId || undefined,
+      name: f.name.value.trim(),
+      sku: f.sku.value.trim(),
+      type: f.type.value,
+      category: f.category.value,
+      subCategory: f.subCategory.value,
+      childCategory: f.childCategory.value,
+      brand: f.brand.value,
+      oldPrice: Number(f.oldPrice.value || 0),
+      price: Number(f.price.value || 0),
+      stock: Number(f.stock.value || 0),
+      image: mainImg,
+      images,
+      digitalUrl: f.digitalUrl ? f.digitalUrl.value.trim() : '',
+      description: f.description.value.trim(),
+      specs: f.specs.value.trim(),
+      active: f.active.checked,
+      isDeal: f.isDeal.checked,
+      variants: f.type.value === 'variant' ? this.productVariantsDraft.filter((v) => v.label && v.label.trim()) : []
     };
-    const res = this.editingProductId ? await api.put('admin/products', payload) : await api.post('admin/products', payload);
-    if (res.ok) {
+
+    const res = this.editingProductId
+      ? await api.put('admin/products', payload)
+      : await api.post('admin/products', payload);
+
+    if (res && res.ok) {
       showToast(this.editingProductId ? 'Product updated!' : 'Product added!');
       this.editingProductId = null;
+      this.productVariantsDraft = [];
       await app.refreshBootstrap();
       this.render('products');
-    } else showToast(res.error || 'Error saving product', 'danger');
+    } else {
+      showToast((res && res.error) || 'Failed to save product', 'danger');
+    }
   },
 
+  // ==================== 5. BULK ADD PRODUCTS (CSV / GOOGLE SHEETS) ====================
   tabBulkAdd() {
     return `
-      <h5 class="fw-bold mb-3">Bulk Add Products (CSV / Google Sheets)</h5>
-      <div class="d-flex gap-2 mb-3">
-        <input type="file" accept=".csv" class="form-control form-control-sm" style="max-width:300px;" onchange="adminPanel.parseCsvFile(this)" />
-        <button class="btn btn-sm btn-outline-success" onclick="adminPanel.downloadSampleCsv()">Download Sample CSV</button>
+      <h5 class="fw-bold mb-3"><i class="bi bi-file-earmark-spreadsheet text-success me-2"></i>Bulk Add Products (CSV / Google Sheets)</h5>
+      <div class="alert alert-light border small mb-3">
+        <strong>Template Columns:</strong> <code>name,sku,type,category,subCategory,childCategory,brand,price,oldPrice,stock,digitalUrl,image,description,specs,variants,active</code><br/>
+        <small class="text-muted">Variants format: <code>Red: 1200|10;Blue: 1300|5</code> (Label|Price|Stock বা Label: Price|Stock)</small>
       </div>
-      <textarea id="bulk-csv-text" class="form-control form-control-sm mb-3" rows="5" placeholder="name,sku,category,brand,price,oldPrice,stock,type"></textarea>
-      <div class="d-flex gap-2 mb-3">
-        <button class="btn btn-sm btn-dark" onclick="adminPanel.previewBulkCsv()">Preview Rows</button>
-        <button class="btn btn-sm nw-btn-orange" onclick="adminPanel.submitBulkCsv()">Import Valid Products</button>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <button class="btn nw-btn-green btn-sm" onclick="adminPanel.downloadCsvTemplate()"><i class="bi bi-download me-1"></i>Download CSV Template</button>
+        <label class="btn btn-outline-primary btn-sm mb-0"><i class="bi bi-upload me-1"></i>Upload CSV File
+          <input type="file" accept=".csv,.txt" hidden onchange="adminPanel.handleCsvUpload(event)" />
+        </label>
       </div>
-      <div id="bulk-preview-table"></div>`;
+      <textarea id="bulk-csv-text" rows="7" class="form-control form-control-sm font-monospace mb-3" placeholder="Paste CSV or Google Sheets rows here..."></textarea>
+      <div class="d-flex gap-2">
+        <button class="btn nw-btn-orange px-4" onclick="adminPanel.importBulkCsv()"><i class="bi bi-cloud-upload me-1"></i>Import Products Now</button>
+      </div>`;
   },
 
-  downloadSampleCsv() {
-    const csv = 'name,sku,category,brand,price,oldPrice,stock,type\nBaseus Power Bank 20000mAh,NW-PB-901,Electronics & Gadgets,Oraimo,2200,2600,30,single';
+  downloadCsvTemplate() {
+    const header = 'name,sku,type,category,subCategory,childCategory,brand,price,oldPrice,stock,digitalUrl,image,description,specs,variants,active\n';
+    const sample1 = 'Smart Watch Pro,NW-SW-101,single,Electronics & Gadgets,Watches,Smart Watches,Nawadir Signature,2450,2950,30,,https://via.placeholder.com/300,Waterproof smart watch,AMOLED Display,,true\n';
+    const sample2 = 'Digital Business Course,NW-DG-202,digital,Digital Products,Courses,,Nawadir Digital,990,1500,999,https://drive.google.com/example,https://via.placeholder.com/300,Complete Video Course,HD Videos + PDF,,true\n';
+    const blob = new Blob([header + sample1 + sample2], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
-    a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
-    a.download = 'nawadir_bulk_template.csv';
+    a.href = URL.createObjectURL(blob);
+    a.download = 'nawadir-products-template.csv';
     a.click();
   },
 
-  parseCsvFile(input) {
-    const file = input.files && input.files[0];
+  handleCsvUpload(e) {
+    const file = e.target.files && e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (e) => { document.getElementById('bulk-csv-text').value = e.target.result; this.previewBulkCsv(); };
+    reader.onload = () => {
+      const box = document.getElementById('bulk-csv-text');
+      if (box) box.value = reader.result || '';
+    };
     reader.readAsText(file);
   },
 
-  previewBulkCsv() {
-    const text = document.getElementById('bulk-csv-text').value.trim();
-    const lines = text.split(/\r?\n/).filter(Boolean);
-    if (lines.length < 2) return showToast('Include header + 1 row', 'warning');
-    const headers = lines[0].split(',').map((h) => h.trim());
-    this.bulkRows = lines.slice(1).map((line) => {
-      const vals = line.split(',');
+  async importBulkCsv() {
+    const raw = (document.getElementById('bulk-csv-text')?.value || '').trim();
+    if (!raw) return showToast('Please paste or upload CSV data first.', 'warning');
+    const lines = raw.split(/\r?\n/).filter((l) => l.trim());
+    if (lines.length < 2) return showToast('CSV needs header + at least 1 product row.', 'warning');
+    const sep = lines[0].includes('\t') ? '\t' : ',';
+    const headers = lines[0].split(sep).map((h) => h.trim());
+    const products = lines.slice(1).map((line) => {
+      const cols = line.split(sep).map((c) => c.trim());
       const obj = {};
-      headers.forEach((h, i) => obj[h] = (vals[i] || '').trim());
+      headers.forEach((h, i) => { obj[h] = cols[i] || ''; });
+      if (obj.variants) {
+        obj.variants = obj.variants.split(';').map((pair) => {
+          const parts = pair.split('|');
+          return { label: (parts[0] || '').trim(), price: Number(parts[1] || obj.price || 0), stock: Number(parts[2] || 10) };
+        }).filter((v) => v.label);
+      } else obj.variants = [];
+      obj.active = obj.active !== 'false';
       return obj;
     });
-    document.getElementById('bulk-preview-table').innerHTML = `<div class="table-responsive"><table class="table table-sm table-bordered small"><thead><tr><th>Name</th><th>SKU</th><th>Price</th><th>Status</th></tr></thead><tbody>
-      ${this.bulkRows.map((r) => {
-        const dup = app.data.products.some((x) => x.name.toLowerCase() === (r.name || '').toLowerCase() || x.sku.toLowerCase() === (r.sku || '').toLowerCase());
-        return `<tr><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.sku)}</td><td>৳${r.price}</td><td>${dup ? '<span class="badge bg-danger">Duplicate</span>' : '<span class="badge bg-success">Ready</span>'}</td></tr>`;
-      }).join('')}</tbody></table></div>`;
+    const res = await api.post('admin/products/bulk', { products });
+    if (res && res.ok) {
+      showToast(`Imported ${res.added} products! (${res.skipped} skipped)`);
+      await app.refreshBootstrap();
+      this.render('products');
+    } else showToast((res && res.error) || 'Bulk import failed', 'danger');
   },
 
-  async submitBulkCsv() {
-    if (!this.bulkRows.length) this.previewBulkCsv();
-    const res = await api.post('admin/products/bulk', { products: this.bulkRows });
-    if (res.ok) { showToast(`Imported ${res.added} products`); await app.refreshBootstrap(); this.render('products'); }
-  },
-
-  tabSimpleCollection(col, title, placeholder, hasEmail = false) {
-    const items = app.data[col] || this.overview[col] || [];
-    return `<h5 class="fw-bold mb-3">${title}</h5>
-      <form class="row g-2 mb-3" onsubmit="adminPanel.addColItem(event, '${col}')">
-        <div class="col-md-5"><input required name="name" class="form-control form-control-sm" placeholder="${placeholder}" /></div>
-        ${hasEmail ? `<div class="col-md-4"><input required type="email" name="email" class="form-control form-control-sm" placeholder="Email" /></div>` : ''}
-        <div class="col-md-3"><button class="btn btn-sm nw-btn-orange w-100">+ Add</button></div>
-      </form>
-      <div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Name</th><th>Status</th><th>Action</th></tr></thead><tbody>
-        ${items.map((it) => `<tr><td>${escapeHtml(it.name)} ${it.email ? `<small class="text-muted">(${escapeHtml(it.email)})</small>` : ''}</td><td><button class="btn btn-xs ${it.active !== false ? 'btn-success' : 'btn-secondary'}" onclick="adminPanel.toggleCol('${col}','${it.id}',${it.active === false})">${it.active !== false ? 'Active' : 'Inactive'}</button></td><td><button class="btn btn-xs btn-outline-danger" onclick="adminPanel.delCol('${col}','${it.id}')"><i class="bi bi-trash"></i></button></td></tr>`).join('')}
-      </tbody></table></div>`;
-  },
-
-  async addColItem(e, col) {
-    e.preventDefault();
-    const f = e.target;
-    const payload = { name: f.name.value };
-    if (f.email) payload.email = f.email.value;
-    if (f.role) payload.role = f.role.value;
-    if (f.branch) payload.branch = f.branch.value;
-    await api.post('admin/' + col, payload);
-    await app.refreshBootstrap();
-    this.render(this.currentTab);
-  },
-
-  async toggleCol(col, id, active) {
-    await api.put('admin/' + col, { id, active });
-    await app.refreshBootstrap();
-    this.render(this.currentTab);
-  },
-
-  async delCol(col, id) {
-    await api.del('admin/' + col, { id });
-    await app.refreshBootstrap();
-    this.render(this.currentTab);
-  },
-
-  tabCategories() {
-    const cats = app.data.categories || [];
-    return `<h5 class="fw-bold mb-3">Category Management</h5>
-      <form class="row g-2 mb-3" onsubmit="adminPanel.addCategory(event)">
-        <div class="col-md-3"><input required name="name" class="form-control form-control-sm" placeholder="Category Name" /></div>
-        <div class="col-md-4"><input name="sub" class="form-control form-control-sm" placeholder="Sub-categories" /></div>
-        <div class="col-md-3"><input name="child" class="form-control form-control-sm" placeholder="Child-categories" /></div>
-        <div class="col-md-2"><button class="btn btn-sm nw-btn-orange w-100">+ Add</button></div>
-      </form>
-      <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Category</th><th>Sub</th><th>Child</th><th>Status</th><th></th></tr></thead><tbody>
-        ${cats.map((c) => `<tr><td class="fw-bold">${escapeHtml(c.name)}</td><td class="small">${(c.subCategories || []).join(', ')}</td><td class="small">${(c.childCategories || []).join(', ')}</td><td><button class="btn btn-xs ${c.active ? 'btn-success' : 'btn-secondary'}" onclick="adminPanel.toggleCol('categories','${c.id}',${!c.active})">${c.active ? 'Active' : 'Inactive'}</button></td><td><button class="btn btn-xs btn-outline-danger" onclick="adminPanel.delCol('categories','${c.id}')"><i class="bi bi-trash"></i></button></td></tr>`).join('')}
-      </tbody></table></div>`;
-  },
-
-  async addCategory(e) {
-    e.preventDefault();
-    const f = e.target;
-    await api.post('admin/categories', { name: f.name.value, subCategories: f.sub.value.split(',').map((s) => s.trim()).filter(Boolean), childCategories: f.child.value.split(',').map((s) => s.trim()).filter(Boolean), icon: 'bi-tag' });
-    await app.refreshBootstrap();
-    this.render('categories');
-  },
-
-  tabBanners() {
-    const list = app.data.banners || [];
-    return `<h5 class="fw-bold mb-3">Banner Management</h5>
-      <form class="row g-2 mb-3" onsubmit="adminPanel.addBanner(event)">
-        <div class="col-md-4"><input required name="title" class="form-control form-control-sm" placeholder="Banner Headline" /></div>
-        <div class="col-md-4"><input name="subtitle" class="form-control form-control-sm" placeholder="Subtitle" /></div>
-        <div class="col-md-2"><input name="cta" class="form-control form-control-sm" value="Shop Now" /></div>
-        <div class="col-md-2"><button class="btn btn-sm nw-btn-orange w-100">+ Add</button></div>
-      </form>
-      ${list.map((b) => `<div class="border rounded-3 p-2 mb-2 d-flex justify-content-between align-items-center"><div><strong>${escapeHtml(b.title)}</strong><br/><small class="text-muted">${escapeHtml(b.subtitle)}</small></div><div><button class="btn btn-xs ${b.active ? 'btn-success' : 'btn-secondary'} me-1" onclick="adminPanel.toggleCol('banners','${b.id}',${!b.active})">${b.active ? 'Active' : 'Hidden'}</button><button class="btn btn-xs btn-outline-danger" onclick="adminPanel.delCol('banners','${b.id}')"><i class="bi bi-trash"></i></button></div></div>`).join('')}`;
-  },
-
-  async addBanner(e) {
-    e.preventDefault();
-    const f = e.target;
-    await api.post('admin/banners', { title: f.title.value, subtitle: f.subtitle.value, cta: f.cta.value, link: 'products', bg: 'linear-gradient(135deg,#0D7A3E,#064E3B)' });
-    await app.refreshBootstrap();
-    this.render('banners');
-  },
-
-  tabPopups() {
-    const list = app.data.popups || [];
-    return `<h5 class="fw-bold mb-3">Popup Management</h5>
-      <form class="row g-2 mb-3" onsubmit="adminPanel.addPopup(event)">
-        <div class="col-md-4"><input required name="title" class="form-control form-control-sm" placeholder="Popup Title" /></div>
-        <div class="col-md-4"><input required name="body" class="form-control form-control-sm" placeholder="Offer Text" /></div>
-        <div class="col-md-2"><input name="code" class="form-control form-control-sm" placeholder="Code" /></div>
-        <div class="col-md-2"><button class="btn btn-sm nw-btn-orange w-100">+ Add</button></div>
-      </form>
-      ${list.map((p) => `<div class="border rounded-3 p-2 mb-2 d-flex justify-content-between align-items-center"><div><strong>${escapeHtml(p.title)}</strong> — <small>${escapeHtml(p.body)}</small></div><div><button class="btn btn-xs ${p.active ? 'btn-success' : 'btn-secondary'} me-1" onclick="adminPanel.toggleCol('popups','${p.id}',${!p.active})">${p.active ? 'Active' : 'Off'}</button><button class="btn btn-xs btn-outline-danger" onclick="adminPanel.delCol('popups','${p.id}')"><i class="bi bi-trash"></i></button></div></div>`).join('')}`;
-  },
-
-  async addPopup(e) {
-    e.preventDefault();
-    const f = e.target;
-    await api.post('admin/popups', { title: f.title.value, body: f.body.value, code: f.code.value, ctaText: 'Shop Now' });
-    await app.refreshBootstrap();
-    this.render('popups');
-  },
-
-  tabOrders() {
-    const all = this.overview.orders || [];
-    const pending = all.filter((o) => o.status === 'Pending').length;
-    const delivered = all.filter((o) => o.status === 'Delivered').length;
-    const rev = all.reduce((s, o) => s + Number(o.total || 0), 0);
-    const statuses = ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
-
-    let list = [...all];
-    if (this.orderFilter.search) {
-      const q = this.orderFilter.search.toLowerCase();
-      list = list.filter((o) => o.id.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q) || (o.phone || '').includes(q));
-    }
-    if (this.orderFilter.status) list = list.filter((o) => o.status === this.orderFilter.status);
-    if (this.orderFilter.payment) list = list.filter((o) => o.paymentMethod === this.orderFilter.payment);
+  // ==================== 6. BRAND MANAGEMENT ====================
+  tabBrands() {
+    const all = app.data.brands || [];
+    const f = this.filters.brands;
+    const editItem = this.editingIds.brands ? all.find((x) => x.id === this.editingIds.brands) : null;
+    const pills = [
+      { id: 'all', label: 'All Brands', count: all.length },
+      { id: 'active', label: 'Active', count: all.filter((x) => x.active !== false).length },
+      { id: 'inactive', label: 'Inactive', count: all.filter((x) => x.active === false).length }
+    ];
+    let list = all.filter((x) => f.pill === 'all' ? true : f.pill === 'active' ? x.active !== false : x.active === false);
+    if (f.search) list = list.filter((x) => (x.name || '').toLowerCase().includes(f.search.toLowerCase()));
 
     return `
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0">Order List Management</h5>
-        <a href="/checkout.html" class="btn btn-sm nw-btn-orange">+ Create Order</a>
+        <h5 class="fw-bold mb-0"><i class="bi bi-award text-success me-2"></i>Brand Management</h5>
+        <input class="form-control form-control-sm" style="width:200px;" placeholder="Search brands..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('brands', this.value, 'brands')" />
       </div>
+      ${this.renderFilterPills('brands', pills, 'brands')}
 
-      <!-- Order Digital Counters -->
-      <div class="row g-2 mb-3">
-        <div class="col-6 col-md-3"><div class="nw-digital-stat p-3"><div class="stat-num fs-4" data-count="${all.length}">0</div><small>Total Orders</small></div></div>
-        <div class="col-6 col-md-3"><div class="nw-digital-stat p-3"><div class="stat-num fs-4" data-count="${pending}">0</div><small>Pending Orders</small></div></div>
-        <div class="col-6 col-md-3"><div class="nw-digital-stat p-3"><div class="stat-num fs-4" data-count="${delivered}">0</div><small>Delivered</small></div></div>
-        <div class="col-6 col-md-3"><div class="nw-digital-stat p-3"><div class="stat-num fs-4" data-count="${rev}" data-prefix="৳">0</div><small>Order Volume</small></div></div>
-      </div>
+      <form class="p-3 bg-light rounded-4 border mb-4" onsubmit="adminPanel.saveBrand(event)">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-3"><label class="form-label small fw-bold">Brand Name *</label><input required name="name" class="form-control form-control-sm" value="${escapeHtml(editItem?.name || '')}" oninput="const s=this.form.slug; if(s) s.value=adminPanel.slugify(this.value);" /></div>
+          <div class="col-md-3"><label class="form-label small fw-bold">Slug (Auto)</label><input name="slug" class="form-control form-control-sm" value="${escapeHtml(editItem?.slug || '')}" /></div>
+          <div class="col-md-3"><label class="form-label small fw-bold">Image URL</label><input name="image" class="form-control form-control-sm" value="${escapeHtml(editItem?.image || '')}" oninput="const p=document.getElementById('br-prev'); if(p) p.src=this.value||'/assets/img/logo.jpg';" /></div>
+          <div class="col-md-1 text-center"><img id="br-prev" src="${editItem?.image || '/assets/img/logo.jpg'}" style="width:36px;height:36px;object-fit:contain;border-radius:8px;border:1px solid #cbd5e1;" /></div>
+          <div class="col-md-2">
+            <select name="active" class="form-select form-select-sm mb-1"><option value="true" ${(!editItem || editItem.active !== false) ? 'selected' : ''}>Active</option><option value="false" ${editItem?.active === false ? 'selected' : ''}>Inactive</option></select>
+            <button class="btn nw-btn-green btn-sm w-100">${editItem ? 'Update' : 'Add Brand'}</button>
+          </div>
+        </div>
+      </form>
 
-      <!-- Search & Filters -->
-      <div class="row g-2 mb-3 bg-light p-2 rounded-3 border">
-        <div class="col-md-5"><input class="form-control form-control-sm" placeholder="Search Order ID, Customer, Phone..." value="${escapeHtml(this.orderFilter.search)}" oninput="adminPanel.orderFilter.search=this.value; adminPanel.render('orders')" /></div>
-        <div class="col-md-4"><select class="form-select form-select-sm" onchange="adminPanel.orderFilter.status=this.value; adminPanel.render('orders')">
-          <option value="">All Statuses</option>
-          ${statuses.map((s) => `<option ${this.orderFilter.status === s ? 'selected' : ''}>${s}</option>`).join('')}
-        </select></div>
-        <div class="col-md-3"><select class="form-select form-select-sm" onchange="adminPanel.orderFilter.payment=this.value; adminPanel.render('orders')">
-          <option value="">All Payments</option>
-          ${(app.data.paymentMethods || []).map((pm) => `<option ${this.orderFilter.payment === pm.name ? 'selected' : ''}>${escapeHtml(pm.name)}</option>`).join('')}
-        </select></div>
-      </div>
-
-      <div class="table-responsive"><table class="table table-sm align-middle">
-        <thead><tr><th>Order ID</th><th>Customer</th><th>Payment</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
-        <tbody>
-          ${list.map((o) => `
-            <tr>
-              <td class="fw-bold">${escapeHtml(o.id)}</td>
-              <td>${escapeHtml(o.customerName)}<br/><small class="text-muted">${escapeHtml(o.phone)}</small></td>
-              <td><small>${escapeHtml(o.paymentMethod)}</small><br/><span class="badge bg-light text-dark border">${escapeHtml(o.paymentStatus)}</span></td>
-              <td class="fw-bold text-success">৳${o.total}</td>
-              <td><select class="form-select form-select-sm" onchange="adminPanel.updateOrderStatus('${o.id}', this.value)">${statuses.map((s) => `<option ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
-              <td>
-                <a href="/print.html?order=${encodeURIComponent(o.id)}" class="btn btn-xs btn-outline-dark" title="Print"><i class="bi bi-printer"></i></a>
-                <button class="btn btn-xs btn-outline-danger" onclick="adminPanel.deleteOrder('${o.id}')" title="Delete"><i class="bi bi-trash"></i></button>
-              </td>
-            </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">No orders match your filter.</td></tr>'}
-        </tbody>
-      </table></div>`;
+      <div class="row g-2">
+        ${list.map((b) => `
+          <div class="col-md-4">
+            <div class="p-3 border rounded-4 d-flex align-items-center justify-content-between bg-white">
+              <div class="d-flex align-items-center gap-2 min-w-0">
+                <img src="${b.image || '/assets/img/logo.jpg'}" style="width:38px;height:38px;object-fit:contain;border-radius:8px;" />
+                <div class="min-w-0">
+                  <div class="fw-bold small text-truncate">${escapeHtml(b.name)}</div>
+                  <small class="text-muted">${escapeHtml(b.slug || '')} • <span class="${b.active !== false ? 'text-success' : 'text-danger'}">${b.active !== false ? 'Active' : 'Inactive'}</span></small>
+                </div>
+              </div>
+              <div class="d-flex gap-1">
+                <button class="btn btn-xs btn-outline-primary" onclick="adminPanel.editingIds.brands='${b.id}'; adminPanel.render('brands')"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-xs btn-outline-danger" onclick="adminPanel.deleteCol('brands', '${b.id}', 'brands')"><i class="bi bi-trash"></i></button>
+              </div>
+            </div>
+          </div>`).join('')}
+      </div>`;
   },
 
-  async updateOrderStatus(id, status) {
-    await api.put('admin/orders', { id, status });
-    showToast(`Order ${id} updated to ${status}`);
+  async saveBrand(e) {
+    e.preventDefault();
+    const f = e.target;
+    const payload = { id: this.editingIds.brands || undefined, name: f.name.value.trim(), slug: f.slug.value.trim() || this.slugify(f.name.value), image: f.image.value.trim(), active: f.active.value === 'true' };
+    const res = this.editingIds.brands ? await api.put('admin/brands', payload) : await api.post('admin/brands', payload);
+    if (res && res.ok) { this.editingIds.brands = null; await app.refreshBootstrap(); this.render('brands'); showToast('Brand saved!'); }
+  },
+
+  // ==================== 7. CATEGORY MANAGEMENT (WITH ON-CLICK SUB & CHILD CATEGORIES) ====================
+  tabCategories() {
+    const all = app.data.categories || [];
+    const f = this.filters.categories;
+    const editItem = this.editingIds.categories ? all.find((x) => x.id === this.editingIds.categories) : null;
+    const pills = [
+      { id: 'all', label: 'All Categories', count: all.length },
+      { id: 'active', label: 'Active', count: all.filter((x) => x.active !== false).length },
+      { id: 'inactive', label: 'Inactive', count: all.filter((x) => x.active === false).length }
+    ];
+    let list = all.filter((x) => f.pill === 'all' ? true : f.pill === 'active' ? x.active !== false : x.active === false);
+    if (f.search) list = list.filter((x) => (x.name || '').toLowerCase().includes(f.search.toLowerCase()));
+
+    return `
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-diagram-3 text-success me-2"></i>Category, Sub-Category &amp; Child Management</h5>
+        <input class="form-control form-control-sm" style="width:200px;" placeholder="Search categories..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('categories', this.value, 'categories')" />
+      </div>
+      ${this.renderFilterPills('categories', pills, 'categories')}
+
+      <form class="p-3 bg-light rounded-4 border mb-4" onsubmit="adminPanel.saveCategory(event)">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-3"><label class="form-label small fw-bold">Category Name *</label><input required name="name" class="form-control form-control-sm" value="${escapeHtml(editItem?.name || '')}" oninput="const s=this.form.slug; if(s) s.value=adminPanel.slugify(this.value);" /></div>
+          <div class="col-md-2"><label class="form-label small fw-bold">Slug (Auto)</label><input name="slug" class="form-control form-control-sm" value="${escapeHtml(editItem?.slug || '')}" /></div>
+          <div class="col-md-3"><label class="form-label small fw-bold">Image URL</label><input name="image" class="form-control form-control-sm" value="${escapeHtml(editItem?.image || '')}" oninput="const p=document.getElementById('cat-prev'); if(p) p.src=this.value||'/assets/img/logo.jpg';" /></div>
+          <div class="col-md-1 text-center"><img id="cat-prev" src="${editItem?.image || '/assets/img/logo.jpg'}" style="width:36px;height:36px;object-fit:contain;border-radius:8px;border:1px solid #cbd5e1;" /></div>
+          <div class="col-md-3 d-flex gap-1">
+            <select name="active" class="form-select form-select-sm"><option value="true" ${(!editItem || editItem.active !== false) ? 'selected' : ''}>Active</option><option value="false" ${editItem?.active === false ? 'selected' : ''}>Inactive</option></select>
+            <button class="btn nw-btn-green btn-sm text-nowrap">${editItem ? 'Update' : 'Add Cat'}</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="d-grid gap-3">
+        ${list.map((c) => {
+          const subs = Array.isArray(c.subCategories) ? c.subCategories : [];
+          return `
+            <div class="p-3 border rounded-4 bg-white">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 pb-2 border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                  <img src="${c.image || '/assets/img/logo.jpg'}" style="width:40px;height:40px;object-fit:contain;border-radius:8px;border:1px solid #e2e8f0;" />
+                  <div>
+                    <span class="fw-bold">${escapeHtml(c.name)}</span>
+                    <span class="badge ${c.active !== false ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'} ms-1">${c.active !== false ? 'Active' : 'Inactive'}</span>
+                    <div class="small text-muted">Slug: ${escapeHtml(c.slug || '')}</div>
+                  </div>
+                </div>
+                <div class="d-flex gap-1">
+                  <button class="btn btn-sm btn-outline-success" onclick="adminPanel.addSubCatPrompt('${c.id}')">+ Sub Category</button>
+                  <button class="btn btn-sm btn-outline-primary" onclick="adminPanel.editingIds.categories='${c.id}'; adminPanel.render('categories')"><i class="bi bi-pencil"></i></button>
+                  <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteCol('categories', '${c.id}', 'categories')"><i class="bi bi-trash"></i></button>
+                </div>
+              </div>
+
+              <div class="ps-2">
+                ${subs.length ? subs.map((s, sIdx) => {
+                  const sName = typeof s === 'string' ? s : s.name;
+                  const children = (typeof s === 'object' && Array.isArray(s.children)) ? s.children : [];
+                  return `
+                    <div class="p-2 mb-2 rounded-3 bg-light border">
+                      <div class="d-flex justify-content-between align-items-center small">
+                        <span class="fw-bold text-dark"><i class="bi bi-arrow-return-right text-success me-1"></i>${escapeHtml(sName)}</span>
+                        <div class="d-flex gap-1">
+                          <button class="btn btn-xs btn-outline-success py-0 px-2" onclick="adminPanel.addChildCatPrompt('${c.id}', ${sIdx})">+ Child</button>
+                          <button class="btn btn-xs btn-outline-primary py-0 px-2" onclick="adminPanel.editSubCatPrompt('${c.id}', ${sIdx})"><i class="bi bi-pencil"></i></button>
+                          <button class="btn btn-xs btn-outline-danger py-0 px-2" onclick="adminPanel.deleteSubCat('${c.id}', ${sIdx})"><i class="bi bi-trash"></i></button>
+                        </div>
+                      </div>
+                      ${children.length ? `
+                        <div class="d-flex flex-wrap gap-1 mt-2 ps-3">
+                          ${children.map((ch, chIdx) => {
+                            const chName = typeof ch === 'string' ? ch : ch.name;
+                            return `
+                              <span class="badge bg-white text-dark border d-inline-flex align-items-center gap-1 py-1 px-2">
+                                ${escapeHtml(chName)}
+                                <i class="bi bi-pencil text-primary ms-1" style="cursor:pointer;" onclick="adminPanel.editChildCatPrompt('${c.id}', ${sIdx}, ${chIdx})"></i>
+                                <i class="bi bi-x text-danger" style="cursor:pointer;" onclick="adminPanel.deleteChildCat('${c.id}', ${sIdx}, ${chIdx})"></i>
+                              </span>`;
+                          }).join('')}
+                        </div>` : ''}
+                    </div>`;
+                }).join('') : '<small class="text-muted">No sub-categories yet. Click "+ Sub Category" above.</small>'}
+              </div>
+            </div>`;
+        }).join('')}
+      </div>`;
+  },
+
+  async saveCategory(e) {
+    e.preventDefault();
+    const f = e.target;
+    const existing = this.editingIds.categories ? (app.data.categories || []).find((x) => x.id === this.editingIds.categories) : null;
+    const payload = {
+      id: this.editingIds.categories || undefined,
+      name: f.name.value.trim(),
+      slug: f.slug.value.trim() || this.slugify(f.name.value),
+      image: f.image.value.trim(),
+      active: f.active.value === 'true',
+      subCategories: existing ? (existing.subCategories || []) : []
+    };
+    const res = this.editingIds.categories ? await api.put('admin/categories', payload) : await api.post('admin/categories', payload);
+    if (res && res.ok) { this.editingIds.categories = null; await app.refreshBootstrap(); this.render('categories'); showToast('Category saved!'); }
+  },
+
+  async updateCategorySubs(cat) {
+    const res = await api.put('admin/categories', { id: cat.id, subCategories: cat.subCategories });
+    if (res && res.ok) { await app.refreshBootstrap(); this.render('categories'); showToast('Sub-category updated!'); }
+  },
+
+  addSubCatPrompt(catId) {
+    const name = prompt('Enter Sub-Category Name:');
+    if (!name || !name.trim()) return;
+    const cat = (app.data.categories || []).find((c) => c.id === catId);
+    if (!cat) return;
+    cat.subCategories = Array.isArray(cat.subCategories) ? [...cat.subCategories] : [];
+    cat.subCategories.push({ id: 'sub_' + Date.now(), name: name.trim(), slug: this.slugify(name), children: [] });
+    this.updateCategorySubs(cat);
+  },
+
+  editSubCatPrompt(catId, sIdx) {
+    const cat = (app.data.categories || []).find((c) => c.id === catId);
+    if (!cat || !cat.subCategories[sIdx]) return;
+    const cur = typeof cat.subCategories[sIdx] === 'string' ? { name: cat.subCategories[sIdx], children: [] } : cat.subCategories[sIdx];
+    const name = prompt('Edit Sub-Category Name:', cur.name);
+    if (!name || !name.trim()) return;
+    cat.subCategories[sIdx] = { ...cur, name: name.trim(), slug: this.slugify(name) };
+    this.updateCategorySubs(cat);
+  },
+
+  deleteSubCat(catId, sIdx) {
+    if (!confirm('Delete this sub-category?')) return;
+    const cat = (app.data.categories || []).find((c) => c.id === catId);
+    if (!cat) return;
+    cat.subCategories.splice(sIdx, 1);
+    this.updateCategorySubs(cat);
+  },
+
+  addChildCatPrompt(catId, sIdx) {
+    const name = prompt('Enter Child-Category Name:');
+    if (!name || !name.trim()) return;
+    const cat = (app.data.categories || []).find((c) => c.id === catId);
+    if (!cat || !cat.subCategories[sIdx]) return;
+    if (typeof cat.subCategories[sIdx] === 'string') cat.subCategories[sIdx] = { name: cat.subCategories[sIdx], children: [] };
+    cat.subCategories[sIdx].children = cat.subCategories[sIdx].children || [];
+    cat.subCategories[sIdx].children.push({ id: 'ch_' + Date.now(), name: name.trim(), slug: this.slugify(name) });
+    this.updateCategorySubs(cat);
+  },
+
+  editChildCatPrompt(catId, sIdx, chIdx) {
+    const cat = (app.data.categories || []).find((c) => c.id === catId);
+    const sub = cat && cat.subCategories[sIdx];
+    if (!sub || !sub.children || !sub.children[chIdx]) return;
+    const curName = typeof sub.children[chIdx] === 'string' ? sub.children[chIdx] : sub.children[chIdx].name;
+    const name = prompt('Edit Child-Category Name:', curName);
+    if (!name || !name.trim()) return;
+    sub.children[chIdx] = { id: 'ch_' + Date.now(), name: name.trim(), slug: this.slugify(name) };
+    this.updateCategorySubs(cat);
+  },
+
+  deleteChildCat(catId, sIdx, chIdx) {
+    const cat = (app.data.categories || []).find((c) => c.id === catId);
+    const sub = cat && cat.subCategories[sIdx];
+    if (!sub || !sub.children) return;
+    sub.children.splice(chIdx, 1);
+    this.updateCategorySubs(cat);
+  },
+
+  // ==================== 8. VARIANT MANAGEMENT ====================
+  tabVariants() {
+    const all = app.data.variants || [];
+    const f = this.filters.variants;
+    const editItem = this.editingIds.variants ? all.find((x) => x.id === this.editingIds.variants) : null;
+    const pills = [
+      { id: 'all', label: 'All Attributes', count: all.length },
+      { id: 'Color', label: 'Color', count: all.filter((x) => x.name === 'Color').length },
+      { id: 'Size', label: 'Size', count: all.filter((x) => x.name === 'Size').length },
+      { id: 'Storage', label: 'Storage', count: all.filter((x) => x.name === 'Storage').length }
+    ];
+    let list = f.pill === 'all' ? all : all.filter((x) => x.name === f.pill);
+    if (f.search) list = list.filter((x) => (x.name + ' ' + x.values).toLowerCase().includes(f.search.toLowerCase()));
+
+    return `
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-sliders text-success me-2"></i>Variant Management</h5>
+        <input class="form-control form-control-sm" style="width:200px;" placeholder="Search variants..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('variants', this.value, 'variants')" />
+      </div>
+      ${this.renderFilterPills('variants', pills, 'variants')}
+
+      <form class="p-3 bg-light rounded-4 border mb-4" onsubmit="adminPanel.saveVariantAttr(event)">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-3">
+            <label class="form-label small fw-bold">Attribute Type *</label>
+            <select name="name" class="form-select form-select-sm">
+              ${['Color', 'Size', 'Storage', 'RAM', 'Weight', 'Edition'].map((t) => `<option value="${t}" ${editItem?.name === t ? 'selected' : ''}>${t}</option>`).join('')}
+            </select>
+          </div>
+          <div class="col-md-7">
+            <label class="form-label small fw-bold">Values (Comma separated) *</label>
+            <input required name="values" class="form-control form-control-sm" value="${escapeHtml(editItem?.values || '')}" placeholder="e.g. Red, Blue, Matte Black OR 64GB, 128GB, 256GB" />
+          </div>
+          <div class="col-md-2">
+            <button class="btn nw-btn-green btn-sm w-100">${editItem ? 'Update' : 'Save Variant'}</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="d-grid gap-2">
+        ${list.map((v) => `
+          <div class="p-3 border rounded-4 bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              <span class="badge bg-success me-2">${escapeHtml(v.name)}</span>
+              ${String(v.values || '').split(',').map((val) => `<span class="badge bg-light text-dark border me-1">${escapeHtml(val.trim())}</span>`).join('')}
+            </div>
+            <div class="d-flex gap-1">
+              <button class="btn btn-sm btn-outline-primary" onclick="adminPanel.editingIds.variants='${v.id}'; adminPanel.render('variants')"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteCol('variants', '${v.id}', 'variants')"><i class="bi bi-trash"></i></button>
+            </div>
+          </div>`).join('')}
+      </div>`;
+  },
+
+  async saveVariantAttr(e) {
+    e.preventDefault();
+    const f = e.target;
+    const payload = { id: this.editingIds.variants || undefined, name: f.name.value, values: f.values.value.trim(), active: true };
+    const res = this.editingIds.variants ? await api.put('admin/variants', payload) : await api.post('admin/variants', payload);
+    if (res && res.ok) { this.editingIds.variants = null; await app.refreshBootstrap(); this.render('variants'); showToast('Variant attribute saved!'); }
+  },
+
+  // ==================== 9. BANNER MANAGEMENT ====================
+  tabBanners() {
+    const all = app.data.banners || [];
+    const f = this.filters.banners;
+    const editItem = this.editingIds.banners ? all.find((x) => x.id === this.editingIds.banners) : null;
+    const pills = [
+      { id: 'all', label: 'All Banners', count: all.length },
+      { id: 'active', label: 'Active', count: all.filter((x) => x.active !== false).length },
+      { id: 'inactive', label: 'Inactive', count: all.filter((x) => x.active === false).length }
+    ];
+    const list = all.filter((x) => f.pill === 'all' ? true : f.pill === 'active' ? x.active !== false : x.active === false);
+
+    return `
+      <h5 class="fw-bold mb-3"><i class="bi bi-images text-success me-2"></i>Banner Management</h5>
+      ${this.renderFilterPills('banners', pills, 'banners')}
+      <form class="p-3 bg-light rounded-4 border mb-4" onsubmit="adminPanel.saveBanner(event)">
+        <div class="row g-2">
+          <div class="col-md-6"><label class="form-label small fw-bold">Banner Headline *</label><input required name="title" class="form-control form-control-sm" value="${escapeHtml(editItem?.title || '')}" /></div>
+          <div class="col-md-6"><label class="form-label small fw-bold">Subtitle</label><input name="subtitle" class="form-control form-control-sm" value="${escapeHtml(editItem?.subtitle || '')}" /></div>
+          <div class="col-md-3"><label class="form-label small fw-bold">Button Text</label><input name="cta" class="form-control form-control-sm" value="${escapeHtml(editItem?.cta || 'Shop Now')}" /></div>
+          <div class="col-md-3"><label class="form-label small fw-bold">Link / Slug</label><input name="link" class="form-control form-control-sm" value="${escapeHtml(editItem?.link || '/products.html')}" /></div>
+          <div class="col-md-4"><label class="form-label small fw-bold">Image URL</label><input name="image" class="form-control form-control-sm" value="${escapeHtml(editItem?.image || '')}" /></div>
+          <div class="col-md-2"><label class="form-label small fw-bold">Status</label><select name="active" class="form-select form-select-sm"><option value="true" ${(!editItem || editItem.active !== false) ? 'selected' : ''}>Active</option><option value="false" ${editItem?.active === false ? 'selected' : ''}>Inactive</option></select></div>
+          <div class="col-12 mt-2"><button class="btn nw-btn-green btn-sm px-4">${editItem ? 'Update Banner' : 'Submit Banner'}</button></div>
+        </div>
+      </form>
+      <div class="row g-3">
+        ${list.map((b) => `
+          <div class="col-md-6">
+            <div class="p-3 border rounded-4 bg-white d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <div class="fw-bold">${escapeHtml(b.title)}</div>
+                <small class="text-muted d-block">${escapeHtml(b.subtitle || '')}</small>
+                <span class="badge bg-warning text-dark mt-1">${escapeHtml(b.cta || 'Shop Now')}</span>
+                <span class="badge bg-light text-dark border mt-1">${escapeHtml(b.link || '/products.html')}</span>
+              </div>
+              <div class="d-flex gap-1">
+                <button class="btn btn-sm btn-outline-primary" onclick="adminPanel.editingIds.banners='${b.id}'; adminPanel.render('banners')"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteCol('banners', '${b.id}', 'banners')"><i class="bi bi-trash"></i></button>
+              </div>
+            </div>
+          </div>`).join('')}
+      </div>`;
+  },
+
+  async saveBanner(e) {
+    e.preventDefault();
+    const f = e.target;
+    const payload = { id: this.editingIds.banners || undefined, title: f.title.value, subtitle: f.subtitle.value, cta: f.cta.value, link: f.link.value, image: f.image.value, active: f.active.value === 'true' };
+    const res = this.editingIds.banners ? await api.put('admin/banners', payload) : await api.post('admin/banners', payload);
+    if (res && res.ok) { this.editingIds.banners = null; await app.refreshBootstrap(); this.render('banners'); showToast('Banner saved!'); }
+  },
+
+  // ==================== 10. POPUP MANAGEMENT (WITH SIZE MANAGEMENT) ====================
+  tabPopups() {
+    const all = app.data.popups || [];
+    const f = this.filters.popups;
+    const editItem = this.editingIds.popups ? all.find((x) => x.id === this.editingIds.popups) : null;
+    const pills = [
+      { id: 'all', label: 'All Popups', count: all.length },
+      { id: 'active', label: 'Active', count: all.filter((x) => x.active !== false).length }
+    ];
+    const list = f.pill === 'active' ? all.filter((x) => x.active !== false) : all;
+
+    return `
+      <h5 class="fw-bold mb-3"><i class="bi bi-window-stack text-success me-2"></i>Popup Management (Size Control)</h5>
+      ${this.renderFilterPills('popups', pills, 'popups')}
+      <form class="p-3 bg-light rounded-4 border mb-4" onsubmit="adminPanel.savePopup(event)">
+        <div class="row g-2">
+          <div class="col-md-5"><label class="form-label small fw-bold">Popup Title *</label><input required name="title" class="form-control form-control-sm" value="${escapeHtml(editItem?.title || '')}" /></div>
+          <div class="col-md-3"><label class="form-label small fw-bold">Promo Code</label><input name="code" class="form-control form-control-sm" value="${escapeHtml(editItem?.code || '')}" /></div>
+          <div class="col-md-2">
+            <label class="form-label small fw-bold">Popup Size</label>
+            <select name="size" class="form-select form-select-sm">
+              <option value="sm" ${editItem?.size === 'sm' ? 'selected' : ''}>Small (sm)</option>
+              <option value="md" ${(!editItem || editItem.size === 'md') ? 'selected' : ''}>Medium (md)</option>
+              <option value="lg" ${editItem?.size === 'lg' ? 'selected' : ''}>Large (lg)</option>
+              <option value="xl" ${editItem?.size === 'xl' ? 'selected' : ''}>Extra Large (xl)</option>
+            </select>
+          </div>
+          <div class="col-md-2"><label class="form-label small fw-bold">Status</label><select name="active" class="form-select form-select-sm"><option value="true" ${(!editItem || editItem.active !== false) ? 'selected' : ''}>Active</option><option value="false" ${editItem?.active === false ? 'selected' : ''}>Inactive</option></select></div>
+          <div class="col-md-9"><label class="form-label small fw-bold">Popup Message</label><input required name="body" class="form-control form-control-sm" value="${escapeHtml(editItem?.body || '')}" /></div>
+          <div class="col-md-3"><label class="form-label small fw-bold">CTA Button</label><input name="ctaText" class="form-control form-control-sm" value="${escapeHtml(editItem?.ctaText || 'Shop Now')}" /></div>
+          <div class="col-12 mt-2"><button class="btn nw-btn-green btn-sm px-4">${editItem ? 'Update Popup' : 'Save Popup'}</button></div>
+        </div>
+      </form>
+      <div class="d-grid gap-2">
+        ${list.map((p) => `
+          <div class="p-3 border rounded-4 bg-white d-flex justify-content-between align-items-center">
+            <div>
+              <span class="fw-bold">${escapeHtml(p.title)}</span>
+              <span class="badge bg-info text-dark ms-1">Size: ${escapeHtml(p.size || 'md')}</span>
+              <span class="badge ${p.active !== false ? 'bg-success' : 'bg-secondary'} ms-1">${p.active !== false ? 'Active' : 'Inactive'}</span>
+              <div class="small text-muted">${escapeHtml(p.body)}</div>
+            </div>
+            <div class="d-flex gap-1">
+              <button class="btn btn-sm btn-outline-primary" onclick="adminPanel.editingIds.popups='${p.id}'; adminPanel.render('popups')"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteCol('popups', '${p.id}', 'popups')"><i class="bi bi-trash"></i></button>
+            </div>
+          </div>`).join('')}
+      </div>`;
+  },
+
+  async savePopup(e) {
+    e.preventDefault();
+    const f = e.target;
+    const payload = { id: this.editingIds.popups || undefined, title: f.title.value, code: f.code.value, size: f.size.value, body: f.body.value, ctaText: f.ctaText.value, active: f.active.value === 'true' };
+    const res = this.editingIds.popups ? await api.put('admin/popups', payload) : await api.post('admin/popups', payload);
+    if (res && res.ok) { this.editingIds.popups = null; await app.refreshBootstrap(); this.render('popups'); showToast('Popup saved!'); }
+  },
+
+  // ==================== 11. ORDERS LIST & 13. ADD ORDER / CUSTOM ORDER BUILDER ====================
+  tabOrders() {
+    const all = this.overview.orders || [];
+    const f = this.filters.orders;
+    const pills = [
+      { id: 'all', label: 'All', count: all.length },
+      { id: 'Pending', label: 'Pending', count: all.filter((o) => o.status === 'Pending').length },
+      { id: 'Confirmed', label: 'Confirmed', count: all.filter((o) => o.status === 'Confirmed').length },
+      { id: 'Processing', label: 'Processing', count: all.filter((o) => o.status === 'Processing').length },
+      { id: 'Shipped', label: 'Shipped', count: all.filter((o) => o.status === 'Shipped').length },
+      { id: 'Delivered', label: 'Delivered', count: all.filter((o) => o.status === 'Delivered').length },
+      { id: 'Unpaid', label: 'Unpaid', count: all.filter((o) => String(o.paymentStatus).toLowerCase() !== 'paid').length },
+      { id: 'Paid', label: 'Paid', count: all.filter((o) => String(o.paymentStatus).toLowerCase() === 'paid').length }
+    ];
+
+    let list = [...all];
+    if (f.pill === 'Unpaid') list = list.filter((o) => String(o.paymentStatus).toLowerCase() !== 'paid');
+    else if (f.pill === 'Paid') list = list.filter((o) => String(o.paymentStatus).toLowerCase() === 'paid');
+    else if (f.pill !== 'all') list = list.filter((o) => o.status === f.pill);
+
+    if (f.search) {
+      const q = f.search.toLowerCase();
+      list = list.filter((o) => (o.id + ' ' + o.customerName + ' ' + o.phone + ' ' + (o.txId || '')).toLowerCase().includes(q));
+    }
+
+    return `
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-bag-check text-success me-2"></i>Orders List (${list.length})</h5>
+        <div class="d-flex gap-2">
+          <input class="form-control form-control-sm" style="width:210px;" placeholder="Search ID, Phone, TxID..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('orders', this.value, 'orders')" />
+          <button class="btn nw-btn-orange btn-sm" onclick="adminPanel.orderBuilder={search:'',items:[],discount:0,deliveryFee:90,isCustom:false}; adminPanel.render('add-order')">+ Add Order</button>
+        </div>
+      </div>
+      ${this.renderFilterPills('orders', pills, 'orders')}
+
+      <div class="d-grid gap-3">
+        ${list.map((o) => `
+          <div class="p-3 border rounded-4 bg-white">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-2 border-bottom">
+              <div>
+                <span class="badge bg-dark">${escapeHtml(o.id)}</span>
+                <span class="fw-bold ms-1">${escapeHtml(o.customerName)}</span>
+                <small class="text-muted ms-1">(${escapeHtml(o.phone)})</small>
+                <div class="small text-muted">${escapeHtml(o.address)} • ${escapeHtml(o.deliveryArea)}</div>
+              </div>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <select class="form-select form-select-sm w-auto" onchange="adminPanel.updateOrderField('${o.id}', {paymentStatus: this.value})">
+                  ${['Unpaid', 'Pending Verification', 'Paid'].map((ps) => `<option value="${ps}" ${o.paymentStatus === ps ? 'selected' : ''}>Pay: ${ps}</option>`).join('')}
+                </select>
+                <select class="form-select form-select-sm w-auto" onchange="adminPanel.updateOrderField('${o.id}', {status: this.value, digitalApproved: ['Confirmed','Processing','Shipped','Delivered'].includes(this.value)})">
+                  ${['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map((st) => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                </select>
+                <a href="/print.html?order=${encodeURIComponent(o.id)}" target="_blank" class="btn btn-sm btn-outline-dark"><i class="bi bi-printer"></i></a>
+                <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteOrder('${o.id}')"><i class="bi bi-trash"></i></button>
+              </div>
+            </div>
+            <div class="row g-2 small align-items-center">
+              <div class="col-md-7">
+                ${(o.items || []).map((it) => `<span class="badge bg-light text-dark border me-1 mb-1">${escapeHtml(it.name)} ${it.variant ? '(' + escapeHtml(it.variant) + ')' : ''} × ${it.qty} = ৳${Number(it.price) * Number(it.qty)}</span>`).join('')}
+              </div>
+              <div class="col-md-5 text-md-end">
+                <span class="text-muted">${escapeHtml(o.paymentMethod)} ${o.txId ? `| Tx: <code>${escapeHtml(o.txId)}</code>` : ''}</span>
+                <div class="fw-bold text-success fs-6">Total: ৳${Number(o.total || 0).toLocaleString()}</div>
+              </div>
+            </div>
+          </div>`).join('') || '<div class="text-center text-muted py-4">No orders match filter.</div>'}
+      </div>`;
+  },
+
+  async updateOrderField(id, patch) {
+    const res = await api.put('admin/orders', { id, ...patch });
+    if (res && res.ok) { showToast('Order updated!'); this.render('orders'); }
   },
 
   async deleteOrder(id) {
-    if (!confirm('Delete order?')) return;
-    await api.del('admin/orders', { id });
-    this.render('orders');
+    if (!confirm('Delete this order?')) return;
+    const res = await api.del('admin/orders', { id });
+    if (res && res.ok) { showToast('Order deleted!'); this.render('orders'); }
   },
 
-  tabIncompleteOrders() {
-    return `<h5 class="fw-bold mb-3">Incomplete Orders</h5>
-      <div class="table-responsive"><table class="table table-sm"><thead><tr><th>ID</th><th>Customer</th><th>Phone</th><th>Area</th><th>Action</th></tr></thead><tbody>
-        ${this.overview.incompleteOrders.map((o) => `<tr><td>${escapeHtml(o.id)}</td><td>${escapeHtml(o.customerName)}</td><td>${escapeHtml(o.phone)}</td><td>${escapeHtml(o.deliveryArea)}</td><td><button class="btn btn-xs btn-outline-danger" onclick="api.del('admin/incompleteOrders',{id:'${o.id}'}).then(()=>adminPanel.render('incomplete-orders'))"><i class="bi bi-trash"></i></button></td></tr>`).join('') || '<tr><td colspan="5" class="text-muted">No incomplete orders.</td></tr>'}
-      </tbody></table></div>`;
-  },
+  tabOrderBuilder(isCustom = false) {
+    this.orderBuilder.isCustom = isCustom;
+    const q = (this.orderBuilder.search || '').toLowerCase();
+    const matches = q ? (app.data.products || []).filter((p) => (p.name + ' ' + p.sku).toLowerCase().includes(q)).slice(0, 8) : (app.data.products || []).slice(0, 6);
+    const subtotal = this.orderBuilder.items.reduce((s, it) => s + Number(it.price) * Number(it.qty), 0);
+    const grand = Math.max(0, subtotal - Number(this.orderBuilder.discount || 0) + Number(this.orderBuilder.deliveryFee || 0));
 
-  tabCustomOrders() {
-    return `<h5 class="fw-bold mb-3">Custom Orders & Inquiries</h5>
-      ${this.overview.customOrders.map((c) => `
-        <div class="border rounded-3 p-3 mb-2 d-flex justify-content-between align-items-center">
-          <div><strong>${escapeHtml(c.customerName)}</strong> (${escapeHtml(c.phone)})<p class="small text-muted mb-0">${escapeHtml(c.details)}</p></div>
-          <div class="d-flex gap-2">
-            <select class="form-select form-select-sm" onchange="api.put('admin/customOrders',{id:'${c.id}',status:this.value}).then(()=>showToast('Updated'))">
-              <option ${c.status === 'Pending' ? 'selected' : ''}>Pending</option><option ${c.status === 'Quoted' ? 'selected' : ''}>Quoted</option><option ${c.status === 'Completed' ? 'selected' : ''}>Completed</option>
-            </select>
-            <button class="btn btn-xs btn-outline-danger" onclick="api.del('admin/customOrders',{id:'${c.id}'}).then(()=>adminPanel.render('custom-orders'))"><i class="bi bi-trash"></i></button>
+    return `
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-bag-plus text-success me-2"></i>${isCustom ? 'Create Custom Order' : 'Add New Order'}</h5>
+        <button class="btn btn-sm btn-outline-secondary" onclick="adminPanel.render('${isCustom ? 'custom-orders' : 'orders'}')">← Back</button>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-lg-6">
+          <div class="p-3 border rounded-4 bg-light mb-3">
+            <label class="form-label small fw-bold">Search &amp; Select Products</label>
+            <input class="form-control form-control-sm mb-2" placeholder="Search product name or SKU..." value="${escapeHtml(this.orderBuilder.search)}" oninput="adminPanel.orderBuilder.search=this.value; adminPanel.render('${isCustom ? 'add-custom-order' : 'add-order'}')" />
+            <div class="d-grid gap-1" style="max-height:240px; overflow-y:auto;">
+              ${matches.map((p) => `
+                <div class="d-flex justify-content-between align-items-center bg-white p-2 rounded-3 border small">
+                  <div class="text-truncate" style="max-width:220px;"><strong>${escapeHtml(p.name)}</strong><br/><small class="text-muted">৳${p.price} • ${escapeHtml(p.sku)}</small></div>
+                  <button type="button" class="btn btn-xs nw-btn-green" onclick="adminPanel.addBuilderItem('${p.id}')">+ Add</button>
+                </div>`).join('')}
+            </div>
           </div>
-        </div>`).join('') || '<p class="text-muted">No custom orders yet.</p>'}`;
+
+          <div class="p-3 border rounded-4 bg-white">
+            <h6 class="fw-bold small mb-2">Selected Items (${this.orderBuilder.items.length})</h6>
+            ${this.orderBuilder.items.map((it, idx) => `
+              <div class="d-flex justify-content-between align-items-center border-bottom py-1 small">
+                <span>${escapeHtml(it.name)} × ${it.qty}</span>
+                <div>
+                  <strong class="text-success me-2">৳${Number(it.price) * Number(it.qty)}</strong>
+                  <button class="btn btn-xs btn-outline-danger" onclick="adminPanel.orderBuilder.items.splice(${idx},1); adminPanel.render('${isCustom ? 'add-custom-order' : 'add-order'}')">×</button>
+                </div>
+              </div>`).join('') || '<small class="text-muted">No products selected yet.</small>'}
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <form class="p-3 border rounded-4 bg-white" onsubmit="adminPanel.submitOrderBuilder(event)">
+            <div class="row g-2">
+              <div class="col-md-6"><label class="form-label small fw-bold">Customer Name *</label><input required name="customerName" class="form-control form-control-sm" /></div>
+              <div class="col-md-6"><label class="form-label small fw-bold">Mobile *</label><input required name="phone" class="form-control form-control-sm" /></div>
+              <div class="col-md-6">
+                <label class="form-label small fw-bold">Delivery Area</label>
+                <select name="deliveryArea" class="form-select form-select-sm" onchange="adminPanel.orderBuilder.deliveryFee=Number(this.selectedOptions[0].dataset.fee||90); document.getElementById('ob-grand').textContent='৳'+Math.max(0,${subtotal}-adminPanel.orderBuilder.discount+adminPanel.orderBuilder.deliveryFee).toLocaleString();">
+                  ${(app.data.deliveryAreas || []).map((d) => `<option value="${escapeHtml(d.name)}" data-fee="${d.fee}">${escapeHtml(d.name)} (৳${d.fee})</option>`).join('')}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-bold">Payment Method</label>
+                <select name="paymentMethod" class="form-select form-select-sm">
+                  ${(app.data.paymentMethods || []).map((m) => `<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="col-12"><label class="form-label small fw-bold">Full Address *</label><textarea required name="address" rows="2" class="form-control form-control-sm"></textarea></div>
+              <div class="col-md-6"><label class="form-label small fw-bold">Extra Discount (৳)</label><input type="number" name="discount" class="form-control form-control-sm" value="${this.orderBuilder.discount}" oninput="adminPanel.orderBuilder.discount=Number(this.value||0); document.getElementById('ob-grand').textContent='৳'+Math.max(0,${subtotal}-adminPanel.orderBuilder.discount+adminPanel.orderBuilder.deliveryFee).toLocaleString();" /></div>
+              <div class="col-md-6"><label class="form-label small fw-bold">Payment Status</label><select name="paymentStatus" class="form-select form-select-sm"><option value="Unpaid">Unpaid</option><option value="Paid">Paid</option></select></div>
+              <div class="col-12 p-2 bg-light rounded-3 d-flex justify-content-between align-items-center mt-2">
+                <span class="fw-bold small">Grand Total:</span>
+                <span class="fs-5 fw-bold text-success" id="ob-grand">৳${grand.toLocaleString()}</span>
+              </div>
+              <div class="col-12 mt-2"><button class="btn nw-btn-orange w-100 fw-bold">Create Order</button></div>
+            </div>
+          </form>
+        </div>
+      </div>`;
   },
 
+  addBuilderItem(prodId) {
+    const p = (app.data.products || []).find((x) => x.id === prodId);
+    if (!p) return;
+    const ex = this.orderBuilder.items.find((i) => i.productId === prodId);
+    if (ex) ex.qty += 1;
+    else this.orderBuilder.items.push({ productId: p.id, name: p.name, image: p.image, variant: '', price: Number(p.price), qty: 1 });
+    this.render(this.orderBuilder.isCustom ? 'add-custom-order' : 'add-order');
+  },
+
+  async submitOrderBuilder(e) {
+    e.preventDefault();
+    if (!this.orderBuilder.items.length) return showToast('Please select at least 1 product.', 'warning');
+    const f = e.target;
+    const res = await api.post('admin/orders', {
+      customerName: f.customerName.value.trim(),
+      phone: f.phone.value.trim(),
+      deliveryArea: f.deliveryArea.value,
+      deliveryFee: this.orderBuilder.deliveryFee,
+      address: f.address.value.trim(),
+      paymentMethod: f.paymentMethod.value,
+      paymentStatus: f.paymentStatus.value,
+      discount: Number(f.discount.value || 0),
+      items: this.orderBuilder.items,
+      isCustomOrder: this.orderBuilder.isCustom
+    });
+    if (res && res.ok) {
+      showToast(`Order ${res.order.id} created!`);
+      this.orderBuilder = { search: '', items: [], discount: 0, deliveryFee: 90, isCustom: false };
+      this.render('orders');
+    } else showToast((res && res.error) || 'Failed to create order', 'danger');
+  },
+
+  // ==================== 12. INCOMPLETE ORDERS (1-CLICK CONVERT) ====================
+  tabIncompleteOrders() {
+    const all = this.overview.incompleteOrders || [];
+    const f = this.filters.incomplete;
+    const pills = [
+      { id: 'all', label: 'All Incomplete', count: all.length },
+      { id: 'phone', label: 'With Phone', count: all.filter((x) => x.phone).length }
+    ];
+    let list = f.pill === 'phone' ? all.filter((x) => x.phone) : all;
+    if (f.search) list = list.filter((x) => (x.customerName + ' ' + x.phone).toLowerCase().includes(f.search.toLowerCase()));
+
+    return `
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-hourglass-split text-warning me-2"></i>Incomplete Orders (${list.length})</h5>
+        <input class="form-control form-control-sm" style="width:200px;" placeholder="Search name/phone..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('incomplete', this.value, 'incomplete-orders')" />
+      </div>
+      ${this.renderFilterPills('incomplete', pills, 'incomplete-orders')}
+      <div class="d-grid gap-2">
+        ${list.map((inc) => `
+          <div class="p-3 border rounded-4 bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="small">
+              <div class="fw-bold">${escapeHtml(inc.customerName || 'Guest')} — ${escapeHtml(inc.phone || 'No Phone')}</div>
+              <div class="text-muted">${escapeHtml(inc.address || '')} (${escapeHtml(inc.deliveryArea || '')}) • Subtotal: ৳${Number(inc.subtotal || 0).toLocaleString()}</div>
+            </div>
+            <div class="d-flex gap-2">
+              <button class="btn btn-sm nw-btn-green" onclick="adminPanel.convertIncomplete('${inc.id}')"><i class="bi bi-check2-circle me-1"></i>Convert to Order</button>
+              <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteColDirect('incompleteOrders', '${inc.id}', 'incomplete-orders')"><i class="bi bi-trash"></i></button>
+            </div>
+          </div>`).join('') || '<div class="text-muted text-center py-4">No incomplete orders found.</div>'}
+      </div>`;
+  },
+
+  async convertIncomplete(id) {
+    const res = await api.post('admin/incompleteOrders/convert', { id });
+    if (res && res.ok) {
+      showToast(`Converted to Order ${res.order.id}!`);
+      this.render('orders');
+    } else showToast((res && res.error) || 'Failed to convert', 'danger');
+  },
+
+  // ==================== 13. CUSTOM ORDERS LIST ====================
+  tabCustomOrders() {
+    const all = this.overview.customOrders || [];
+    const f = this.filters.customOrders;
+    const pills = [
+      { id: 'all', label: 'All', count: all.length },
+      { id: 'Pending', label: 'Pending', count: all.filter((x) => x.status === 'Pending').length },
+      { id: 'Completed', label: 'Completed', count: all.filter((x) => x.status === 'Completed').length }
+    ];
+    let list = f.pill === 'all' ? all : all.filter((x) => x.status === f.pill);
+    return `
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-stars text-success me-2"></i>Custom Orders (${list.length})</h5>
+        <button class="btn nw-btn-orange btn-sm" onclick="adminPanel.orderBuilder={search:'',items:[],discount:0,deliveryFee:90,isCustom:true}; adminPanel.render('add-custom-order')">+ Create Custom Order</button>
+      </div>
+      ${this.renderFilterPills('customOrders', pills, 'custom-orders')}
+      <div class="d-grid gap-2">
+        ${list.map((c) => `
+          <div class="p-3 border rounded-4 bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="small">
+              <strong>${escapeHtml(c.id)}</strong> — ${escapeHtml(c.customerName)} (${escapeHtml(c.phone)})
+              <div class="text-muted">${escapeHtml(c.details)}</div>
+            </div>
+            <div class="d-flex gap-2">
+              <select class="form-select form-select-sm w-auto" onchange="api.put('admin/customOrders',{id:'${c.id}',status:this.value}).then(()=>adminPanel.render('custom-orders'))">
+                ${['Pending', 'Quoted', 'Completed'].map((s) => `<option value="${s}" ${c.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+              <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteColDirect('customOrders', '${c.id}', 'custom-orders')"><i class="bi bi-trash"></i></button>
+            </div>
+          </div>`).join('') || '<div class="text-muted text-center py-4">No custom orders yet.</div>'}
+      </div>`;
+  },
+
+  // ==================== 14. CUSTOMERS LIST ====================
   tabCustomers() {
-    return `<h5 class="fw-bold mb-3">Customers List</h5>
-      <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th></th></tr></thead><tbody>
-        ${this.overview.customers.map((c) => `<tr><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.email)}</td><td>${escapeHtml(c.phone)}</td><td><button class="btn btn-xs ${c.active ? 'btn-success' : 'btn-danger'}" onclick="api.put('admin/customers',{id:'${c.id}',active:${!c.active}}).then(()=>adminPanel.render('customers'))">${c.active ? 'Active' : 'Blocked'}</button></td><td><button class="btn btn-xs btn-outline-danger" onclick="api.del('admin/customers',{id:'${c.id}'}).then(()=>adminPanel.render('customers'))"><i class="bi bi-trash"></i></button></td></tr>`).join('')}
-      </tbody></table></div>`;
+    const all = this.overview.customers || [];
+    const f = this.filters.customers;
+    const pills = [
+      { id: 'all', label: 'All Customers', count: all.length },
+      { id: 'active', label: 'Active', count: all.filter((c) => c.status !== 'Blocked').length },
+      { id: 'blocked', label: 'Blocked', count: all.filter((c) => c.status === 'Blocked').length }
+    ];
+    let list = f.pill === 'all' ? all : f.pill === 'blocked' ? all.filter((c) => c.status === 'Blocked') : all.filter((c) => c.status !== 'Blocked');
+    if (f.search) list = list.filter((c) => (c.id + ' ' + c.name + ' ' + c.phone + ' ' + c.email).toLowerCase().includes(f.search.toLowerCase()));
+
+    return `
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-people text-success me-2"></i>Customers List (${list.length})</h5>
+        <input class="form-control form-control-sm" style="width:200px;" placeholder="Search ID, Name, Phone..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('customers', this.value, 'customers')" />
+      </div>
+      ${this.renderFilterPills('customers', pills, 'customers')}
+      <div class="table-responsive">
+        <table class="table table-hover small align-middle">
+          <thead class="table-light"><tr><th>User ID</th><th>Name</th><th>Phone</th><th>Email</th><th>Address</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+          <tbody>
+            ${list.map((c) => `
+              <tr>
+                <td><code>${escapeHtml(c.id)}</code></td>
+                <td class="fw-bold">${escapeHtml(c.name)}</td>
+                <td>${escapeHtml(c.phone || '')}</td>
+                <td>${escapeHtml(c.email || '')}</td>
+                <td>${escapeHtml(c.address || 'N/A')}</td>
+                <td>
+                  <select class="form-select form-select-sm w-auto" onchange="api.put('admin/customers',{id:'${c.id}',status:this.value}).then(()=>showToast('Customer updated!'))">
+                    <option value="Active" ${c.status !== 'Blocked' ? 'selected' : ''}>Active</option>
+                    <option value="Blocked" ${c.status === 'Blocked' ? 'selected' : ''}>Blocked</option>
+                  </select>
+                </td>
+                <td class="text-end"><button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteColDirect('customers', '${c.id}', 'customers')"><i class="bi bi-trash"></i></button></td>
+              </tr>`).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">No customers found.</td></tr>'}
+          </tbody>
+        </table>
+      </div>`;
   },
 
-  tabReviews() {
-    return `<h5 class="fw-bold mb-3">Customer Reviews</h5>
-      ${this.overview.reviews.map((r) => `
-        <div class="border rounded-3 p-2 mb-2 d-flex justify-content-between align-items-center">
-          <div><strong>${escapeHtml(r.author)}</strong> (${r.rating}★) on <em>${escapeHtml(r.productName)}</em><br/><small>${escapeHtml(r.comment)}</small></div>
-          <div><button class="btn btn-xs ${r.approved ? 'btn-success' : 'btn-warning'} me-1" onclick="api.put('admin/reviews',{id:'${r.id}',approved:${!r.approved}}).then(()=>adminPanel.render('reviews'))">${r.approved ? 'Approved' : 'Hidden'}</button><button class="btn btn-xs btn-outline-danger" onclick="api.del('admin/reviews',{id:'${r.id}'}).then(()=>adminPanel.render('reviews'))"><i class="bi bi-trash"></i></button></div>
-        </div>`).join('')}`;
+  // ==================== 15. REPORT CENTER (LIST FORMAT, 60/PAGE, ISOLATED PRINT) ====================
+  printReportOnly() {
+    document.body.classList.add('printing-report');
+    const cleanup = () => document.body.classList.remove('printing-report');
+    window.addEventListener('afterprint', cleanup, { once: true });
+    setTimeout(() => { window.print(); }, 100);
   },
 
   tabReports() {
+    const all = this.overview.orders || [];
     const now = Date.now();
-    const msMap = { daily: 86400000, weekly: 86400000 * 7, monthly: 86400000 * 30, yearly: 86400000 * 365 };
-    const filtered = this.overview.orders.filter((o) => new Date(o.createdAt).getTime() >= (now - (msMap[this.reportPeriod] || 86400000)));
-    const rev = filtered.reduce((s, o) => s + Number(o.total || 0), 0);
+    const p = this.reportState.period;
+    let filtered = all;
+    if (p === 'daily') filtered = all.filter((o) => now - new Date(o.createdAt).getTime() <= 86400000);
+    else if (p === 'weekly') filtered = all.filter((o) => now - new Date(o.createdAt).getTime() <= 86400000 * 7);
+    else if (p === 'monthly') filtered = all.filter((o) => now - new Date(o.createdAt).getTime() <= 86400000 * 30);
+
+    const perPage = 60;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+    const curPage = Math.min(Math.max(1, this.reportState.page), totalPages);
+    const paged = filtered.slice((curPage - 1) * perPage, curPage * perPage);
+    const sumTotal = filtered.reduce((s, o) => s + Number(o.total || 0), 0);
+
     return `
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0">Report Center</h5>
-        <div class="btn-group btn-group-sm">${['daily', 'weekly', 'monthly', 'yearly'].map((p) => `<button class="btn ${this.reportPeriod === p ? 'btn-success' : 'btn-outline-success'}" onclick="adminPanel.reportPeriod='${p}'; adminPanel.render('reports')">${p.toUpperCase()}</button>`).join('')}</div>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
+        <h5 class="fw-bold mb-0"><i class="bi bi-file-earmark-bar-graph text-success me-2"></i>Report Center (${filtered.length} Rows)</h5>
+        <div class="d-flex gap-2">
+          <select class="form-select form-select-sm w-auto" onchange="adminPanel.reportState.period=this.value; adminPanel.reportState.page=1; adminPanel.render('reports')">
+            <option value="all" ${p === 'all' ? 'selected' : ''}>All Time</option>
+            <option value="daily" ${p === 'daily' ? 'selected' : ''}>Daily (24h)</option>
+            <option value="weekly" ${p === 'weekly' ? 'selected' : ''}>Weekly (7d)</option>
+            <option value="monthly" ${p === 'monthly' ? 'selected' : ''}>Monthly (30d)</option>
+          </select>
+          <button class="btn nw-btn-orange btn-sm" onclick="adminPanel.printReportOnly()"><i class="bi bi-printer me-1"></i>Print Report List</button>
+        </div>
       </div>
-      <div class="row g-3 mb-3">
-        <div class="col-md-4"><div class="p-3 bg-light rounded-3 border"><h6>Orders (${this.reportPeriod})</h6><h3 class="fw-bold text-success">${filtered.length}</h3></div></div>
-        <div class="col-md-4"><div class="p-3 bg-light rounded-3 border"><h6>Revenue (${this.reportPeriod})</h6><h3 class="fw-bold text-primary">৳${rev.toLocaleString()}</h3></div></div>
-        <div class="col-md-4"><div class="p-3 bg-light rounded-3 border"><h6>Avg Order</h6><h3 class="fw-bold text-dark">৳${filtered.length ? Math.round(rev / filtered.length) : 0}</h3></div></div>
-      </div>
-      <button class="btn btn-sm btn-dark" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print Report</button>`;
+
+      <div id="admin-report-print-area" class="border rounded-4 p-3 bg-white">
+        <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+          <div>
+            <h6 class="fw-bold mb-0">NAWADIR BD — Sales &amp; Order Report (${p.toUpperCase()})</h6>
+            <small class="text-muted">Generated: ${new Date().toLocaleString()}</small>
+          </div>
+          <div class="text-end"><strong>Total Revenue: ৳${sumTotal.toLocaleString()}</strong></div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered small mb-2">
+            <thead class="table-light"><tr><th>#</th><th>Order ID</th><th>Date</th><th>Customer</th><th>Phone</th><th>Payment</th><th>Status</th><th class="text-end">Total</th></tr></thead>
+            <tbody>
+              ${paged.map((o, i) => `
+                <tr>
+                  <td>${(curPage - 1) * perPage + i + 1}</td>
+                  <td>${escapeHtml(o.id)}</td>
+                  <td>${new Date(o.createdAt).toLocaleDateString()}</td>
+                  <td>${escapeHtml(o.customerName)}</td>
+                  <td>${escapeHtml(o.phone)}</td>
+                  <td>${escapeHtml(o.paymentMethod)} (${escapeHtml(o.paymentStatus)})</td>
+                  <td>${escapeHtml(o.status)}</td>
+                  <td class="text-end fw-bold">৳${Number(o.total || 0).toLocaleString()}</td>
+                </tr>`).join('') || '<tr><td colspan="8" class="text-center text-muted py-3">No records in this period.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+        ${totalPages > 1 ? `
+          <div class="d-flex justify-content-center gap-1 mt-2 no-print">
+            ${Array.from({ length: totalPages }, (_, i) => i + 1).map((pg) => `
+              <button class="btn btn-xs ${pg === curPage ? 'btn-success' : 'btn-outline-secondary'}" onclick="adminPanel.reportState.page=${pg}; adminPanel.render('reports')">${pg}</button>`).join('')}
+          </div>` : ''}
+      </div>`;
   },
 
-  tabWorkers() {
-    const list = this.overview.workers || [];
-    return `<h5 class="fw-bold mb-3">Worker List & Management</h5>
-      <form class="row g-2 mb-3" onsubmit="adminPanel.addColItem(event, 'workers')">
-        <div class="col-md-3"><input required name="name" class="form-control form-control-sm" placeholder="Worker Name" /></div>
-        <div class="col-md-3"><input required name="role" class="form-control form-control-sm" placeholder="Role" /></div>
-        <div class="col-md-3"><input required name="branch" class="form-control form-control-sm" placeholder="Branch" /></div>
-        <div class="col-md-3"><button class="btn btn-sm nw-btn-orange w-100">+ Add Worker</button></div>
+  // ==================== 16. ADMIN & WORKERS ====================
+  tabTeam(col) {
+    const all = (col === 'admins' ? this.overview.admins : this.overview.workers) || [];
+    const editItem = this.editingIds[col] ? all.find((x) => x.id === this.editingIds[col]) : null;
+    const pills = [
+      { id: 'all', label: 'All', count: all.length },
+      { id: 'active', label: 'Active', count: all.filter((x) => x.active !== false).length }
+    ];
+    const list = this.filters.team.pill === 'active' ? all.filter((x) => x.active !== false) : all;
+
+    return `
+      <h5 class="fw-bold mb-3"><i class="bi bi-person-badge text-success me-2"></i>${col === 'admins' ? 'Admin' : 'Workers'} Management</h5>
+      ${this.renderFilterPills('team', pills, col)}
+      <form class="p-3 bg-light rounded-4 border mb-4" onsubmit="adminPanel.saveTeamMember(event, '${col}')">
+        <div class="row g-2">
+          <div class="col-md-4"><label class="form-label small fw-bold">Name *</label><input required name="name" class="form-control form-control-sm" value="${escapeHtml(editItem?.name || '')}" /></div>
+          <div class="col-md-4"><label class="form-label small fw-bold">Photo URL</label><input name="photo" class="form-control form-control-sm" value="${escapeHtml(editItem?.photo || '')}" /></div>
+          <div class="col-md-4"><label class="form-label small fw-bold">Phone *</label><input required name="phone" class="form-control form-control-sm" value="${escapeHtml(editItem?.phone || '')}" /></div>
+          <div class="col-md-4"><label class="form-label small fw-bold">Email *</label><input required type="email" name="email" class="form-control form-control-sm" value="${escapeHtml(editItem?.email || '')}" /></div>
+          <div class="col-md-4"><label class="form-label small fw-bold">Designation (পদবী)</label><input name="designation" class="form-control form-control-sm" value="${escapeHtml(editItem?.designation || '')}" /></div>
+          <div class="col-md-4"><label class="form-label small fw-bold">Role</label><select name="role" class="form-select form-select-sm">${['Super Admin', 'Manager', 'Moderator', 'Support', 'Delivery Worker'].map((r) => `<option value="${r}" ${editItem?.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
+          <div class="col-md-6"><label class="form-label small fw-bold">Address</label><input name="address" class="form-control form-control-sm" value="${escapeHtml(editItem?.address || '')}" /></div>
+          <div class="col-md-4"><label class="form-label small fw-bold">Password</label><input type="password" name="password" class="form-control form-control-sm" placeholder="Set password" /></div>
+          <div class="col-md-2 d-flex align-items-end"><button class="btn nw-btn-green btn-sm w-100">${editItem ? 'Update' : 'Add Member'}</button></div>
+        </div>
       </form>
-      <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Name</th><th>Role</th><th>Branch</th><th>Status</th><th></th></tr></thead><tbody>
-        ${list.map((w) => `<tr><td>${escapeHtml(w.name)}</td><td>${escapeHtml(w.role)}</td><td>${escapeHtml(w.branch)}</td><td><button class="btn btn-xs ${w.active ? 'btn-success' : 'btn-secondary'}" onclick="adminPanel.toggleCol('workers','${w.id}',${!w.active})">${w.active ? 'Active' : 'Inactive'}</button></td><td><button class="btn btn-xs btn-outline-danger" onclick="adminPanel.delCol('workers','${w.id}')"><i class="bi bi-trash"></i></button></td></tr>`).join('')}
-      </tbody></table></div>`;
+      <div class="d-grid gap-2">
+        ${list.map((m) => `
+          <div class="p-3 border rounded-4 bg-white d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-3">
+              <img src="${m.photo || '/assets/img/logo.jpg'}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:1px solid #cbd5e1;" />
+              <div class="small">
+                <div class="fw-bold">${escapeHtml(m.name)} <span class="badge bg-success-subtle text-success">${escapeHtml(m.role || '')}</span></div>
+                <div class="text-muted">${escapeHtml(m.designation || '')} • ${escapeHtml(m.phone || '')} • ${escapeHtml(m.email || '')}</div>
+              </div>
+            </div>
+            <div class="d-flex gap-1">
+              <button class="btn btn-sm btn-outline-primary" onclick="adminPanel.editingIds['${col}']='${m.id}'; adminPanel.render('${col}')"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteCol('${col}', '${m.id}', '${col}')"><i class="bi bi-trash"></i></button>
+            </div>
+          </div>`).join('')}
+      </div>`;
+  },
+
+  async saveTeamMember(e, col) {
+    e.preventDefault();
+    const f = e.target;
+    const payload = { id: this.editingIds[col] || undefined, name: f.name.value, photo: f.photo.value, phone: f.phone.value, email: f.email.value, designation: f.designation.value, role: f.role.value, address: f.address.value, active: true };
+    if (f.password.value) payload.password = f.password.value;
+    const res = this.editingIds[col] ? await api.put(`admin/${col}`, payload) : await api.post(`admin/${col}`, payload);
+    if (res && res.ok) { this.editingIds[col] = null; this.render(col); showToast('Member saved!'); }
   },
 
   tabWorkHistory() {
-    const list = this.overview.workHistory || [];
-    return `<h5 class="fw-bold mb-3">Worker Work History</h5>
-      <form class="row g-2 mb-3" onsubmit="adminPanel.addWorkLog(event)">
-        <div class="col-md-3"><input required name="workerName" class="form-control form-control-sm" placeholder="Worker Name" /></div>
-        <div class="col-md-5"><input required name="task" class="form-control form-control-sm" placeholder="Task Description" /></div>
-        <div class="col-md-2"><input name="branch" class="form-control form-control-sm" placeholder="Branch" /></div>
-        <div class="col-md-2"><button class="btn btn-sm nw-btn-orange w-100">+ Log</button></div>
-      </form>
-      ${list.map((wh) => `<div class="border rounded-3 p-2 mb-2 d-flex justify-content-between align-items-center small"><div><strong>${escapeHtml(wh.workerName)}</strong> (${escapeHtml(wh.branch)}) — ${escapeHtml(wh.task)}</div><span class="badge bg-success">${escapeHtml(wh.status)}</span></div>`).join('')}`;
+    const logs = this.overview.logs || [];
+    return `
+      <h5 class="fw-bold mb-3"><i class="bi bi-clock-history text-success me-2"></i>Work History</h5>
+      <div class="d-grid gap-2">${logs.slice(0, 40).map((l) => `<div class="p-2 border rounded-3 small bg-white"><strong>${escapeHtml(l.actor)}</strong>: ${escapeHtml(l.action)} <span class="text-muted float-end">${new Date(l.time).toLocaleString()}</span></div>`).join('')}</div>`;
   },
 
-  async addWorkLog(e) {
-    e.preventDefault();
-    const f = e.target;
-    await api.post('admin/workHistory', { workerName: f.workerName.value, task: f.task.value, branch: f.branch.value, status: 'Completed', timestamp: new Date().toISOString() });
-    this.render('work-history');
-  },
-
+  // ==================== 17. SITE SETTINGS, 18. PAYMENT, 19. DELIVERY, COUPONS, REVIEWS, PROFILE, LOGS ====================
   tabSiteSettings() {
     const s = app.data.siteSettings || {};
-    return `<h5 class="fw-bold mb-3">Site Settings</h5>
-      <form onsubmit="adminPanel.saveSiteSettings(event)"><div class="row g-3">
-        <div class="col-md-6"><label class="form-label small fw-bold">Website Name</label><input name="name" class="form-control" value="${escapeHtml(s.name)}" /></div>
-        <div class="col-md-6"><label class="form-label small fw-bold">Slogan</label><input name="slogan" class="form-control" value="${escapeHtml(s.slogan)}" /></div>
-        <div class="col-md-6"><label class="form-label small fw-bold">WhatsApp 1</label><input name="whatsapp1" class="form-control" value="${escapeHtml(s.whatsapp1)}" /></div>
-        <div class="col-md-6"><label class="form-label small fw-bold">WhatsApp 2</label><input name="whatsapp2" class="form-control" value="${escapeHtml(s.whatsapp2)}" /></div>
-        <div class="col-md-6"><label class="form-label small fw-bold">Branch 1</label><input name="branch1" class="form-control" value="${escapeHtml(s.branch1)}" /></div>
-        <div class="col-md-6"><label class="form-label small fw-bold">Branch 2</label><input name="branch2" class="form-control" value="${escapeHtml(s.branch2)}" /></div>
-        <div class="col-12"><button class="btn nw-btn-orange px-4">Save Site Settings</button></div>
-      </div></form>`;
+    return `
+      <h5 class="fw-bold mb-3"><i class="bi bi-globe text-success me-2"></i>Site Settings</h5>
+      <form class="row g-3" onsubmit="adminPanel.saveSettings(event)">
+        <div class="col-md-6"><label class="form-label small fw-bold">Site Name</label><input name="siteName" class="form-control" value="${escapeHtml(s.siteName || 'NAWADIR BD')}" /></div>
+        <div class="col-md-6"><label class="form-label small fw-bold">Slogan</label><input name="slogan" class="form-control" value="${escapeHtml(s.slogan || 'সেরা পণ্য, সেরা দাম, সেরা অভিজ্ঞতা।')}" /></div>
+        <div class="col-md-6"><label class="form-label small fw-bold">WhatsApp Number</label><input name="whatsapp" class="form-control" value="${escapeHtml(s.whatsapp || '+8801794053799')}" /></div>
+        <div class="col-md-6"><label class="form-label small fw-bold">Support Email</label><input name="email" class="form-control" value="${escapeHtml(s.email || 'abdullahsaymon2@gmail.com')}" /></div>
+        <div class="col-md-6"><label class="form-label small fw-bold">Branch 1</label><input name="branch1" class="form-control" value="${escapeHtml(s.branch1 || 'Paduar Bazar, Cumilla, Bangladesh')}" /></div>
+        <div class="col-md-6"><label class="form-label small fw-bold">Branch 2</label><input name="branch2" class="form-control" value="${escapeHtml(s.branch2 || 'Gulistan, Dhaka, Bangladesh')}" /></div>
+        <div class="col-12"><button class="btn nw-btn-orange px-4">Update Site Settings</button></div>
+      </form>`;
   },
 
-  async saveSiteSettings(e) {
+  async saveSettings(e) {
     e.preventDefault();
     const f = e.target;
-    await api.put('admin/settings', { name: f.name.value, slogan: f.slogan.value, whatsapp1: f.whatsapp1.value, whatsapp2: f.whatsapp2.value, branch1: f.branch1.value, branch2: f.branch2.value });
-    await app.refreshBootstrap();
-    showToast('Site settings saved to Cloudflare Storage!');
+    const res = await api.put('admin/settings', { siteName: f.siteName.value, slogan: f.slogan.value, whatsapp: f.whatsapp.value, email: f.email.value, branch1: f.branch1.value, branch2: f.branch2.value });
+    if (res && res.ok) { await app.refreshBootstrap(); showToast('Site settings updated!'); }
   },
 
   tabPaymentSettings() {
-    return `<h5 class="fw-bold mb-3">Payment Method Management</h5>
-      ${(app.data.paymentMethods || []).map((m) => `<div class="border rounded-3 p-3 mb-2 d-flex justify-content-between align-items-center"><div><strong>${escapeHtml(m.name)}</strong><br/><small class="text-muted">${escapeHtml(m.details)}</small></div><button class="btn btn-sm ${m.active ? 'btn-success' : 'btn-secondary'}" onclick="adminPanel.toggleCol('paymentMethods','${m.id}',${!m.active})">${m.active ? 'Active' : 'Disabled'}</button></div>`).join('')}`;
+    const all = app.data.paymentMethods || [];
+    const f = this.filters.payments;
+    const editItem = this.editingIds.paymentMethods ? all.find((x) => x.id === this.editingIds.paymentMethods) : null;
+    const pills = [
+      { id: 'all', label: 'All', count: all.length },
+      { id: 'active', label: 'Active', count: all.filter((x) => x.active !== false).length }
+    ];
+    const list = f.pill === 'active' ? all.filter((x) => x.active !== false) : all;
+
+    return `
+      <h5 class="fw-bold mb-3"><i class="bi bi-credit-card text-success me-2"></i>Payment Methods</h5>
+      ${this.renderFilterPills('payments', pills, 'payment-settings')}
+      <form class="p-3 bg-light rounded-4 border mb-4" onsubmit="adminPanel.savePaymentMethod(event)">
+        <div class="row g-2">
+          <div class="col-md-3"><input required name="name" class="form-control form-control-sm" placeholder="Method Name (e.g. bKash)" value="${escapeHtml(editItem?.name || '')}" /></div>
+          <div class="col-md-2"><select name="type" class="form-select form-select-sm"><option value="mobile" ${editItem?.type === 'mobile' ? 'selected' : ''}>Mobile</option><option value="bank" ${editItem?.type === 'bank' ? 'selected' : ''}>Bank</option><option value="cod" ${editItem?.type === 'cod' ? 'selected' : ''}>COD</option></select></div>
+          <div class="col-md-5"><input required name="details" class="form-control form-control-sm" placeholder="Account details / numbers..." value="${escapeHtml(editItem?.details || '')}" /></div>
+          <div class="col-md-2"><button class="btn nw-btn-green btn-sm w-100">${editItem ? 'Update' : 'Add'}</button></div>
+        </div>
+      </form>
+      <div class="d-grid gap-2">
+        ${list.map((m) => `
+          <div class="p-3 border rounded-4 bg-white d-flex justify-content-between align-items-center">
+            <div class="small"><strong>${escapeHtml(m.name)}</strong> <span class="badge bg-secondary">${escapeHtml(m.type)}</span><div class="text-muted">${escapeHtml(m.details)}</div></div>
+            <div class="d-flex gap-1">
+              <button class="btn btn-sm btn-outline-primary" onclick="adminPanel.editingIds.paymentMethods='${m.id}'; adminPanel.render('payment-settings')"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteCol('paymentMethods', '${m.id}', 'payment-settings')"><i class="bi bi-trash"></i></button>
+            </div>
+          </div>`).join('')}
+      </div>`;
+  },
+
+  async savePaymentMethod(e) {
+    e.preventDefault();
+    const f = e.target;
+    const payload = { id: this.editingIds.paymentMethods || undefined, name: f.name.value, type: f.type.value, details: f.details.value, active: true };
+    const res = this.editingIds.paymentMethods ? await api.put('admin/paymentMethods', payload) : await api.post('admin/paymentMethods', payload);
+    if (res && res.ok) { this.editingIds.paymentMethods = null; await app.refreshBootstrap(); this.render('payment-settings'); showToast('Payment method saved!'); }
   },
 
   tabDeliverySettings() {
-    return `<h5 class="fw-bold mb-3">Delivery Area & Fee Management</h5>
-      <form class="row g-2 mb-3" onsubmit="adminPanel.addDeliveryArea(event)">
-        <div class="col-md-5"><input required name="name" class="form-control form-control-sm" placeholder="Area Name" /></div>
-        <div class="col-md-4"><input required type="number" name="fee" class="form-control form-control-sm" placeholder="Fee (৳)" /></div>
-        <div class="col-md-3"><button class="btn btn-sm nw-btn-orange w-100">+ Add Area</button></div>
+    const all = app.data.deliveryAreas || [];
+    const f = this.filters.delivery;
+    const editItem = this.editingIds.deliveryAreas ? all.find((x) => x.id === this.editingIds.deliveryAreas) : null;
+    const pills = [
+      { id: 'all', label: 'All Areas', count: all.length },
+      { id: 'active', label: 'Active', count: all.filter((x) => x.active !== false).length }
+    ];
+    const list = f.pill === 'active' ? all.filter((x) => x.active !== false) : all;
+
+    return `
+      <h5 class="fw-bold mb-3"><i class="bi bi-truck text-success me-2"></i>Delivery Area &amp; Fee Management</h5>
+      ${this.renderFilterPills('delivery', pills, 'delivery-settings')}
+      <form class="p-3 bg-light rounded-4 border mb-4" onsubmit="adminPanel.saveDeliveryArea(event)">
+        <div class="row g-2">
+          <div class="col-md-4"><input required name="name" class="form-control form-control-sm" placeholder="Area Name (e.g. In Dhaka)" value="${escapeHtml(editItem?.name || '')}" /></div>
+          <div class="col-md-3"><input required type="number" name="fee" class="form-control form-control-sm" placeholder="Fee ৳" value="${editItem?.fee || ''}" /></div>
+          <div class="col-md-3"><input name="eta" class="form-control form-control-sm" placeholder="ETA (e.g. 24-48h)" value="${escapeHtml(editItem?.eta || '')}" /></div>
+          <div class="col-md-2"><button class="btn nw-btn-green btn-sm w-100">${editItem ? 'Update' : 'Add Area'}</button></div>
+        </div>
       </form>
-      ${(app.data.deliveryAreas || []).map((d) => `<div class="border rounded-3 p-2 mb-2 d-flex justify-content-between align-items-center"><div><strong>${escapeHtml(d.name)}</strong> — ৳${d.fee}</div><div><button class="btn btn-xs ${d.active ? 'btn-success' : 'btn-secondary'} me-1" onclick="adminPanel.toggleCol('deliveryAreas','${d.id}',${!d.active})">${d.active ? 'Active' : 'Off'}</button><button class="btn btn-xs btn-outline-danger" onclick="adminPanel.delCol('deliveryAreas','${d.id}')"><i class="bi bi-trash"></i></button></div></div>`).join('')}`;
+      <div class="d-grid gap-2">
+        ${list.map((d) => `
+          <div class="p-3 border rounded-4 bg-white d-flex justify-content-between align-items-center">
+            <div class="small"><strong>${escapeHtml(d.name)}</strong> — <span class="text-success fw-bold">৳${d.fee}</span> <span class="text-muted">(${escapeHtml(d.eta || '')})</span></div>
+            <div class="d-flex gap-1">
+              <button class="btn btn-sm btn-outline-primary" onclick="adminPanel.editingIds.deliveryAreas='${d.id}'; adminPanel.render('delivery-settings')"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteCol('deliveryAreas', '${d.id}', 'delivery-settings')"><i class="bi bi-trash"></i></button>
+            </div>
+          </div>`).join('')}
+      </div>`;
   },
 
-  async addDeliveryArea(e) {
+  async saveDeliveryArea(e) {
     e.preventDefault();
     const f = e.target;
-    await api.post('admin/deliveryAreas', { name: f.name.value, fee: Number(f.fee.value) });
-    await app.refreshBootstrap();
-    this.render('delivery-settings');
+    const payload = { id: this.editingIds.deliveryAreas || undefined, name: f.name.value, fee: Number(f.fee.value), eta: f.eta.value, active: true };
+    const res = this.editingIds.deliveryAreas ? await api.put('admin/deliveryAreas', payload) : await api.post('admin/deliveryAreas', payload);
+    if (res && res.ok) { this.editingIds.deliveryAreas = null; await app.refreshBootstrap(); this.render('delivery-settings'); showToast('Delivery area saved!'); }
   },
 
   tabCoupons() {
-    return `<h5 class="fw-bold mb-3">Offer & Coupon Management</h5>
-      <form class="row g-2 mb-3" onsubmit="adminPanel.addCoupon(event)">
-        <div class="col-md-3"><input required name="code" class="form-control form-control-sm" placeholder="Code" /></div>
-        <div class="col-md-3"><select name="type" class="form-select form-select-sm"><option value="percent">Percent (%)</option><option value="fixed">Fixed (৳)</option></select></div>
+    const all = app.data.vouchers || [];
+    return `
+      <h5 class="fw-bold mb-3"><i class="bi bi-ticket-perforated text-success me-2"></i>Offers &amp; Coupons</h5>
+      <form class="row g-2 p-3 bg-light rounded-4 border mb-3" onsubmit="adminPanel.saveCoupon(event)">
+        <div class="col-md-3"><input required name="code" class="form-control form-control-sm" placeholder="Code (e.g. SAVE20)" /></div>
+        <div class="col-md-3"><input required name="title" class="form-control form-control-sm" placeholder="Title" /></div>
+        <div class="col-md-2"><select name="type" class="form-select form-select-sm"><option value="percent">%</option><option value="fixed">৳</option></select></div>
         <div class="col-md-2"><input required type="number" name="value" class="form-control form-control-sm" placeholder="Value" /></div>
-        <div class="col-md-2"><input required type="number" name="minOrder" class="form-control form-control-sm" placeholder="Min ৳" /></div>
-        <div class="col-md-2"><button class="btn btn-sm nw-btn-orange w-100">+ Add</button></div>
+        <div class="col-md-2"><button class="btn nw-btn-green btn-sm w-100">Add</button></div>
       </form>
-      ${(app.data.vouchers || []).map((v) => `<div class="border rounded-3 p-2 mb-2 d-flex justify-content-between align-items-center"><div><strong>${escapeHtml(v.code)}</strong> (${v.type === 'percent' ? v.value + '%' : '৳' + v.value}) • Min ৳${v.minOrder}</div><div><button class="btn btn-xs ${v.active ? 'btn-success' : 'btn-secondary'} me-1" onclick="adminPanel.toggleCol('vouchers','${v.id}',${!v.active})">${v.active ? 'Active' : 'Off'}</button><button class="btn btn-xs btn-outline-danger" onclick="adminPanel.delCol('vouchers','${v.id}')"><i class="bi bi-trash"></i></button></div></div>`).join('')}`;
+      <div class="d-grid gap-2">${all.map((v) => `<div class="p-2 border rounded-3 d-flex justify-content-between small bg-white"><span><strong>${escapeHtml(v.code)}</strong> — ${escapeHtml(v.title)}</span><button class="btn btn-xs btn-outline-danger" onclick="adminPanel.deleteCol('vouchers','${v.id}','coupon-settings')">Delete</button></div>`).join('')}</div>`;
   },
 
-  async addCoupon(e) {
+  async saveCoupon(e) {
     e.preventDefault();
     const f = e.target;
-    await api.post('admin/vouchers', { code: f.code.value.toUpperCase(), type: f.type.value, value: Number(f.value.value), minOrder: Number(f.minOrder.value), expires: '2027-12-31', title: f.code.value.toUpperCase() + ' Offer' });
-    await app.refreshBootstrap();
-    this.render('coupon-settings');
+    const res = await api.post('admin/vouchers', { code: f.code.value.toUpperCase(), title: f.title.value, type: f.type.value, value: Number(f.value.value), minOrder: 0, expires: '2027-12-31', active: true });
+    if (res && res.ok) { await app.refreshBootstrap(); this.render('coupon-settings'); showToast('Voucher created!'); }
+  },
+
+  tabReviews() {
+    const revs = this.overview.reviews || [];
+    return `
+      <h5 class="fw-bold mb-3"><i class="bi bi-chat-quote text-success me-2"></i>Customer Reviews (${revs.length})</h5>
+      <div class="d-grid gap-2">${revs.map((r) => `<div class="p-3 border rounded-3 small bg-white d-flex justify-content-between"><div><strong>${escapeHtml(r.author)}</strong> (${r.rating}★) on <em>${escapeHtml(r.productName)}</em><div>${escapeHtml(r.comment)}</div></div><button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteColDirect('reviews','${r.id}','reviews')"><i class="bi bi-trash"></i></button></div>`).join('')}</div>`;
   },
 
   tabProfile() {
-    return `<h5 class="fw-bold mb-3">Admin Profile</h5>
-      <p class="small text-muted">Logged in as <strong>${escapeHtml(app.data.admin.email)}</strong> (${escapeHtml(app.data.admin.role)}).</p>
-      <div class="alert alert-info small">Admin credentials are configured in <code>.env</code>, <code>.dev.vars</code>, and <code>wrangler.toml</code>.</div>`;
+    const adm = app.data.admin || {};
+    return `
+      <h5 class="fw-bold mb-3"><i class="bi bi-person-gear text-success me-2"></i>Admin Profile</h5>
+      <div class="p-3 border rounded-4 bg-light small">
+        <div><strong>Email:</strong> ${escapeHtml(adm.email || 'abdullahsaymon2@gmail.com')}</div>
+        <div><strong>Role:</strong> ${escapeHtml(adm.role || 'Super Admin')}</div>
+      </div>`;
   },
 
   tabLogs() {
-    return `<div class="d-flex justify-content-between align-items-center mb-3"><h5 class="fw-bold mb-0">System Audit Logs</h5><button class="btn btn-sm btn-outline-danger" onclick="api.del('admin/logs').then(()=>adminPanel.render('logs'))">Clear Logs</button></div>
-      <div style="max-height:420px; overflow-y:auto;">${this.overview.logs.map((l) => `<div class="border-bottom py-1 small"><span class="text-muted">${new Date(l.time).toLocaleString()}</span> • <strong>${escapeHtml(l.actor)}</strong>: ${escapeHtml(l.action)}</div>`).join('') || '<p class="text-muted">No logs.</p>'}</div>`;
+    const logs = this.overview.logs || [];
+    return `
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-terminal text-success me-2"></i>System Logs</h5>
+        <button class="btn btn-sm btn-outline-danger" onclick="api.del('admin/logs').then(()=>adminPanel.render('logs'))">Clear Logs</button>
+      </div>
+      <div class="d-grid gap-2">${logs.slice(0, 50).map((l) => `<div class="p-2 border rounded-3 small bg-white"><strong>${escapeHtml(l.actor)}</strong>: ${escapeHtml(l.action)} <span class="text-muted float-end">${new Date(l.time).toLocaleString()}</span></div>`).join('')}</div>`;
+  },
+
+  async deleteCol(col, id, backTab) {
+    if (!confirm('Delete this item?')) return;
+    const res = await api.del(`admin/${col}`, { id });
+    if (res && res.ok) { await app.refreshBootstrap(); this.render(backTab); showToast('Deleted!'); }
+  },
+
+  async deleteColDirect(col, id, backTab) {
+    if (!confirm('Delete this item?')) return;
+    const res = await api.del(`admin/${col}`, { id });
+    if (res && res.ok) { this.render(backTab); showToast('Deleted!'); }
   }
 };

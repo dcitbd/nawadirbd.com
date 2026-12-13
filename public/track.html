@@ -242,7 +242,21 @@
                   ${(o.items || []).map((it) => `<div>• ${escapeHtml(it.name)} × ${it.qty}</div>`).join('')}
                   <div class="fs-5 fw-bold text-success mt-2">মোট: ৳${Number(o.total).toLocaleString()}</div>
                 </div>
-              </div>
+              
+            ${o.hasDigital ? (o.digitalApproved && Array.isArray(o.digitalDownloads) && o.digitalDownloads.length ? `
+              <div class="mt-3 p-3 rounded-4 border border-success bg-success-subtle">
+                <div class="fw-bold text-success mb-2"><i class="bi bi-cloud-check-fill me-1"></i>ডিজিটাল পণ্য ডাউনলোড প্রস্তুত!</div>
+                <div class="d-flex flex-wrap gap-2">
+                  ${o.digitalDownloads.map((dl) => `
+                    <a href="${escapeHtml(dl.url)}" target="_blank" download class="btn nw-btn-green btn-sm px-3">
+                      <i class="bi bi-download me-1"></i>ডাউনলোড: ${escapeHtml(dl.name)}
+                    </a>`).join('')}
+                </div>
+              </div>` : `
+              <div class="mt-3 p-3 rounded-4 border border-warning bg-warning-subtle small">
+                <i class="bi bi-hourglass-split text-warning me-1"></i><strong>ডিজিটাল পণ্য:</strong> অ্যাডমিন পেমেন্ট ও অর্ডার অনুমোদন করলেই এখানে ডাউনলোড বাটন সক্রিয় হবে।
+              </div>`) : ''}
+</div>
             </div>
           </div>`;
       }).join('');

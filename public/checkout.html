@@ -93,8 +93,13 @@
       if (!res || !res.ok) return;
 
       coState.cart = res.cart || [];
+      const allProds = res.products || [];
+      coState.hasDigital = coState.cart.some((it) => {
+        const p = allProds.find((pr) => pr.id === it.productId);
+        return p && p.type === 'digital';
+      });
       coState.areas = (res.deliveryAreas || []).filter((d) => d.active);
-      coState.pms = (res.paymentMethods || []).filter((m) => m.active);
+      coState.pms = (res.paymentMethods || []).filter((m) => m.active && (!coState.hasDigital || (m.type !== 'cod' && !String(m.name || '').toLowerCase().includes('cash'))));
       coState.vouchers = (res.vouchers || []).filter((v) => v.active);
       coState.selectedArea = coState.areas[0] || { name: 'In Cumilla', fee: 90 };
       coState.selectedPm = coState.pms[0] || { name: 'Cash On Delivery', type: 'cod', details: 'Pay cash upon delivery.' };
@@ -156,6 +161,7 @@
               <!-- Step 3: Payment Method Cards -->
               <div class="co-card">
                 <h5 class="fw-bold mb-3 d-flex align-items-center gap-2"><span class="step-badge">৩</span> পেমেন্ট মেথড নির্বাচন করুন</h5>
+                ${coState.hasDigital ? `<div class="alert alert-info small mb-3"><i class="bi bi-cloud-arrow-down-fill me-1"></i><strong>ডিজিটাল পণ্য:</strong> আপনার কার্টে ডিজিটাল পণ্য থাকায় Cash On Delivery প্রযোজ্য নয়। অনলাইন পেমেন্টের পর অ্যাডমিন অনুমোদন দিলে ট্র্যাক পেজ থেকে ডাউনলোড করতে পারবেন।</div>` : ''}
                 <div class="row g-2 mb-3">
                   ${coState.pms.map((m, idx) => `
                     <div class="col-6 col-md-4">

@@ -46,6 +46,11 @@ const app = {
       setTimeout(() => {
         const activePop = (this.data.popups || []).find((p) => p.active);
         if (activePop) {
+          const dlg = document.querySelector('#popupAdModal .modal-dialog');
+          if (dlg) {
+            dlg.classList.remove('modal-sm', 'modal-md', 'modal-lg', 'modal-xl');
+            if (activePop.size && activePop.size !== 'md') dlg.classList.add('modal-' + activePop.size);
+          }
           document.getElementById('popup-ad-title').textContent = activePop.title;
           document.getElementById('popup-ad-body').innerHTML = `
             <p class="mb-3">${escapeHtml(activePop.body)}</p>

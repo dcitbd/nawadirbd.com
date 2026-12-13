@@ -248,3 +248,32 @@ body {
   body { background: #fff !important; padding: 0 !important; }
   #print-invoice-area { box-shadow: none !important; border: none !important; margin: 0 !important; }
 }
+
+/* Admin Digital Cards & Report Print Isolation */
+.nw-admin-kpi {
+  position: relative; overflow: hidden; border-radius: 18px; padding: 18px;
+  background: linear-gradient(135deg, #0F172A 0%, #064E3B 100%); color: #fff;
+  box-shadow: var(--nw-shadow-sm); transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.nw-admin-kpi:hover { transform: translateY(-4px); box-shadow: var(--nw-shadow-md); }
+.nw-filter-pill {
+  border: 1px solid var(--nw-border); background: #fff; color: #334155;
+  border-radius: 99px; padding: 5px 13px; font-size: 0.78rem; font-weight: 600;
+  cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 6px;
+}
+.nw-filter-pill.active, .nw-filter-pill:hover {
+  background: linear-gradient(135deg, #10B981, #0D7A3E); color: #fff; border-color: transparent;
+}
+.nw-variant-drawer {
+  background: #F8FAFC; border-left: 4px solid var(--nw-green);
+}
+@media print {
+  body.printing-report * { visibility: hidden !important; }
+  body.printing-report #admin-report-print-area,
+  body.printing-report #admin-report-print-area * { visibility: visible !important; }
+  body.printing-report #admin-report-print-area {
+    position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important;
+    background: #fff !important; padding: 12px !important; margin: 0 !important;
+  }
+  body.printing-report #admin-report-print-area .no-print { display: none !important; }
+}
