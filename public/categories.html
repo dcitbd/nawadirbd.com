@@ -1,24 +1,217 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Categories & Brands — NAWADIR BD</title>
+  <title>ক্যাটাগরি ও ব্র্যান্ডসমূহ (Categories & Brands) — NAWADIR BD</title>
   <meta name="theme-color" content="#0D7A3E" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/jpeg" href="/assets/img/logo.jpg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <link href="/assets/css/style.css" rel="stylesheet" />
+  <style>
+    .cat-hero {
+      background: linear-gradient(135deg, #0F172A 0%, #064E3B 55%, #0D7A3E 100%);
+      border-radius: 22px;
+      padding: 36px 28px;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 20px 45px rgba(6, 78, 59, 0.24);
+    }
+    .cat-hero::after {
+      content: '';
+      position: absolute;
+      right: -50px;
+      bottom: -50px;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 107, 0, 0.3), transparent 70%);
+    }
+    .cat-digital-card {
+      background: #fff;
+      border: 1px solid #E2E8F0;
+      border-radius: 20px;
+      overflow: hidden;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+    }
+    .cat-digital-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 20px 38px rgba(15, 23, 42, 0.12);
+      border-color: #10B981;
+    }
+    .cat-thumb-wrap {
+      height: 145px;
+      background: linear-gradient(135deg, #ECFDF5 0%, #F8FAFC 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 14px;
+    }
+    .cat-thumb-wrap img {
+      max-height: 115px;
+      max-width: 100%;
+      object-fit: contain;
+      border-radius: 12px;
+      transition: transform 0.35s ease;
+    }
+    .cat-digital-card:hover .cat-thumb-wrap img {
+      transform: scale(1.08);
+    }
+    .cat-count-pill {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: linear-gradient(135deg, #FF7A18, #FF5500);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 99px;
+      box-shadow: 0 4px 10px rgba(255, 107, 0, 0.28);
+    }
+    .brand-digital-card {
+      background: #fff;
+      border: 1px solid #E2E8F0;
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      text-decoration: none;
+      color: #0F172A;
+      display: block;
+      transition: all 0.25s ease;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);
+    }
+    .brand-digital-card:hover {
+      transform: translateY(-5px);
+      border-color: #FF6B00;
+      box-shadow: 0 14px 28px rgba(255, 107, 0, 0.14);
+      color: #0D7A3E;
+    }
+  </style>
 </head>
-<body data-page="categories">
-  <main id="app-root" class="container my-3 my-md-4 fade-in-up"></main>
+<body data-page="static-categories">
+  <main class="container my-4 fade-in-up">
+    <!-- Digital Hero Banner -->
+    <section class="cat-hero mb-4">
+      <div class="row align-items-center g-4 position-relative" style="z-index: 2;">
+        <div class="col-lg-7">
+          <span class="badge bg-warning text-dark px-3 py-2 rounded-pill mb-2 fw-bold">স্মার্ট ক্যাটাগরি ও ব্র্যান্ড ডিরেক্টরি</span>
+          <h1 class="fw-bold mb-2">সব ক্যাটাগরি ও অফিশিয়াল ব্র্যান্ডসমূহ</h1>
+          <p class="opacity-90 mb-3">প্রতিটি ক্যাটাগরি, সাব-ক্যাটাগরি এবং ব্র্যান্ডের লাইভ প্রোডাক্ট সংখ্যা দেখে সরাসরি কেনাকাটা শুরু করুন।</p>
+          <input id="cat-search-input" type="text" class="form-control border-0 shadow-sm" style="max-width: 400px; border-radius: 12px;" placeholder="ক্যাটাগরি বা ব্র্যান্ড খুঁজুন..." oninput="renderCategoriesAndBrands()" />
+        </div>
+        <div class="col-lg-5">
+          <div class="row g-2">
+            <div class="col-4"><div class="nw-digital-stat p-3 text-center"><div class="stat-num" id="stat-cats">0</div><small>ক্যাটাগরি</small></div></div>
+            <div class="col-4"><div class="nw-digital-stat p-3 text-center"><div class="stat-num" id="stat-brands">0</div><small>ব্র্যান্ড</small></div></div>
+            <div class="col-4"><div class="nw-digital-stat p-3 text-center"><div class="stat-num" id="stat-prods">0</div><small>মোট প্রোডাক্ট</small></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Categories Grid -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h4 class="fw-bold mb-0"><i class="bi bi-grid-3x3-gap-fill text-success me-2"></i>সকল ক্যাটাগরি</h4>
+      <a href="/products.html" class="btn btn-sm btn-outline-success">সব প্রোডাক্ট দেখুন →</a>
+    </div>
+    <div id="categories-grid" class="row g-3 mb-5">
+      <div class="col-12 text-center py-5"><div class="spinner-border text-success"></div></div>
+    </div>
+
+    <!-- Brands Grid -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h4 class="fw-bold mb-0"><i class="bi bi-award-fill text-warning me-2"></i>অফিশিয়াল ব্র্যান্ডসমূহ</h4>
+    </div>
+    <div id="brands-grid" class="row g-3 mb-4"></div>
+  </main>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="/assets/js/layout.js"></script>
   <script src="/assets/js/api.js"></script>
   <script src="/assets/js/store-data.js"></script>
   <script src="/assets/js/app.js"></script>
-  <script src="/assets/js/admin.js"></script>
+  <script>
+    let catData = { categories: [], brands: [], products: [] };
+
+    function toBn(n) {
+      const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+      return String(n).replace(/\d/g, (d) => bn[d]);
+    }
+
+    async function initCategoriesPage() {
+      const res = await api.get('bootstrap');
+      if (!res || !res.ok) return;
+      catData.categories = (res.categories || []).filter((c) => c.active);
+      catData.brands = (res.brands || []).filter((b) => b.active);
+      catData.products = (res.products || []).filter((p) => p.active);
+
+      document.getElementById('stat-cats').textContent = toBn(catData.categories.length);
+      document.getElementById('stat-brands').textContent = toBn(catData.brands.length);
+      document.getElementById('stat-prods').textContent = toBn(catData.products.length);
+
+      renderCategoriesAndBrands();
+    }
+
+    function renderCategoriesAndBrands() {
+      const q = (document.getElementById('cat-search-input').value || '').trim().toLowerCase();
+      const cats = catData.categories.filter((c) => !q || c.name.toLowerCase().includes(q) || (c.subCategories || []).join(' ').toLowerCase().includes(q));
+      const brands = catData.brands.filter((b) => !q || b.name.toLowerCase().includes(q));
+
+      document.getElementById('categories-grid').innerHTML = cats.map((c) => {
+        const prods = catData.products.filter((p) => p.category === c.name);
+        const sampleImg = prods[0] ? prods[0].image : '/assets/img/logo.jpg';
+        return `
+          <div class="col-md-6 col-lg-4 fade-in-up">
+            <div class="cat-digital-card">
+              <div class="cat-thumb-wrap">
+                <span class="cat-count-pill">${toBn(prods.length)}টি প্রোডাক্ট</span>
+                <img src="${sampleImg}" alt="${escapeHtml(c.name)}" />
+              </div>
+              <div class="p-4 d-flex flex-column flex-grow-1">
+                <h5 class="fw-bold text-success mb-2"><i class="bi ${c.icon || 'bi-tag'} me-2"></i>${escapeHtml(c.name)}</h5>
+                <div class="mb-2">
+                  <small class="text-muted fw-bold d-block mb-1">সাব-ক্যাটাগরি:</small>
+                  <div class="d-flex flex-wrap gap-1">
+                    ${(c.subCategories || []).map((s) => `<span class="badge bg-light text-dark border">${escapeHtml(s)}</span>`).join('') || '<small class="text-muted">N/A</small>'}
+                  </div>
+                </div>
+                <div class="mb-3">
+                  <small class="text-muted fw-bold d-block mb-1">চাইল্ড-ক্যাটাগরি:</small>
+                  <div class="d-flex flex-wrap gap-1">
+                    ${(c.childCategories || []).map((ch) => `<span class="badge bg-success-subtle text-success border border-success-subtle">${escapeHtml(ch)}</span>`).join('') || '<small class="text-muted">N/A</small>'}
+                  </div>
+                </div>
+                <a href="/products.html?cat=${encodeURIComponent(c.name)}" class="btn nw-btn-orange btn-sm w-100 mt-auto fw-bold">
+                  ক্যাটাগরি ব্রাউজ করুন →
+                </a>
+              </div>
+            </div>
+          </div>`;
+      }).join('') || '<div class="col-12"><div class="nw-card p-4 text-center text-muted">কোনো ক্যাটাগরি পাওয়া যায়নি।</div></div>';
+
+      document.getElementById('brands-grid').innerHTML = brands.map((b) => {
+        const count = catData.products.filter((p) => p.brand === b.name).length;
+        return `
+          <div class="col-6 col-md-3 fade-in-up">
+            <a href="/products.html?brand=${encodeURIComponent(b.name)}" class="brand-digital-card">
+              <div class="fs-2 text-success mb-2"><i class="bi bi-patch-check-fill"></i></div>
+              <h6 class="fw-bold mb-1">${escapeHtml(b.name)}</h6>
+              <span class="badge bg-light text-dark border">${toBn(count)}টি প্রোডাক্ট</span>
+            </a>
+          </div>`;
+      }).join('') || '<div class="col-12"><div class="nw-card p-4 text-center text-muted">কোনো ব্র্যান্ড পাওয়া যায়নি।</div></div>';
+    }
+
+    document.addEventListener('DOMContentLoaded', initCategoriesPage);
+  </script>
 </body>
 </html>
