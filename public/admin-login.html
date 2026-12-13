@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,9 +10,282 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <link href="/assets/css/style.css" rel="stylesheet" />
+  <style>
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes shieldPulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+      70% { box-shadow: 0 0 0 16px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    @keyframes shimmerSweep {
+      0% { transform: translateX(-120%) skewX(-18deg); }
+      100% { transform: translateX(220%) skewX(-18deg); }
+    }
+
+    .adm-animate {
+      animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Left Showcase Card */
+    .adm-showcase-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 24px;
+      background: linear-gradient(140deg, #0F172A 0%, #064E3B 55%, #0D7A3E 100%);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 22px 50px rgba(15, 23, 42, 0.22);
+    }
+    .adm-showcase-card::before {
+      content: "NAWADIR BD • ADMIN";
+      position: absolute;
+      right: -28px;
+      bottom: -14px;
+      font-size: clamp(2.5rem, 6vw, 4.4rem);
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: rgba(255, 255, 255, 0.045);
+      transform: rotate(-10deg);
+      pointer-events: none;
+      user-select: none;
+    }
+    .adm-glow-orb {
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 107, 0, 0.26), transparent 70%);
+      top: -85px;
+      right: -40px;
+      pointer-events: none;
+    }
+    .adm-shield-badge {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #34D399;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      animation: shieldPulse 2.4s infinite;
+    }
+    .adm-mini-stat {
+      background: rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+    .adm-slide-box {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 14px;
+    }
+    .adm-slide-img {
+      width: 68px;
+      height: 68px;
+      border-radius: 12px;
+      object-fit: contain;
+      background: #fff;
+      padding: 4px;
+      flex-shrink: 0;
+    }
+
+    /* Right Login Card */
+    .adm-login-card {
+      position: relative;
+      overflow: hidden;
+      background: #FFFFFF;
+      border: 1px solid rgba(13, 122, 62, 0.18);
+      border-radius: 24px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.09);
+    }
+    .adm-login-watermark {
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        -28deg,
+        transparent,
+        transparent 48px,
+        rgba(13, 122, 62, 0.015) 48px,
+        rgba(13, 122, 62, 0.015) 96px
+      );
+      pointer-events: none;
+      z-index: 0;
+    }
+    .adm-login-inner {
+      position: relative;
+      z-index: 2;
+    }
+    .adm-input-wrap .input-group-text {
+      background: #F8FAFC;
+      border-color: #E2E8F0;
+      color: #0D7A3E;
+    }
+    .adm-input-wrap .form-control {
+      border-color: #E2E8F0;
+      padding: 11px 14px;
+    }
+    .adm-input-wrap .form-control:focus {
+      border-color: #10B981;
+      box-shadow: 0 0 0 0.2rem rgba(16, 185, 129, 0.16);
+    }
+    .adm-shimmer {
+      position: relative;
+      overflow: hidden;
+    }
+    .adm-shimmer::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+      animation: shimmerSweep 2.8s infinite;
+    }
+  </style>
 </head>
-<body data-page="admin-login">
-  <main id="app-root" class="container my-3 my-md-4 fade-in-up"></main>
+<body data-page="static-admin-login">
+  <main id="admin-login-root" class="container my-4 my-md-5">
+    <div class="row g-4 align-items-stretch justify-content-center mx-auto" style="max-width: 1040px;">
+      <!-- Left Digital Showcase & Auto-Slide Preview -->
+      <div class="col-lg-6 adm-animate">
+        <div class="adm-showcase-card p-4 p-md-5 h-100 d-flex flex-column justify-content-between">
+          <div class="adm-glow-orb"></div>
+          <div class="position-relative" style="z-index: 2;">
+            <div class="d-flex align-items-center gap-3 mb-4">
+              <div class="adm-shield-badge">
+                <i class="bi bi-shield-lock-fill"></i>
+              </div>
+              <div>
+                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1 fw-semibold mb-1">
+                  <i class="bi bi-cloud-check-fill me-1"></i>Cloudflare Edge Auth
+                </span>
+                <h2 class="h4 fw-bold mb-0">NAWADIR BD Control Hub</h2>
+              </div>
+            </div>
+
+            <p class="text-white-50 mb-4">
+              স্টোরের পণ্য, অর্ডার, ইনভয়েস, ভাউচার, ডেলিভারি ও কাস্টমার ম্যানেজমেন্টের জন্য সুরক্ষিত অ্যাডমিন প্যানেল।
+            </p>
+
+            <!-- Live Store Metrics -->
+            <div class="row g-2 mb-4">
+              <div class="col-4">
+                <div class="adm-mini-stat">
+                  <div class="fs-5 fw-bold text-warning" id="adm-stat-products">0</div>
+                  <small class="text-white-50" style="font-size: 0.72rem;">মোট পণ্য</small>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="adm-mini-stat">
+                  <div class="fs-5 fw-bold text-info" id="adm-stat-categories">0</div>
+                  <small class="text-white-50" style="font-size: 0.72rem;">ক্যাটাগরি</small>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="adm-mini-stat">
+                  <div class="fs-5 fw-bold text-success" id="adm-stat-vouchers">0</div>
+                  <small class="text-white-50" style="font-size: 0.72rem;">ভাউচার</small>
+                </div>
+              </div>
+            </div>
+
+            <!-- Auto-Sliding Store Product Preview Carousel -->
+            <div class="adm-slide-box">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <small class="fw-bold text-warning text-uppercase" style="letter-spacing: 0.6px;">
+                  <i class="bi bi-stars me-1"></i>Live Store Inventory Preview
+                </small>
+                <span class="badge bg-success rounded-pill" style="font-size: 0.68rem;">Auto Slide</span>
+              </div>
+              <div id="adm-preview-carousel" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="2600">
+                <div class="carousel-inner" id="adm-carousel-inner">
+                  <div class="carousel-item active">
+                    <div class="d-flex align-items-center gap-3">
+                      <img src="/assets/img/logo.jpg" alt="NAWADIR BD" class="adm-slide-img" />
+                      <div>
+                        <div class="fw-bold">NAWADIR BD Digital Store</div>
+                        <small class="text-white-50">সেরা পণ্য, সেরা দাম, সেরা অভিজ্ঞতা।</small>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center small text-white-50 pt-3 mt-4 border-top border-white border-opacity-10 position-relative" style="z-index: 2;">
+            <span><i class="bi bi-hdd-network me-1 text-info"></i><span id="adm-engine-label">Cloudflare Storage</span></span>
+            <span><i class="bi bi-lock-fill me-1 text-warning"></i>Encrypted Session</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Admin Login Card -->
+      <div class="col-lg-6 adm-animate" style="animation-delay: 0.08s;">
+        <div class="adm-login-card p-4 p-md-5 h-100 d-flex flex-column justify-content-center">
+          <div class="adm-login-watermark"></div>
+          <div class="adm-login-inner">
+            <div class="text-center mb-4">
+              <img src="/assets/img/logo.jpg" alt="NAWADIR BD" class="rounded-4 border border-2 border-success shadow-sm mb-3" style="width: 72px; height: 72px; object-fit: cover;" />
+              <h3 class="fw-bold text-success mb-1">Admin Panel Login</h3>
+              <p class="text-muted small mb-0">আপনার অ্যাডমিন ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করুন</p>
+            </div>
+
+            <form onsubmit="adminPage.submitLogin(event)">
+              <div class="mb-3">
+                <label class="form-label small fw-bold">Admin Email *</label>
+                <div class="input-group adm-input-wrap">
+                  <span class="input-group-text"><i class="bi bi-envelope-at-fill"></i></span>
+                  <input required type="email" name="email" class="form-control" value="abdullahsaymon2@gmail.com" placeholder="admin@nawadirbd.com" />
+                </div>
+              </div>
+
+              <div class="mb-4">
+                <label class="form-label small fw-bold">Admin Password *</label>
+                <div class="input-group adm-input-wrap">
+                  <span class="input-group-text"><i class="bi bi-key-fill"></i></span>
+                  <input required type="password" id="adm-password-input" name="password" class="form-control" placeholder="আপনার পাসওয়ার্ড লিখুন" />
+                  <button type="button" class="btn btn-light border" onclick="adminPage.togglePassword()" title="Show/Hide Password">
+                    <i id="adm-eye-icon" class="bi bi-eye"></i>
+                  </button>
+                </div>
+              </div>
+
+              <button id="adm-submit-btn" type="submit" class="btn nw-btn-orange w-100 py-2 fs-6 fw-bold adm-shimmer mb-3">
+                <i class="bi bi-box-arrow-in-right me-1"></i>Sign In to Dashboard
+              </button>
+            </form>
+
+            <div class="bg-light rounded-4 p-3 border small text-secondary d-flex align-items-start gap-2">
+              <i class="bi bi-shield-check text-success fs-5"></i>
+              <div>
+                <div class="fw-bold text-dark">সিকিউরিটি নোটিশ</div>
+                অ্যাডমিন সেশন সম্পূর্ণভাবে Cloudflare Storage-এ যাচাইকৃত। অনুমোদিত অ্যাডমিন ছাড়া লগইন অনুমোদিত নয়।
+              </div>
+            </div>
+
+            <div class="text-center mt-3">
+              <a href="/index.html" class="small text-decoration-none text-success fw-semibold">
+                <i class="bi bi-arrow-left me-1"></i>স্টোরফ্রন্ট হোম পেজে ফিরে যান
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="/assets/js/layout.js"></script>
@@ -20,5 +293,81 @@
   <script src="/assets/js/store-data.js"></script>
   <script src="/assets/js/app.js"></script>
   <script src="/assets/js/admin.js"></script>
+  <script>
+    const adminPage = {
+      togglePassword() {
+        const inp = document.getElementById('adm-password-input');
+        const icon = document.getElementById('adm-eye-icon');
+        if (!inp || !icon) return;
+        const isPwd = inp.type === 'password';
+        inp.type = isPwd ? 'text' : 'password';
+        icon.className = isPwd ? 'bi bi-eye-slash' : 'bi bi-eye';
+      },
+
+      async submitLogin(e) {
+        const btn = document.getElementById('adm-submit-btn');
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Verifying...';
+        }
+        try {
+          await adminPanel.login(e);
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-box-arrow-in-right me-1"></i>Sign In to Dashboard';
+          }
+        }
+      },
+
+      renderShowcase() {
+        if (app.data && app.data.admin) {
+          window.location.href = '/admin.html';
+          return;
+        }
+        const products = Array.isArray(app.data.products) ? app.data.products : [];
+        const categories = Array.isArray(app.data.categories) ? app.data.categories : [];
+        const vouchers = Array.isArray(app.data.vouchers) ? app.data.vouchers : [];
+
+        const pEl = document.getElementById('adm-stat-products');
+        const cEl = document.getElementById('adm-stat-categories');
+        const vEl = document.getElementById('adm-stat-vouchers');
+        const engEl = document.getElementById('adm-engine-label');
+        if (pEl) pEl.textContent = products.length;
+        if (cEl) cEl.textContent = categories.length;
+        if (vEl) vEl.textContent = vouchers.length;
+        if (engEl && app.data.storageEngine) engEl.textContent = app.data.storageEngine;
+
+        const carInner = document.getElementById('adm-carousel-inner');
+        if (carInner && products.length) {
+          carInner.innerHTML = products.slice(0, 5).map((p, idx) => {
+            const img = (p.images && p.images[0]) || p.image || '/assets/img/logo.jpg';
+            return `
+              <div class="carousel-item ${idx === 0 ? 'active' : ''}">
+                <div class="d-flex align-items-center gap-3">
+                  <img src="${img}" alt="${escapeHtml(p.name)}" class="adm-slide-img" />
+                  <div class="min-w-0">
+                    <div class="fw-bold text-truncate">${escapeHtml(p.name)}</div>
+                    <div class="small text-warning fw-semibold">৳${Number(p.price || 0).toLocaleString()} • SKU: ${escapeHtml(p.sku || 'N/A')}</div>
+                    <small class="text-white-50">${escapeHtml(p.category || 'Product')} • Stock: ${Number(p.stock || 0)}</small>
+                  </div>
+                </div>
+              </div>`;
+          }).join('');
+        }
+      }
+    };
+
+    (function bindAdminLoginLifecycle() {
+      const origRender = app.renderCurrentPage.bind(app);
+      app.renderCurrentPage = function () {
+        origRender();
+        adminPage.renderShowcase();
+      };
+      if (Array.isArray(app.data.products) && app.data.products.length > 0) {
+        adminPage.renderShowcase();
+      }
+    })();
+  </script>
 </body>
 </html>
