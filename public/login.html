@@ -392,4 +392,111 @@
                 <div class="col-md-6">
                   <label class="form-label small fw-bold">পূর্ণ নাম (Full Name) *</label>
                   <div class="input-group auth-input">
-                    <span class="input-group-text"><i
+                    <span class="input-group-text"><i class="bi bi-person-fill"></i></span>
+                    <input required name="name" class="form-control" placeholder="আপনার নাম" />
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold">মোবাইল নম্বর (Phone) *</label>
+                  <div class="input-group auth-input">
+                    <span class="input-group-text"><i class="bi bi-telephone-fill"></i></span>
+                    <input required name="phone" class="form-control" placeholder="017XXXXXXXX" />
+                  </div>
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-bold">ইমেইল ঠিকানা (Email) *</label>
+                <div class="input-group auth-input">
+                  <span class="input-group-text"><i class="bi bi-envelope-fill"></i></span>
+                  <input required type="email" name="email" class="form-control" placeholder="example@gmail.com" />
+                </div>
+              </div>
+              <div class="mb-4">
+                <label class="form-label small fw-bold">পাসওয়ার্ড (Password) *</label>
+                <div class="input-group auth-input">
+                  <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                  <input required type="password" id="reg-pwd-inp" name="password" minlength="6" class="form-control" placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড" />
+                  <button type="button" class="btn btn-light border" onclick="authPage.togglePwd('reg-pwd-inp', 'reg-eye-ico')">
+                    <i id="reg-eye-ico" class="bi bi-eye"></i>
+                  </button>
+                </div>
+              </div>
+              <button type="submit" class="btn nw-btn-orange w-100 py-2 fs-6 fw-bold auth-shimmer">
+                <i class="bi bi-person-check-fill me-1"></i>অ্যাকাউন্ট তৈরি করুন
+              </button>
+            </form>`;
+          return;
+        }
+
+        mount.innerHTML = `
+          <form onsubmit="app.handleCustomerAuth(event, 'login')">
+            <div class="mb-3">
+              <label class="form-label small fw-bold">ইমেইল ঠিকানা (Email) *</label>
+              <div class="input-group auth-input">
+                <span class="input-group-text"><i class="bi bi-envelope-fill"></i></span>
+                <input required type="email" name="email" class="form-control" placeholder="আপনার নিবন্ধিত ইমেইল" />
+              </div>
+            </div>
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label small fw-bold mb-0">পাসওয়ার্ড (Password) *</label>
+                <button type="button" class="btn btn-link btn-sm p-0 text-success text-decoration-none fw-semibold" onclick="authPage.switchMode('reset')">
+                  পাসওয়ার্ড ভুলে গেছেন?
+                </button>
+              </div>
+              <div class="input-group auth-input">
+                <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                <input required type="password" id="login-pwd-inp" name="password" minlength="6" class="form-control" placeholder="আপনার পাসওয়ার্ড লিখুন" />
+                <button type="button" class="btn btn-light border" onclick="authPage.togglePwd('login-pwd-inp', 'login-eye-ico')">
+                  <i id="login-eye-ico" class="bi bi-eye"></i>
+                </button>
+              </div>
+            </div>
+            <button type="submit" class="btn nw-btn-orange w-100 py-2 fs-6 fw-bold auth-shimmer mt-2">
+              <i class="bi bi-box-arrow-in-right me-1"></i>লগইন করুন
+            </button>
+          </form>`;
+      },
+
+      renderShowcase() {
+        if (app.data && app.data.customer) {
+          window.location.href = '/customer.html';
+          return;
+        }
+        const carInner = document.getElementById('auth-carousel-inner');
+        const products = (app.data && Array.isArray(app.data.products)) ? app.data.products.filter((p) => p.active !== false) : [];
+        if (carInner && products.length) {
+          carInner.innerHTML = products.slice(0, 5).map((p, idx) => {
+            const img = (p.images && p.images[0]) || p.image || '/assets/img/logo.jpg';
+            return `
+              <div class="carousel-item ${idx === 0 ? 'active' : ''}">
+                <a href="/product.html?id=${encodeURIComponent(p.id)}" class="d-flex align-items-center gap-3 text-decoration-none text-white">
+                  <img src="${img}" alt="${escapeHtml(p.name)}" class="auth-slide-img" />
+                  <div class="min-w-0">
+                    <div class="fw-bold text-truncate">${escapeHtml(p.name)}</div>
+                    <div class="small text-warning fw-semibold">৳${Number(p.price || 0).toLocaleString()}</div>
+                    <small class="text-white-50">${escapeHtml(p.category || 'Collection')}</small>
+                  </div>
+                </a>
+              </div>`;
+          }).join('');
+        }
+      }
+    };
+
+    (function initAuthPage() {
+      const initialMode = new URLSearchParams(window.location.search).get('mode') || 'login';
+      authPage.switchMode(initialMode);
+
+      const origRender = app.renderCurrentPage.bind(app);
+      app.renderCurrentPage = function () {
+        origRender();
+        authPage.renderShowcase();
+      };
+      if (Array.isArray(app.data.products) && app.data.products.length > 0) {
+        authPage.renderShowcase();
+      }
+    })();
+  </script>
+</body>
+</html>
