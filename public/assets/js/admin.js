@@ -1285,8 +1285,8 @@ const adminPanel = {
     return `
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-          <h5 class="fw-bold mb-0"><i class="bi bi-bag-check text-success me-2"></i>Orders Management (${list.length})</h5>
-          <small class="text-muted">Live order pipeline with color-coded status &amp; payment tracking</small>
+          <h5 class="fw-bold mb-0"><i class="bi bi-bag-check text-success me-2"></i>Orders List (${list.length})</h5>
+          <small class="text-muted">Color-coded digital order table with Quick View, Edit, Voucher &amp; Status controls</small>
         </div>
         <div class="d-flex gap-2">
           <input class="form-control form-control-sm" style="width:220px;" placeholder="Search ID, Phone, TxID..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('orders', this.value, 'orders')" />
@@ -1323,52 +1323,230 @@ const adminPanel = {
 
       ${this.renderFilterPills('orders', pills, 'orders')}
 
-      <div class="d-grid gap-3">
-        ${list.map((o) => `
-          <div class="nw-order-card nw-admin-reveal" data-status="${escapeHtml(o.status)}">
-            <div class="nw-order-head d-flex flex-wrap justify-content-between align-items-center gap-2">
-              <div class="d-flex flex-wrap align-items-center gap-2">
-                <span class="nw-order-id-pill">${escapeHtml(o.id)}</span>
-                <span class="nw-status-badge ${this.getOrderStatusClass(o.status)}">
-                  <i class="bi bi-circle-fill" style="font-size:0.45rem;"></i>${escapeHtml(o.status)}
-                </span>
-                <span class="nw-status-badge ${this.getPayStatusClass(o.paymentStatus)}">
-                  ${escapeHtml(o.paymentStatus || 'Unpaid')}
-                </span>
-                <small class="text-muted"><i class="bi bi-clock me-1"></i>${o.createdAt ? new Date(o.createdAt).toLocaleString() : ''}</small>
-              </div>
-              <div class="d-flex flex-wrap align-items-center gap-2">
-                <select class="form-select form-select-sm w-auto fw-semibold" style="border-color:#CBD5E1;" onchange="adminPanel.updateOrderField('${o.id}', {paymentStatus: this.value})">
-                  ${['Unpaid', 'Pending Verification', 'Paid'].map((ps) => `<option value="${ps}" ${o.paymentStatus === ps ? 'selected' : ''}>Pay: ${ps}</option>`).join('')}
-                </select>
-                <select class="form-select form-select-sm w-auto fw-semibold" style="border-color:#CBD5E1;" onchange="adminPanel.updateOrderField('${o.id}', {status: this.value, digitalApproved: ['Confirmed','Processing','Shipped','Delivered'].includes(this.value)})">
-                  ${['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map((st) => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
-                </select>
-                <a href="/print.html?order=${encodeURIComponent(o.id)}" target="_blank" class="btn btn-sm btn-outline-dark" title="Print Invoice"><i class="bi bi-printer"></i></a>
-                <button class="btn btn-sm btn-outline-danger" title="Delete Order" onclick="adminPanel.deleteOrder('${o.id}')"><i class="bi bi-trash"></i></button>
-              </div>
-            </div>
-
-            <div class="p-3">
-              <div class="row g-3 align-items-center">
-                <div class="col-md-5">
-                  <div class="fw-bold text-dark"><i class="bi bi-person-circle text-success me-1"></i>${escapeHtml(o.customerName)}</div>
-                  <div class="small text-muted"><i class="bi bi-telephone me-1"></i>${escapeHtml(o.phone || 'N/A')}</div>
-                  <div class="small text-muted mt-1"><i class="bi bi-geo-alt text-danger me-1"></i>${escapeHtml(o.address)} • <span class="fw-semibold text-dark">${escapeHtml(o.deliveryArea)}</span></div>
-                </div>
-                <div class="col-md-4">
-                  <div class="d-flex flex-wrap gap-1">
-                    ${(o.items || []).map((it) => `<span class="badge bg-light text-dark border py-1 px-2">${escapeHtml(it.name)} ${it.variant ? '(' + escapeHtml(it.variant) + ')' : ''} × <strong>${it.qty}</strong> <span class="text-success">৳${Number(it.price) * Number(it.qty)}</span></span>`).join('')}
-                  </div>
-                </div>
-                <div class="col-md-3 text-md-end">
-                  <div class="small text-muted">${escapeHtml(o.paymentMethod)}${o.txId ? `<br/>Tx: <code class="text-primary">${escapeHtml(o.txId)}</code>` : ''}</div>
-                  <div class="fs-5 fw-bold text-success mt-1">৳${Number(o.total || 0).toLocaleString()}</div>
-                </div>
-              </div>
-            </div>
-          </div>`).join('') || '<div class="text-center text-muted py-4">No orders match filter.</div>'}
+      <div class="nw-order-table-wrap nw-admin-reveal">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 nw-order-table small">
+            <thead>
+              <tr>
+                <th>Order ID<br/><span class="fw-normal text-white-50">Date &amp; Time</span></th>
+                <th>Customer Name<br/><span class="fw-normal text-white-50">Phone &amp; Address</span></th>
+                <th>Product Name<br/><span class="fw-normal text-white-50">(Color | Size)</span></th>
+                <th>Total Amount<br/><span class="fw-normal text-white-50">Total Qty</span></th>
+                <th>Payment Method<br/><span class="fw-normal text-white-50">Trans ID</span></th>
+                <th>Payment Status</th>
+                <th>Order Status</th>
+                <th class="text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map((o) => {
+                const items = Array.isArray(o.items) ? o.items : [];
+                const totalQty = items.reduce((s, it) => s + Number(it.qty || 1), 0);
+                const dateStr = o.createdAt ? new Date(o.createdAt).toLocaleString() : 'N/A';
+                return `
+                  <tr class="nw-order-row" data-status="${escapeHtml(o.status)}">
+                    <td>
+                      <span class="nw-order-id-pill d-inline-block mb-1">${escapeHtml(o.id)}</span><br/>
+                      <small class="text-muted text-nowrap">${escapeHtml(dateStr)}</small>
+                    </td>
+                    <td style="min-width:170px;">
+                      <div class="fw-bold text-dark">${escapeHtml(o.customerName)}</div>
+                      <div class="text-primary fw-semibold">${escapeHtml(o.phone || 'N/A')}</div>
+                      <div class="text-muted" style="font-size:0.75rem;">${escapeHtml(o.address || '')}${o.deliveryArea ? ' • ' + escapeHtml(o.deliveryArea) : ''}</div>
+                    </td>
+                    <td style="min-width:185px;">
+                      ${items.map((it) => {
+                        const varText = it.variant ? String(it.variant).replace(/\s*[,\/]\s*/g, ' | ') : 'Standard';
+                        return `
+                          <div class="mb-1">
+                            <span class="fw-semibold text-dark">${escapeHtml(it.name)}</span> <span class="text-muted">×${it.qty}</span><br/>
+                            <span class="badge bg-light text-secondary border" style="font-size:0.68rem;">(${escapeHtml(varText)})</span>
+                          </div>`;
+                      }).join('') || '<span class="text-muted">No items</span>'}
+                    </td>
+                    <td class="text-nowrap">
+                      <div class="fw-bold text-success fs-6">৳${Number(o.total || 0).toLocaleString()}</div>
+                      <span class="badge bg-dark-subtle text-dark rounded-pill">${totalQty} pcs</span>
+                    </td>
+                    <td>
+                      <div class="fw-semibold text-dark">${escapeHtml(o.paymentMethod || 'COD')}</div>
+                      <div class="text-muted" style="font-size:0.75rem;">${o.txId ? `Tx: <code class="text-primary">${escapeHtml(o.txId)}</code>` : '—'}</div>
+                    </td>
+                    <td>
+                      <span class="nw-status-badge ${this.getPayStatusClass(o.paymentStatus)} mb-1">${escapeHtml(o.paymentStatus || 'Unpaid')}</span>
+                      <select class="form-select form-select-sm" style="min-width:115px;font-size:0.74rem;" onchange="adminPanel.updateOrderField('${o.id}', {paymentStatus: this.value})">
+                        ${['Unpaid', 'Pending Verification', 'Paid'].map((ps) => `<option value="${ps}" ${o.paymentStatus === ps ? 'selected' : ''}>${ps}</option>`).join('')}
+                      </select>
+                    </td>
+                    <td>
+                      <span class="nw-status-badge ${this.getOrderStatusClass(o.status)} mb-1">${escapeHtml(o.status)}</span>
+                      <select class="form-select form-select-sm" style="min-width:110px;font-size:0.74rem;" onchange="adminPanel.updateOrderField('${o.id}', {status: this.value, digitalApproved: ['Confirmed','Processing','Shipped','Delivered'].includes(this.value)})">
+                        ${['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map((st) => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                      </select>
+                    </td>
+                    <td>
+                      <div class="nw-action-grid">
+                        <button class="btn btn-outline-primary" onclick="adminPanel.openEditOrderModal('${o.id}')"><i class="bi bi-pencil me-1"></i>Edit</button>
+                        <a href="/print.html?order=${encodeURIComponent(o.id)}" target="_blank" class="btn btn-outline-dark"><i class="bi bi-receipt me-1"></i>Voucher</a>
+                        <button class="btn btn-outline-info" onclick="adminPanel.openQuickViewOrderModal('${o.id}')"><i class="bi bi-eye me-1"></i>Quick View</button>
+                        <button class="btn btn-outline-danger" onclick="adminPanel.deleteOrder('${o.id}')"><i class="bi bi-trash me-1"></i>Delete</button>
+                      </div>
+                    </td>
+                  </tr>`;
+              }).join('') || '<tr><td colspan="8" class="text-center text-muted py-4">No orders match filter.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
       </div>`;
+  },
+
+  ensureOrderModal() {
+    let el = document.getElementById('nwAdminOrderModal');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'nwAdminOrderModal';
+      el.className = 'modal fade';
+      el.tabIndex = -1;
+      el.innerHTML = `
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+          <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+            <div class="modal-header text-white" style="background:linear-gradient(135deg,#0F172A,#064E3B);">
+              <h5 class="modal-title fw-bold" id="nwOrderModalTitle">Order Details</h5>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4" id="nwOrderModalBody"></div>
+          </div>
+        </div>`;
+      document.body.appendChild(el);
+    }
+    return el;
+  },
+
+  openQuickViewOrderModal(id) {
+    const o = (this.overview.orders || []).find((x) => x.id === id);
+    if (!o) return;
+    const modalEl = this.ensureOrderModal();
+    document.getElementById('nwOrderModalTitle').innerHTML = `<i class="bi bi-eye me-2"></i>Quick View — ${escapeHtml(o.id)}`;
+    const items = Array.isArray(o.items) ? o.items : [];
+    const totalQty = items.reduce((s, it) => s + Number(it.qty || 1), 0);
+    document.getElementById('nwOrderModalBody').innerHTML = `
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <div class="p-3 rounded-4 bg-light border h-100 small">
+            <div class="fw-bold text-success mb-1"><i class="bi bi-person-circle me-1"></i>Customer Information</div>
+            <div><strong>Name:</strong> ${escapeHtml(o.customerName)}</div>
+            <div><strong>Phone:</strong> ${escapeHtml(o.phone || 'N/A')}</div>
+            <div><strong>Address:</strong> ${escapeHtml(o.address || '')}</div>
+            <div><strong>Area:</strong> ${escapeHtml(o.deliveryArea || '')}</div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="p-3 rounded-4 bg-light border h-100 small">
+            <div class="fw-bold text-primary mb-1"><i class="bi bi-credit-card me-1"></i>Payment &amp; Status</div>
+            <div><strong>Date:</strong> ${o.createdAt ? new Date(o.createdAt).toLocaleString() : 'N/A'}</div>
+            <div><strong>Method:</strong> ${escapeHtml(o.paymentMethod || 'COD')} ${o.txId ? `(Tx: <code>${escapeHtml(o.txId)}</code>)` : ''}</div>
+            <div class="mt-1">
+              <span class="nw-status-badge ${this.getPayStatusClass(o.paymentStatus)} me-1">${escapeHtml(o.paymentStatus || 'Unpaid')}</span>
+              <span class="nw-status-badge ${this.getOrderStatusClass(o.status)}">${escapeHtml(o.status)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="table-responsive border rounded-4 mb-3">
+        <table class="table table-sm align-middle mb-0 small">
+          <thead class="table-light"><tr><th>Product</th><th>(Color | Size)</th><th class="text-center">Qty</th><th class="text-end">Price</th><th class="text-end">Subtotal</th></tr></thead>
+          <tbody>
+            ${items.map((it) => `
+              <tr>
+                <td class="fw-semibold">${escapeHtml(it.name)}</td>
+                <td><span class="badge bg-light text-secondary border">${escapeHtml(it.variant ? String(it.variant).replace(/\s*[,\/]\s*/g, ' | ') : 'Standard')}</span></td>
+                <td class="text-center fw-bold">${it.qty}</td>
+                <td class="text-end">৳${Number(it.price).toLocaleString()}</td>
+                <td class="text-end fw-bold">৳${(Number(it.price) * Number(it.qty)).toLocaleString()}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="d-flex flex-wrap justify-content-between align-items-center bg-light p-3 rounded-4 border">
+        <div class="small">
+          <strong>Total Qty:</strong> ${totalQty} pcs &bull;
+          <strong>Delivery:</strong> ৳${Number(o.deliveryFee || 0).toLocaleString()} &bull;
+          <strong>Discount:</strong> ৳${Number(o.discount || 0).toLocaleString()}
+        </div>
+        <div class="fs-5 fw-bold text-success">Grand Total: ৳${Number(o.total || 0).toLocaleString()}</div>
+      </div>
+      <div class="d-flex justify-content-end gap-2 mt-3">
+        <a href="/print.html?order=${encodeURIComponent(o.id)}" target="_blank" class="btn btn-dark btn-sm"><i class="bi bi-printer me-1"></i>Print Voucher</a>
+        <button class="btn nw-btn-green btn-sm" onclick="bootstrap.Modal.getInstance(document.getElementById('nwAdminOrderModal')).hide(); adminPanel.openEditOrderModal('${o.id}')"><i class="bi bi-pencil me-1"></i>Edit Order</button>
+      </div>`;
+    new bootstrap.Modal(modalEl).show();
+  },
+
+  openEditOrderModal(id) {
+    const o = (this.overview.orders || []).find((x) => x.id === id);
+    if (!o) return;
+    const modalEl = this.ensureOrderModal();
+    document.getElementById('nwOrderModalTitle').innerHTML = `<i class="bi bi-pencil-square me-2"></i>Edit Order — ${escapeHtml(o.id)}`;
+    document.getElementById('nwOrderModalBody').innerHTML = `
+      <form onsubmit="adminPanel.saveOrderEditModal(event, '${o.id}')" class="row g-3 small">
+        <div class="col-md-6"><label class="form-label fw-bold">Customer Name *</label><input required name="customerName" class="form-control form-control-sm" value="${escapeHtml(o.customerName || '')}" /></div>
+        <div class="col-md-6"><label class="form-label fw-bold">Phone *</label><input required name="phone" class="form-control form-control-sm" value="${escapeHtml(o.phone || '')}" /></div>
+        <div class="col-md-8"><label class="form-label fw-bold">Address *</label><input required name="address" class="form-control form-control-sm" value="${escapeHtml(o.address || '')}" /></div>
+        <div class="col-md-4"><label class="form-label fw-bold">Delivery Area</label><input name="deliveryArea" class="form-control form-control-sm" value="${escapeHtml(o.deliveryArea || '')}" /></div>
+        <div class="col-md-4"><label class="form-label fw-bold">Payment Method</label><input name="paymentMethod" class="form-control form-control-sm" value="${escapeHtml(o.paymentMethod || '')}" /></div>
+        <div class="col-md-4"><label class="form-label fw-bold">Trans ID (TxID)</label><input name="txId" class="form-control form-control-sm" value="${escapeHtml(o.txId || '')}" /></div>
+        <div class="col-md-4">
+          <label class="form-label fw-bold">Payment Status</label>
+          <select name="paymentStatus" class="form-select form-select-sm">
+            ${['Unpaid', 'Pending Verification', 'Paid'].map((ps) => `<option value="${ps}" ${o.paymentStatus === ps ? 'selected' : ''}>${ps}</option>`).join('')}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-bold">Order Status</label>
+          <select name="status" class="form-select form-select-sm">
+            ${['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map((st) => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+          </select>
+        </div>
+        <div class="col-md-4"><label class="form-label fw-bold">Delivery Fee (৳)</label><input type="number" name="deliveryFee" class="form-control form-control-sm" value="${Number(o.deliveryFee || 0)}" /></div>
+        <div class="col-md-4"><label class="form-label fw-bold">Discount (৳)</label><input type="number" name="discount" class="form-control form-control-sm" value="${Number(o.discount || 0)}" /></div>
+        <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn nw-btn-green btn-sm px-4">Save Order Changes</button>
+        </div>
+      </form>`;
+    new bootstrap.Modal(modalEl).show();
+  },
+
+  async saveOrderEditModal(e, id) {
+    e.preventDefault();
+    const f = e.target;
+    const o = (this.overview.orders || []).find((x) => x.id === id);
+    const subtotal = o ? Number(o.subtotal || (o.items || []).reduce((s, it) => s + Number(it.price) * Number(it.qty), 0)) : 0;
+    const deliveryFee = Number(f.deliveryFee.value || 0);
+    const discount = Number(f.discount.value || 0);
+    const total = Math.max(0, subtotal - discount + deliveryFee);
+    const status = f.status.value;
+    const res = await api.put('admin/orders', {
+      id,
+      customerName: f.customerName.value.trim(),
+      phone: f.phone.value.trim(),
+      address: f.address.value.trim(),
+      deliveryArea: f.deliveryArea.value.trim(),
+      paymentMethod: f.paymentMethod.value.trim(),
+      txId: f.txId.value.trim(),
+      paymentStatus: f.paymentStatus.value,
+      status,
+      digitalApproved: ['Confirmed', 'Processing', 'Shipped', 'Delivered'].includes(status),
+      deliveryFee,
+      discount,
+      total
+    });
+    if (res && res.ok) {
+      const modalEl = document.getElementById('nwAdminOrderModal');
+      if (modalEl) bootstrap.Modal.getInstance(modalEl)?.hide();
+      showToast('Order updated!');
+      this.render('orders');
+    }
   },
 
   async updateOrderField(id, patch) {
