@@ -24,18 +24,20 @@
       animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
-    /* Digital Gallery Card */
+    /* Digital Gallery Card (3:4 Aspect Ratio + Cursor Zoom + Counter + Arrows) */
     .pd-gallery-card {
       position: relative;
       background: #FFFFFF;
       border: 1px solid var(--nw-border);
       border-radius: 22px;
-      padding: 18px;
+      padding: 16px;
       box-shadow: var(--nw-shadow-sm);
     }
     .pd-stage {
       position: relative;
-      height: 380px;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      max-height: 640px;
       border-radius: 18px;
       background: radial-gradient(circle at center, #FFFFFF 0%, #F8FAFC 100%);
       border: 1px solid #E2E8F0;
@@ -43,6 +45,10 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      cursor: zoom-in;
+    }
+    .pd-stage.is-zooming {
+      cursor: crosshair;
     }
     .pd-watermark {
       position: absolute;
@@ -59,22 +65,91 @@
       user-select: none;
       z-index: 1;
     }
-    .pd-stage img {
-      max-height: 330px;
-      max-width: 100%;
+    .pd-stage .carousel-item img {
+      width: 100%;
+      height: 100%;
       object-fit: contain;
-      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.16s ease-out;
+      will-change: transform, transform-origin;
+      pointer-events: none;
     }
-    .pd-stage:hover img {
-      transform: scale(1.07);
+    .nw-discount-badge {
+      z-index: 7 !important;
+      pointer-events: none;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35);
     }
+    .pd-arrow-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 7;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
+    }
+    .pd-arrow-btn:hover {
+      background: var(--nw-orange);
+      border-color: var(--nw-orange);
+      transform: translateY(-50%) scale(1.08);
+    }
+    .pd-arrow-prev { left: 12px; }
+    .pd-arrow-next { right: 12px; }
+
+    .pd-img-counter {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      z-index: 7;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 99px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+    }
+    .pd-zoom-hint {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
+      background: rgba(15, 23, 42, 0.62);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 99px;
+      pointer-events: none;
+      opacity: 0.85;
+      transition: opacity 0.2s ease;
+    }
+    .pd-stage.is-zooming .pd-zoom-hint {
+      opacity: 0;
+    }
+
     .pd-thumb-btn {
-      width: 68px;
-      height: 68px;
-      border-radius: 14px;
+      width: 62px;
+      aspect-ratio: 3 / 4;
+      border-radius: 12px;
       border: 2px solid #E2E8F0;
       background: #F8FAFC;
-      padding: 4px;
+      padding: 3px;
       cursor: pointer;
       transition: all 0.2s ease;
       overflow: hidden;
@@ -194,6 +269,7 @@
     const productPage = {
       selectedVariant: '',
       qty: 1,
+      totalSlides: 1,
 
       getProductKey() {
         const params = new URLSearchParams(window.location.search);
@@ -236,14 +312,59 @@
         this.updateWhatsappLink();
       },
 
-      jumpSlide(index, thumbEl) {
+      jumpSlide(index) {
         const carEl = document.getElementById('pd-auto-carousel');
         if (carEl) {
-          const instance = bootstrap.Carousel.getOrCreateInstance(carEl);
+          const instance = bootstrap.Carousel.getOrCreateInstance(carEl, { interval: 2800, ride: 'carousel' });
           instance.to(index);
         }
-        document.querySelectorAll('.pd-thumb-btn').forEach((b) => b.classList.remove('active'));
-        if (thumbEl) thumbEl.classList.add('active');
+        this.syncSlideUI(index);
+      },
+
+      stepSlide(delta) {
+        const carEl = document.getElementById('pd-auto-carousel');
+        if (!carEl) return;
+        const instance = bootstrap.Carousel.getOrCreateInstance(carEl, { interval: 2800, ride: 'carousel' });
+        if (delta > 0) instance.next();
+        else instance.prev();
+      },
+
+      syncSlideUI(activeIdx) {
+        const counterEl = document.getElementById('pd-img-counter-text');
+        if (counterEl) counterEl.textContent = `${activeIdx + 1} / ${this.totalSlides}`;
+        document.querySelectorAll('.pd-thumb-btn').forEach((b, i) => {
+          b.classList.toggle('active', i === activeIdx);
+        });
+      },
+
+      handleZoomMove(e) {
+        const stage = e.currentTarget;
+        const activeImg = stage.querySelector('.carousel-item.active img');
+        if (!activeImg) return;
+        const rect = stage.getBoundingClientRect();
+        const xPct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+        const yPct = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+        stage.classList.add('is-zooming');
+        activeImg.style.transformOrigin = `${xPct.toFixed(1)}% ${yPct.toFixed(1)}%`;
+        activeImg.style.transform = 'scale(1.9)';
+      },
+
+      resetZoom(e) {
+        const stage = e.currentTarget;
+        stage.classList.remove('is-zooming');
+        stage.querySelectorAll('.carousel-item img').forEach((img) => {
+          img.style.transform = 'scale(1)';
+          img.style.transformOrigin = 'center center';
+        });
+      },
+
+      initCarouselEvents() {
+        const carEl = document.getElementById('pd-auto-carousel');
+        if (!carEl) return;
+        bootstrap.Carousel.getOrCreateInstance(carEl, { interval: 2800, ride: 'carousel', pause: 'hover' });
+        carEl.addEventListener('slid.bs.carousel', (ev) => {
+          this.syncSlideUI(ev.to || 0);
+        });
       },
 
       updateWhatsappLink() {
@@ -278,7 +399,7 @@
           comment: f.comment.value.trim()
         });
         if (res && res.ok) {
-          showToast('আপনার মূল্যবান রিভিউ জমা হয়েছে!');
+          showToast('আপনার রিভিউ জমা হয়েছে! এডমিন অনুমোদনের পর প্রকাশিত হবে।');
           f.reset();
           await app.refreshBootstrap();
           this.render();
@@ -321,6 +442,7 @@
         const disc = oldP > activePrice ? Math.round(((oldP - activePrice) / oldP) * 100) : 0;
         const savings = Math.max(0, oldP - activePrice);
         const imgs = (Array.isArray(p.images) && p.images.length) ? p.images : [p.image];
+        this.totalSlides = imgs.length;
         const isFav = (app.data.favourites || []).includes(p.id);
         const revs = (app.data.reviews || []).filter((r) => r.productId === p.id);
         const related = products.filter((x) => x.active !== false && x.category === p.category && x.id !== p.id).slice(0, 4);
@@ -337,38 +459,45 @@
 
           <!-- Main Product Showcase -->
           <div class="row g-4 align-items-start mb-4">
-            <!-- Auto-Sliding Image Gallery -->
+            <!-- Auto-Sliding 3:4 Image Gallery with Counter, Arrows & Cursor Zoom -->
             <div class="col-lg-5 pd-animate">
               <div class="pd-gallery-card">
-                <div class="pd-stage">
+                <div class="pd-stage" onmousemove="productPage.handleZoomMove(event)" onmouseleave="productPage.resetZoom(event)">
                   <div class="pd-watermark">NAWADIR BD</div>
-                  ${disc > 0 ? `<span class="nw-discount-badge fs-6 px-3 py-1" style="z-index: 6;">-${disc}% OFF</span>` : ''}
-                  ${p.type === 'digital' ? `<span class="badge bg-primary position-absolute bottom-0 start-0 m-3 px-3 py-2 rounded-pill" style="z-index: 6;"><i class="bi bi-lightning-charge-fill me-1"></i>Digital Product</span>` : ''}
-                  <button class="btn btn-sm ${isFav ? 'btn-danger' : 'btn-light border'} position-absolute top-0 end-0 m-3 rounded-circle shadow-sm" style="width: 38px; height: 38px; z-index: 6;" onclick="productPage.toggleFav('${p.id}')" title="Save">
+                  <span class="pd-zoom-hint"><i class="bi bi-zoom-in me-1"></i>Hover to Zoom</span>
+                  ${disc > 0 ? `<span class="nw-discount-badge fs-6 px-3 py-1">-${disc}% OFF</span>` : ''}
+                  ${p.type === 'digital' ? `<span class="badge bg-primary position-absolute bottom-0 start-0 m-3 px-3 py-2 rounded-pill" style="z-index: 7;"><i class="bi bi-lightning-charge-fill me-1"></i>Digital Product</span>` : ''}
+                  <button class="btn btn-sm ${isFav ? 'btn-danger' : 'btn-light border'} position-absolute top-0 end-0 m-3 rounded-circle shadow-sm" style="width: 38px; height: 38px; z-index: 7;" onclick="event.stopPropagation(); productPage.toggleFav('${p.id}')" title="Save">
                     <i class="bi bi-heart${isFav ? '-fill' : ''}"></i>
                   </button>
 
-                  <div id="pd-auto-carousel" class="carousel slide carousel-fade w-100 h-100" data-bs-ride="carousel" data-bs-interval="2500">
+                  <div id="pd-auto-carousel" class="carousel slide carousel-fade w-100 h-100" data-bs-ride="carousel" data-bs-interval="2800">
                     <div class="carousel-inner h-100">
                       ${imgs.map((img, i) => `
-                        <div class="carousel-item ${i === 0 ? 'active' : ''} h-100 d-flex align-items-center justify-content-center p-3 position-relative" style="z-index: 2;">
+                        <div class="carousel-item ${i === 0 ? 'active' : ''} h-100 d-flex align-items-center justify-content-center p-2 position-relative" style="z-index: 2;">
                           <img src="${img}" alt="${escapeHtml(p.name)}" />
                         </div>`).join('')}
                     </div>
-                    ${imgs.length > 1 ? `
-                      <button class="carousel-control-prev" type="button" data-bs-target="#pd-auto-carousel" data-bs-slide="prev" style="z-index: 5;">
-                        <span class="carousel-control-prev-icon bg-dark bg-opacity-75 rounded-circle p-2"></span>
-                      </button>
-                      <button class="carousel-control-next" type="button" data-bs-target="#pd-auto-carousel" data-bs-slide="next" style="z-index: 5;">
-                        <span class="carousel-control-next-icon bg-dark bg-opacity-75 rounded-circle p-2"></span>
-                      </button>` : ''}
+                  </div>
+
+                  ${imgs.length > 1 ? `
+                    <button type="button" class="pd-arrow-btn pd-arrow-prev" onclick="event.stopPropagation(); productPage.stepSlide(-1)" aria-label="Previous image">
+                      <i class="bi bi-chevron-left fs-5"></i>
+                    </button>
+                    <button type="button" class="pd-arrow-btn pd-arrow-next" onclick="event.stopPropagation(); productPage.stepSlide(1)" aria-label="Next image">
+                      <i class="bi bi-chevron-right fs-5"></i>
+                    </button>` : ''}
+
+                  <div class="pd-img-counter">
+                    <i class="bi bi-images"></i>
+                    <span id="pd-img-counter-text">1 / ${imgs.length}</span>
                   </div>
                 </div>
 
                 ${imgs.length > 1 ? `
                   <div class="d-flex gap-2 mt-3 overflow-auto pb-1 justify-content-center">
                     ${imgs.map((img, i) => `
-                      <button type="button" class="pd-thumb-btn ${i === 0 ? 'active' : ''}" onclick="productPage.jumpSlide(${i}, this)">
+                      <button type="button" class="pd-thumb-btn ${i === 0 ? 'active' : ''}" onclick="productPage.jumpSlide(${i})">
                         <img src="${img}" alt="Thumb ${i + 1}" />
                       </button>`).join('')}
                   </div>` : ''}
@@ -555,6 +684,7 @@
             </section>` : ''}`;
 
         this.updateWhatsappLink();
+        this.initCarouselEvents();
       }
     };
 
