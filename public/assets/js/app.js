@@ -881,11 +881,246 @@ const app = {
   },
 
   viewTerms() {
-    return `<div class="nw-card p-4 p-md-5"><h3 class="fw-bold mb-3">Terms & Conditions — NAWADIR BD</h3>
-      <p class="text-muted">Welcome to NAWADIR BD ("সেরা পণ্য, সেরা দাম, সেরা অভিজ্ঞতা।").</p>
-      <ul><li><strong>Delivery Charges:</strong> In Cumilla ৳90, In Dhaka ৳90, Whole Bangladesh ৳120.</li>
-      <li><strong>Payment Verification:</strong> Bkash, Nagad, Rocket, and Bank transfers are verified before dispatch. Cash On Delivery is available nationwide.</li>
-      <li><strong>Returns:</strong> Defective products can be reported within 48 hours of delivery via WhatsApp (+8801794053799).</li></ul></div>`;
+    const sections = [
+      {
+        num: '১', icon: 'bi-shield-check', title: 'সাধারণ শর্তাবলি',
+        items: [
+          '১.১. NAWADIR BD একটি অনলাইন ই-কমার্স প্ল্যাটফর্ম, যেখানে বিভিন্ন ক্যাটাগরির পণ্য কেনাবেচা করা হয়।',
+          '১.২. ওয়েবসাইটে প্রদর্শিত পণ্য, মূল্য, অফার ও অন্যান্য তথ্য প্রয়োজন অনুসারে পরিবর্তন, সংশোধন বা হালনাগাদ করার অধিকার NAWADIR BD সংরক্ষণ করে।',
+          '১.৩. ওয়েবসাইট ব্যবহার করার সময় গ্রাহককে অবশ্যই প্রচলিত আইন ও নিয়মনীতি মেনে চলতে হবে।'
+        ]
+      },
+      {
+        num: '২', icon: 'bi-tags', title: 'পণ্যের বিবরণ ও মূল্য',
+        items: [
+          '২.১. প্রতিটি পণ্যের ছবি, নাম, বিবরণ, স্পেসিফিকেশন, মূল্য ও অন্যান্য তথ্য যথাসম্ভব নির্ভুলভাবে উপস্থাপন করার চেষ্টা করা হয়।',
+          '২.২. বিভিন্ন ডিভাইসের স্ক্রিন, আলো বা ফটোগ্রাফির কারণে পণ্যের রঙ ও ছবিতে সামান্য পার্থক্য দেখা যেতে পারে।',
+          '২.৩. পণ্যের মূল্য, স্টক, ভেরিয়েন্ট, অফার বা স্পেসিফিকেশন পরিবর্তিত হতে পারে।',
+          '২.৪. কোনো পণ্যের মূল্য বা বিবরণে অনিচ্ছাকৃত ভুল থাকলে অর্ডার নিশ্চিত করার আগে গ্রাহকের সঙ্গে যোগাযোগ করা হতে পারে।',
+          '২.৫. স্টক শেষ হয়ে গেলে বা কোনো কারণে পণ্য সরবরাহ সম্ভব না হলে NAWADIR BD সংশ্লিষ্ট অর্ডার বাতিল বা সংশোধনের অধিকার রাখে। প্রয়োজনে গ্রাহককে জানানো হবে।'
+        ]
+      },
+      {
+        num: '৩', icon: 'bi-bag-check', title: 'অর্ডার ও অর্ডার নিশ্চিতকরণ',
+        items: [
+          '৩.১. গ্রাহক ওয়েবসাইটের মাধ্যমে পণ্য নির্বাচন করে Cart এবং Checkout সম্পন্ন করতে পারবেন।',
+          '৩.২. অর্ডার করার সময় গ্রাহককে সঠিক নাম, মোবাইল নম্বর, সম্পূর্ণ ঠিকানা এবং প্রয়োজনীয় তথ্য প্রদান করতে হবে।',
+          '৩.৩. অর্ডার জমা দেওয়ার পর সেটি যাচাই ও নিশ্চিত করার জন্য NAWADIR BD গ্রাহকের সঙ্গে ফোন বা WhatsApp-এর মাধ্যমে যোগাযোগ করতে পারে।',
+          '৩.৪. অর্ডার জমা দেওয়া মানেই অর্ডার চূড়ান্তভাবে নিশ্চিত হওয়া নয়। স্টক, মূল্য, ঠিকানা ও অন্যান্য তথ্য যাচাইয়ের পর অর্ডার প্রসেস করা হবে।',
+          '৩.৫. একই পণ্যের একাধিক অর্ডার, সন্দেহজনক অর্ডার বা ভুল তথ্যযুক্ত অর্ডার যাচাইয়ের জন্য স্থগিত বা বাতিল করা হতে পারে।',
+          '৩.৬. অর্ডার প্রসেসিং শুরু হওয়ার আগে গ্রাহক অর্ডার বাতিলের অনুরোধ করতে পারবেন। প্রসেসিং বা ডেলিভারি শুরু হয়ে গেলে বাতিলের অনুরোধ গ্রহণ করা নাও হতে পারে।'
+        ]
+      }
+    ];
+
+    const sectionsAfter = [
+      {
+        num: '৬', icon: 'bi-arrow-repeat', title: 'পণ্য গ্রহণ ও রিটার্ন',
+        items: [
+          '৬.১. গ্রাহককে অর্ডারকৃত পণ্যের নাম, ভেরিয়েন্ট, পরিমাণ ও অন্যান্য তথ্য যাচাই করে পণ্য গ্রহণ করতে হবে।',
+          '৬.২. ভুল পণ্য, ক্ষতিগ্রস্ত পণ্য বা অর্ডারের বিবরণের সঙ্গে অসামঞ্জস্য থাকলে প্রমাণসহ NAWADIR BD-এর সঙ্গে যোগাযোগ করতে হবে।',
+          '৬.৩. পণ্য ফেরত, পরিবর্তন বা অর্থ ফেরতের ক্ষেত্রে সংশ্লিষ্ট পণ্যের রিটার্ন ও রিফান্ড নীতি এবং প্রযোজ্য আইন অনুসরণ করা হবে।',
+          '৬.৪. ব্যবহার করা, ক্ষতিগ্রস্ত করা বা প্রয়োজনীয় আনুষঙ্গিক উপকরণ হারিয়ে ফেলা পণ্যের ক্ষেত্রে ফেরত বা পরিবর্তনের আবেদন যাচাইসাপেক্ষ হবে।',
+          '৬.৫. রিটার্ন বা রিফান্ডের অনুরোধ অনুমোদনের আগে পণ্য ফেরত পাঠাবেন না। প্রথমে কাস্টমার সাপোর্টের সঙ্গে যোগাযোগ করুন।',
+          '৬.৬. রিফান্ড অনুমোদিত হলে সংশ্লিষ্ট পেমেন্ট পদ্ধতি ও প্রযোজ্য প্রক্রিয়া অনুযায়ী অর্থ ফেরত দেওয়া হবে।'
+        ]
+      },
+      {
+        num: '৭', icon: 'bi-cloud-arrow-down', title: 'ডিজিটাল পণ্য ও ভেরিয়েন্ট পণ্য',
+        items: [
+          '৭.১. কিছু পণ্যের একাধিক রঙ, সাইজ, মডেল বা ভেরিয়েন্ট থাকতে পারে। অর্ডারের সময় সঠিক ভেরিয়েন্ট নির্বাচন করতে হবে।',
+          '৭.২. ডিজিটাল পণ্যের ক্ষেত্রে পণ্য সরবরাহের পদ্ধতি, ব্যবহারবিধি ও প্রয়োজনীয় তথ্য পণ্যের বিবরণে উল্লেখ থাকবে।',
+          '৭.৩. ডিজিটাল পণ্য সরবরাহ সম্পন্ন হওয়ার পর রিটার্ন বা রিফান্ডের বিষয়টি সংশ্লিষ্ট পণ্যের নীতি ও প্রযোজ্য আইন অনুযায়ী বিবেচনা করা হবে।'
+        ]
+      },
+      {
+        num: '৮', icon: 'bi-person-lock', title: 'গ্রাহকের অ্যাকাউন্ট ও ব্যক্তিগত তথ্য',
+        items: [
+          '৮.১. গ্রাহক নিজের অ্যাকাউন্টের লগইন তথ্য গোপন রাখবেন।',
+          '৮.২. অন্যের পরিচয় ব্যবহার করে অর্ডার করা, ভুয়া অ্যাকাউন্ট তৈরি বা প্রতারণামূলক কার্যক্রম পরিচালনা করা যাবে না।',
+          '৮.৩. অর্ডার সম্পন্ন, ডেলিভারি, পেমেন্ট যাচাই ও কাস্টমার সাপোর্টের প্রয়োজনে গ্রাহকের নাম, ফোন নম্বর, ঠিকানা ও অর্ডারসংক্রান্ত তথ্য ব্যবহার করা হতে পারে।',
+          '৮.৪. গ্রাহকের ব্যক্তিগত তথ্য যথাযথভাবে সংরক্ষণ ও প্রয়োজনীয় কার্যক্রমে ব্যবহার করার চেষ্টা করা হবে। আইনগত বাধ্যবাধকতা বা অনুমোদিত সেবাদাতার প্রয়োজন ছাড়া ব্যক্তিগত তথ্যের অননুমোদিত ব্যবহার করা হবে না।'
+        ]
+      },
+      {
+        num: '৯', icon: 'bi-ticket-perforated', title: 'অফার, ডিসকাউন্ট ও কুপন',
+        items: [
+          '৯.১. ওয়েবসাইটে প্রদর্শিত অফার, কুপন ও ডিসকাউন্ট নির্দিষ্ট শর্তের অধীনে প্রযোজ্য হবে।',
+          '৯.২. প্রতিটি অফারের মেয়াদ, ব্যবহারসীমা, যোগ্যতা ও অন্যান্য শর্ত প্রযোজ্য ক্ষেত্রে উল্লেখ থাকবে।',
+          '৯.৩. ভুলভাবে ব্যবহার করা কুপন বা অননুমোদিত ডিসকাউন্ট বাতিল করা হতে পারে।',
+          '৯.৪. পূর্বঘোষণা ছাড়া কোনো চলমান অফার বন্ধ বা পরিবর্তন করা হলে গ্রাহকের ইতোমধ্যে নিশ্চিত হওয়া অর্ডারের ক্ষেত্রে প্রযোজ্য শর্ত বিবেচনা করা হবে।'
+        ]
+      },
+      {
+        num: '১০', icon: 'bi-truck', title: 'অর্ডার ট্র্যাকিং ও কাস্টমার সাপোর্ট',
+        items: [
+          '১০.১. অর্ডার নম্বর বা প্রয়োজনীয় তথ্য ব্যবহার করে গ্রাহক ওয়েবসাইটে অর্ডারের বর্তমান অবস্থা যাচাই করতে পারবেন।',
+          '১০.২. অর্ডার, পেমেন্ট, ডেলিভারি বা অন্যান্য সমস্যা হলে আমাদের অফিসিয়াল যোগাযোগ মাধ্যমে জানাতে হবে।',
+          '১০.৩. অর্ডারের তথ্য পরিবর্তন বা সংশোধনের অনুরোধ যাচাইসাপেক্ষে গ্রহণ করা হবে।'
+        ]
+      },
+      {
+        num: '১১', icon: 'bi-lock', title: 'ওয়েবসাইটের ব্যবহার ও নিরাপত্তা',
+        items: [
+          '১১.১. ওয়েবসাইটের কোনো অংশ ক্ষতিগ্রস্ত করা, অননুমোদিত প্রবেশের চেষ্টা, তথ্য চুরি বা সিস্টেমে বিঘ্ন সৃষ্টি করা যাবে না।',
+          '১১.২. অনুমতি ছাড়া ওয়েবসাইটের কনটেন্ট, ছবি, ডিজাইন, লোগো বা অন্যান্য উপাদান বাণিজ্যিকভাবে ব্যবহার করা যাবে না।',
+          '১১.৩. প্রযুক্তিগত সমস্যা, রক্ষণাবেক্ষণ বা অনিবার্য পরিস্থিতিতে ওয়েবসাইটের কিছু সেবা সাময়িকভাবে বন্ধ থাকতে পারে।'
+        ]
+      },
+      {
+        num: '১২', icon: 'bi-balance-scale', title: 'দায়বদ্ধতা ও আইনগত বিষয়',
+        items: [
+          '১২.১. প্রাকৃতিক দুর্যোগ, কুরিয়ার সমস্যা, নেটওয়ার্ক বিভ্রাট বা আমাদের নিয়ন্ত্রণের বাইরে থাকা পরিস্থিতির কারণে সৃষ্ট বিলম্ব যথাসম্ভব সমাধানের চেষ্টা করা হবে।',
+          '১২.২. গ্রাহক ও NAWADIR BD-এর মধ্যে কোনো বিরোধ দেখা দিলে প্রথমে আলোচনার মাধ্যমে সমাধানের চেষ্টা করা হবে।',
+          '১২.৩. সকল কার্যক্রম বাংলাদেশের প্রযোজ্য আইন ও বিধিবিধান অনুসারে পরিচালিত হবে।'
+        ]
+      },
+      {
+        num: '১৩', icon: 'bi-pencil-square', title: 'শর্তাবলি পরিবর্তন',
+        items: [
+          'NAWADIR BD প্রয়োজন অনুসারে যেকোনো সময় এই Terms & Conditions সংশোধন, সংযোজন বা হালনাগাদ করতে পারে। সংশোধিত শর্তাবলি ওয়েবসাইটে প্রকাশের পর থেকে কার্যকর হবে।'
+        ]
+      }
+    ];
+
+    const renderSecCard = (s) => `
+      <div class="col-md-6 fade-in-up">
+        <div class="nw-card p-4 h-100 border-top border-4 border-success">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center fw-bold" style="width:42px;height:42px;flex-shrink:0;">${s.num}</div>
+            <h5 class="fw-bold mb-0"><i class="bi ${s.icon} text-success me-2"></i>${s.title}</h5>
+          </div>
+          <ul class="list-unstyled d-grid gap-2 mb-0 small text-secondary">
+            ${s.items.map((it) => `<li class="d-flex gap-2"><i class="bi bi-check2-circle text-success mt-1"></i><span>${it}</span></li>`).join('')}
+          </ul>
+        </div>
+      </div>`;
+
+    return `
+      <!-- Digital Terms Hero Banner -->
+      <section class="nw-hero-slide mb-4 fade-in-up" style="background:linear-gradient(135deg,#0F172A 0%,#064E3B 60%,#0D7A3E 100%); min-height:220px;">
+        <div class="row align-items-center g-3 position-relative" style="z-index:2;">
+          <div class="col-lg-8">
+            <span class="badge bg-warning text-dark mb-2">স্বাগতম NAWADIR BD-তে</span>
+            <h2 class="fw-bold mb-2">NAWADIR BD – শর্তাবলি ও নিয়মাবলি (Terms & Conditions)</h2>
+            <p class="opacity-90 mb-0">NAWADIR BD-তে কেনাকাটা করার জন্য আপনাকে ধন্যবাদ। আমাদের স্লোগান—“সেরা পণ্য, সেরা দাম, সেরা অভিজ্ঞতা।” ওয়েবসাইট ব্যবহার বা অর্ডার করার মাধ্যমে আপনি নিচের শর্তাবলি মেনে নিচ্ছেন বলে বিবেচিত হবেন।</p>
+          </div>
+          <div class="col-lg-4 text-lg-end">
+            <div class="d-inline-block p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-25 text-center">
+              <img src="/assets/img/logo.jpg" style="width:58px;height:58px;border-radius:12px;" class="mb-2" />
+              <div class="small fw-bold">Your Trusted Shopping Destination</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sections 1, 2, 3 -->
+      <div class="row g-3 mb-4">${sections.map(renderSecCard).join('')}</div>
+
+      <!-- Section 4: Payment Methods Highlight Card -->
+      <section class="nw-card p-4 mb-4 fade-in-up border-start border-4 border-warning">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="rounded-circle text-white d-flex align-items-center justify-content-center fw-bold" style="width:42px;height:42px;background:var(--nw-orange);">৪</div>
+          <h4 class="fw-bold mb-0"><i class="bi bi-credit-card-2-front text-warning me-2"></i>পেমেন্ট পদ্ধতি (Payment Methods)</h4>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <span class="badge bg-dark px-3 py-2">Cash on Delivery (COD)</span>
+          <span class="badge bg-danger px-3 py-2">bKash</span>
+          <span class="badge bg-warning text-dark px-3 py-2">Nagad</span>
+          <span class="badge bg-primary px-3 py-2">Rocket</span>
+          <span class="badge bg-success px-3 py-2">Bank Transfer</span>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-4">
+            <div class="p-3 rounded-4 bg-light border h-100">
+              <h6 class="fw-bold text-danger mb-2"><i class="bi bi-phone me-1"></i>মোবাইল ব্যাংকিং নম্বর</h6>
+              <ul class="list-unstyled small mb-0 d-grid gap-1">
+                <li><strong>bKash:</strong> 01794053799</li>
+                <li><strong>bKash:</strong> 01928899572</li>
+                <li><strong>Nagad:</strong> 01794053799</li>
+                <li><strong>Rocket:</strong> 01794053799</li>
+              </ul>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="p-3 rounded-4 bg-light border h-100">
+              <h6 class="fw-bold text-success mb-2"><i class="bi bi-bank me-1"></i>ব্যাংক অ্যাকাউন্ট – ১</h6>
+              <div class="small d-grid gap-1">
+                <div><strong>Bank:</strong> Prime Bank PLC</div>
+                <div><strong>Holder:</strong> MD. SAIMON HASAN</div>
+                <div><strong>A/C No:</strong> 2901227012321</div>
+                <div><strong>Branch:</strong> Dhaka Head Office</div>
+                <div><strong>Routing:</strong> 170272689</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="p-3 rounded-4 bg-light border h-100">
+              <h6 class="fw-bold text-primary mb-2"><i class="bi bi-bank2 me-1"></i>ব্যাংক অ্যাকাউন্ট – ২</h6>
+              <div class="small d-grid gap-1">
+                <div><strong>Bank:</strong> Dutch-Bangla Bank</div>
+                <div><strong>Holder:</strong> Ashraful Islam Ashik</div>
+                <div><strong>A/C No:</strong> 7017336381207</div>
+                <div><strong>Channel:</strong> Agent Banking</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <ul class="list-unstyled small text-secondary d-grid gap-2 mb-0">
+          <li>৪.১. অনলাইন পেমেন্ট সম্পন্ন করার পর গ্রাহককে প্রয়োজন অনুযায়ী Transaction ID বা পেমেন্টের প্রমাণ প্রদান করতে হবে।</li>
+          <li>৪.২. পেমেন্ট যাচাই না হওয়া পর্যন্ত সংশ্লিষ্ট অর্ডার অপেক্ষমাণ (Pending) থাকতে পারে।</li>
+          <li>৪.৩. ভুল নম্বরে বা ভুল অ্যাকাউন্টে পেমেন্ট করলে তার দায় গ্রাহককে বহন করতে হবে। পেমেন্ট করার আগে অ্যাকাউন্টের তথ্য যাচাই করুন।</li>
+          <li>৪.৪. কোনো প্রতিনিধি ব্যক্তিগত নম্বর বা অ্যাকাউন্টে টাকা পাঠাতে বললে অফিসিয়াল যোগাযোগ মাধ্যমে যাচাই করে নেবেন।</li>
+        </ul>
+      </section>
+
+      <!-- Section 5: Delivery Charges & Areas -->
+      <section class="nw-card p-4 mb-4 fade-in-up">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center fw-bold" style="width:42px;height:42px;">৫</div>
+          <h4 class="fw-bold mb-0"><i class="bi bi-geo-alt-fill text-success me-2"></i>ডেলিভারি চার্জ ও ডেলিভারি এলাকা</h4>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-4"><div class="nw-digital-stat p-3 text-center"><div class="stat-num" data-count="90" data-suffix="৳">0</div><div class="small">কুমিল্লা (Cumilla)</div></div></div>
+          <div class="col-md-4"><div class="nw-digital-stat p-3 text-center"><div class="stat-num" data-count="90" data-suffix="৳">0</div><div class="small">ঢাকা (Dhaka)</div></div></div>
+          <div class="col-md-4"><div class="nw-digital-stat p-3 text-center"><div class="stat-num" data-count="120" data-suffix="৳">0</div><div class="small">বাংলাদেশের অন্যান্য এলাকা</div></div></div>
+        </div>
+        <ul class="list-unstyled small text-secondary d-grid gap-2 mb-0">
+          <li>৫.১. অর্ডার করার সময় ডেলিভারি চার্জসহ মোট প্রদেয় মূল্য দেখানো হবে।</li>
+          <li>৫.২. ঠিকানা ভুল বা অসম্পূর্ণ হলে ডেলিভারি বিলম্বিত হতে পারে।</li>
+          <li>৫.৩. কুরিয়ার সার্ভিসের পরিস্থিতি, আবহাওয়া, যোগাযোগব্যবস্থা বা অনিবার্য কারণে ডেলিভারিতে বিলম্ব হতে পারে।</li>
+          <li>৫.৪. পণ্য গ্রহণের সময় গ্রাহককে পণ্যের প্যাকেজ ও বাহ্যিক অবস্থা যাচাই করার পরামর্শ দেওয়া হচ্ছে।</li>
+          <li>৫.৫. কুরিয়ার বা ডেলিভারি সংক্রান্ত কোনো সমস্যা হলে দ্রুত আমাদের কাস্টমার সাপোর্টে যোগাযোগ করতে হবে।</li>
+        </ul>
+      </section>
+
+      <!-- Sections 6 to 13 -->
+      <div class="row g-3 mb-4">${sectionsAfter.map(renderSecCard).join('')}</div>
+
+      <!-- Section 14: Contact & Branches -->
+      <section class="nw-card p-4 fade-in-up" style="background:linear-gradient(135deg,#ECFDF5 0%,#FFFFFF 100%);">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center fw-bold" style="width:42px;height:42px;">১৪</div>
+          <div>
+            <h4 class="fw-bold mb-0">যোগাযোগ — NAWADIR BD</h4>
+            <small class="text-muted">অর্ডার, পেমেন্ট, ডেলিভারি, রিটার্ন বা অন্য যেকোনো প্রয়োজনে আমাদের সঙ্গে যোগাযোগ করুন</small>
+          </div>
+        </div>
+        <div class="row g-3 align-items-center">
+          <div class="col-md-6 small d-grid gap-2">
+            <div><i class="bi bi-whatsapp text-success me-2"></i><strong>WhatsApp:</strong> +8801794053799 / +8801928899572</div>
+            <div><i class="bi bi-envelope text-danger me-2"></i><strong>Email:</strong> abdullahsaymon2@gmail.com</div>
+            <div><i class="bi bi-geo-alt text-success me-2"></i><strong>Branch 1:</strong> Paduar Bazar, Cumilla, Bangladesh</div>
+            <div><i class="bi bi-geo-alt text-success me-2"></i><strong>Branch 2:</strong> Gulistan, Dhaka, Bangladesh</div>
+          </div>
+          <div class="col-md-6 text-md-end">
+            <div class="fw-bold text-success fs-5 mb-2">সেরা পণ্য, সেরা দাম, সেরা অভিজ্ঞতা।</div>
+            <p class="small text-muted mb-3">আপনার বিশ্বাস ও সহযোগিতার জন্য ধন্যবাদ। — <strong>NAWADIR BD – Your Trusted Shopping Destination.</strong></p>
+            <a href="https://wa.me/8801794053799" target="_blank" class="btn nw-btn-green btn-sm me-2"><i class="bi bi-whatsapp me-1"></i>WhatsApp Support</a>
+            <a href="/contact.html" class="btn nw-btn-orange btn-sm">Contact Page</a>
+          </div>
+        </div>
+      </section>`;
   },
 
   viewAuth(mode = 'login') {
