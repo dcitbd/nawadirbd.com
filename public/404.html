@@ -1,18 +1,356 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>404 Page Not Found — NAWADIR BD</title>
+  <title>404 পেজ পাওয়া যায়নি — NAWADIR BD</title>
   <meta name="theme-color" content="#0D7A3E" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/jpeg" href="/assets/img/logo.jpg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <link href="/assets/css/style.css" rel="stylesheet" />
+  <style>
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes float404 {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    @keyframes radarPulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 107, 0, 0.55); }
+      70% { transform: scale(1); box-shadow: 0 0 0 18px rgba(255, 107, 0, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 107, 0, 0); }
+    }
+    @keyframes shimmerSweep {
+      0% { transform: translateX(-120%) skewX(-18deg); }
+      100% { transform: translateX(220%) skewX(-18deg); }
+    }
+
+    .e404-animate {
+      animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Digital 404 Hero Card with Watermark */
+    .e404-hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: 24px;
+      background: linear-gradient(135deg, #0F172A 0%, #064E3B 55%, #0D7A3E 100%);
+      color: #fff;
+      box-shadow: 0 22px 50px rgba(15, 23, 42, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .e404-hero::before {
+      content: "NAWADIR BD • 404";
+      position: absolute;
+      right: -30px;
+      bottom: -16px;
+      font-size: clamp(2.8rem, 7vw, 5.2rem);
+      font-weight: 900;
+      letter-spacing: 5px;
+      color: rgba(255, 255, 255, 0.045);
+      transform: rotate(-10deg);
+      pointer-events: none;
+      user-select: none;
+    }
+    .e404-glow-orb {
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 107, 0, 0.28), transparent 70%);
+      top: -90px;
+      right: 10%;
+      pointer-events: none;
+    }
+    .e404-big-code {
+      font-size: clamp(4.2rem, 10vw, 7rem);
+      font-weight: 900;
+      line-height: 0.95;
+      letter-spacing: -3px;
+      background: linear-gradient(135deg, #FFFFFF 20%, #FF8A3D 85%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: float404 3.2s ease-in-out infinite;
+      display: inline-block;
+    }
+    .e404-radar-badge {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: rgba(255, 107, 0, 0.18);
+      border: 1px solid rgba(255, 138, 61, 0.45);
+      color: #FF8A3D;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.7rem;
+      animation: radarPulse 2.2s infinite;
+    }
+    .e404-path-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 99px;
+      padding: 5px 14px;
+      font-size: 0.82rem;
+      font-family: monospace;
+      color: #E2E8F0;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Watermarked Digital Order / Cart Card */
+    .e404-order-card {
+      position: relative;
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid rgba(13, 122, 62, 0.2);
+      border-radius: 22px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+    }
+    .e404-watermark-bg {
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        -26deg,
+        transparent,
+        transparent 44px,
+        rgba(13, 122, 62, 0.02) 44px,
+        rgba(13, 122, 62, 0.02) 88px
+      );
+      pointer-events: none;
+      z-index: 0;
+    }
+    .e404-watermark-bg::after {
+      content: "NAWADIR BD • SECURE";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-22deg);
+      font-size: 1.45rem;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: rgba(13, 122, 62, 0.045);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .e404-order-inner {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Quick Nav Digital Cards */
+    .e404-nav-card {
+      background: #fff;
+      border: 1px solid var(--nw-border);
+      border-radius: 18px;
+      padding: 18px;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+      height: 100%;
+    }
+    .e404-nav-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--nw-shadow-md);
+      border-color: var(--nw-green-light);
+      color: inherit;
+    }
+    .e404-nav-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      flex-shrink: 0;
+    }
+    .e404-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      object-fit: contain;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      padding: 3px;
+    }
+    .e404-shimmer {
+      position: relative;
+      overflow: hidden;
+    }
+    .e404-shimmer::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+      animation: shimmerSweep 2.8s infinite;
+    }
+  </style>
 </head>
-<body data-page="404">
-  <main id="app-root" class="container my-3 my-md-4 fade-in-up"></main>
+<body data-page="static-404">
+  <main id="error-404-root" class="container my-3 my-md-4">
+    <!-- Hero 404 Card + Live Order/Cart Card -->
+    <section class="row g-4 align-items-stretch mb-4">
+      <div class="col-lg-7 e404-animate">
+        <div class="e404-hero p-4 p-md-5 h-100 d-flex flex-column justify-content-between">
+          <div class="e404-glow-orb"></div>
+          <div class="position-relative" style="z-index: 2;">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="e404-radar-badge">
+                <i class="bi bi-compass-fill"></i>
+              </div>
+              <div>
+                <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fw-semibold mb-1">
+                  Error 404 • Page Not Found
+                </span>
+                <div class="e404-path-pill">
+                  <i class="bi bi-link-45deg text-warning"></i>
+                  <span id="e404-bad-path">/unknown-page</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="e404-big-code my-2">404</div>
+            <h1 class="h3 fw-bold mb-2">দুঃখিত! আপনার খোঁজা পেজটি পাওয়া যায়নি</h1>
+            <p class="text-white-50 mb-4" style="max-width: 540px;">
+              হয়তো লিংকটি পরিবর্তন হয়েছে অথবা পণ্যটি সরিয়ে নেওয়া হয়েছে। নিচের সার্চ বার ব্যবহার করে সরাসরি আপনার পছন্দের পণ্য খুঁজে নিন অথবা হোম পেজে ফিরে যান।
+            </p>
+
+            <!-- Instant Product Search -->
+            <form class="mb-4" onsubmit="page404.searchProducts(event)">
+              <div class="input-group input-group-lg shadow-sm rounded-3 overflow-hidden">
+                <input type="text" id="e404-search-input" class="form-control border-0 fs-6" placeholder="পণ্যের নাম, SKU বা ব্র্যান্ড লিখে খুঁজুন..." />
+                <button type="submit" class="btn nw-btn-orange px-4 rounded-0 e404-shimmer">
+                  <i class="bi bi-search me-1"></i>খুঁজুন
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2 position-relative" style="z-index: 2;">
+            <a href="/index.html" class="btn btn-light text-success fw-bold px-4 py-2 rounded-3">
+              <i class="bi bi-house-door-fill me-1"></i>হোম পেজে ফিরুন
+            </a>
+            <a href="/products.html" class="btn nw-btn-orange px-4 py-2 rounded-3">
+              <i class="bi bi-bag-heart-fill me-1"></i>সব পণ্য দেখুন
+            </a>
+            <a href="/contact.html" class="btn btn-outline-light px-3 py-2 rounded-3">
+              <i class="bi bi-headset me-1"></i>সাপোর্ট
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Watermarked Live Cart & Order Tracking Card -->
+      <div class="col-lg-5 e404-animate" style="animation-delay: 0.08s;">
+        <div class="e404-order-card p-4 h-100 d-flex flex-column justify-content-between">
+          <div class="e404-watermark-bg"></div>
+          <div class="e404-order-inner">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+              <div class="d-flex align-items-center gap-2">
+                <img src="/assets/img/logo.jpg" alt="NAWADIR BD" class="rounded-2 border" style="width: 36px; height: 36px; object-fit: cover;" />
+                <div>
+                  <h6 class="fw-bold mb-0">অর্ডার ও কার্ট ডিটেইলস</h6>
+                  <small class="text-muted">NAWADIR BD Digital Assist</small>
+                </div>
+              </div>
+              <span class="badge bg-success-subtle text-success rounded-pill px-3" id="e404-cart-count">0 টি পণ্য</span>
+            </div>
+
+            <!-- Live Cart Preview -->
+            <div id="e404-cart-preview" class="mb-3">
+              <div class="text-center py-3 text-muted small">কার্ট ও স্টোর ডেটা লোড হচ্ছে...</div>
+            </div>
+
+            <!-- Quick Order Track Box -->
+            <div class="bg-light rounded-4 p-3 border mb-3">
+              <label class="form-label small fw-bold mb-2">
+                <i class="bi bi-truck text-success me-1"></i>আপনার অর্ডার ট্র্যাক করতে চান?
+              </label>
+              <form class="d-flex gap-2" onsubmit="page404.trackOrder(event)">
+                <input type="text" id="e404-track-input" class="form-control form-control-sm" placeholder="Order ID বা ফোন নম্বর লিখুন..." required />
+                <button type="submit" class="btn nw-btn-green btn-sm px-3 text-nowrap">ট্র্যাক করুন</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="e404-order-inner pt-2 border-top d-flex justify-content-between align-items-center small text-muted">
+            <span><i class="bi bi-shield-check text-success me-1"></i>Cloudflare Secured</span>
+            <span><i class="bi bi-telephone-fill text-warning me-1"></i>+8801794053799</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Navigation Digital Cards -->
+    <section class="mb-4 e404-animate" style="animation-delay: 0.14s;">
+      <div class="row g-3">
+        <div class="col-6 col-lg-3">
+          <a href="/categories.html" class="e404-nav-card">
+            <div class="e404-nav-icon bg-success-subtle text-success"><i class="bi bi-grid-3x3-gap-fill"></i></div>
+            <div>
+              <div class="fw-bold small">ক্যাটাগরি ও ব্র্যান্ড</div>
+              <small class="text-muted">সব ক্যাটাগরি দেখুন</small>
+            </div>
+          </a>
+        </div>
+        <div class="col-6 col-lg-3">
+          <a href="/vouchers.html" class="e404-nav-card">
+            <div class="e404-nav-icon bg-warning-subtle text-warning"><i class="bi bi-ticket-perforated-fill"></i></div>
+            <div>
+              <div class="fw-bold small">ডিসকাউন্ট ভাউচার</div>
+              <small class="text-muted">অফার কোড সংগ্রহ করুন</small>
+            </div>
+          </a>
+        </div>
+        <div class="col-6 col-lg-3">
+          <a href="/favourites.html" class="e404-nav-card">
+            <div class="e404-nav-icon bg-danger-subtle text-danger"><i class="bi bi-heart-fill"></i></div>
+            <div>
+              <div class="fw-bold small">পছন্দের তালিকা</div>
+              <small class="text-muted">সেভ করা পণ্য দেখুন</small>
+            </div>
+          </a>
+        </div>
+        <div class="col-6 col-lg-3">
+          <a href="/customer.html" class="e404-nav-card">
+            <div class="e404-nav-icon bg-primary-subtle text-primary"><i class="bi bi-person-badge-fill"></i></div>
+            <div>
+              <div class="fw-bold small">কাস্টমার অ্যাকাউন্ট</div>
+              <small class="text-muted">অর্ডার ও প্রোফাইল</small>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trending Products Section -->
+    <section class="e404-animate" style="animation-delay: 0.2s;">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold mb-0"><i class="bi bi-fire text-danger me-1"></i>জনপ্রিয় ও ট্রেন্ডিং পণ্যসমূহ</h5>
+          <small class="text-muted">সরাসরি এখান থেকেই আপনার পছন্দের পণ্য অর্ডার করুন</small>
+        </div>
+        <a href="/products.html" class="btn btn-sm btn-outline-success rounded-pill px-3">সব পণ্য <i class="bi bi-arrow-right ms-1"></i></a>
+      </div>
+      <div id="e404-trending-products" class="row g-3"></div>
+    </section>
+  </main>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="/assets/js/layout.js"></script>
@@ -20,5 +358,95 @@
   <script src="/assets/js/store-data.js"></script>
   <script src="/assets/js/app.js"></script>
   <script src="/assets/js/admin.js"></script>
+  <script>
+    const page404 = {
+      searchProducts(e) {
+        e.preventDefault();
+        const q = (document.getElementById('e404-search-input').value || '').trim();
+        window.location.href = q ? `/products.html?search=${encodeURIComponent(q)}` : '/products.html';
+      },
+
+      trackOrder(e) {
+        e.preventDefault();
+        const val = (document.getElementById('e404-track-input').value || '').trim();
+        if (!val) return;
+        window.location.href = `/track.html?order=${encodeURIComponent(val)}`;
+      },
+
+      render() {
+        const pathEl = document.getElementById('e404-bad-path');
+        if (pathEl) pathEl.textContent = window.location.pathname || '/404';
+
+        // Render live cart preview
+        const cart = Array.isArray(app.data.cart) ? app.data.cart : [];
+        const totalQty = cart.reduce((sum, item) => sum + Number(item.qty || 1), 0);
+        const countBadge = document.getElementById('e404-cart-count');
+        if (countBadge) countBadge.textContent = `${totalQty} টি পণ্য`;
+
+        const previewEl = document.getElementById('e404-cart-preview');
+        if (previewEl) {
+          if (!cart.length) {
+            previewEl.innerHTML = `
+              <div class="text-center bg-light rounded-4 p-3 border border-dashed">
+                <i class="bi bi-cart3 fs-2 text-muted"></i>
+                <div class="fw-semibold small mt-1">আপনার কার্ট বর্তমানে খালি</div>
+                <small class="text-muted d-block mb-2">নিচের জনপ্রিয় পণ্য থেকে কার্টে যোগ করুন</small>
+                <a href="/products.html" class="btn btn-sm nw-btn-orange px-3">শপিং শুরু করুন</a>
+              </div>`;
+          } else {
+            let subtotal = 0;
+            const itemsHtml = cart.slice(0, 3).map((item) => {
+              const lineTotal = Number(item.price || 0) * Number(item.qty || 1);
+              subtotal += lineTotal;
+              return `
+                <div class="d-flex align-items-center gap-2 py-2 border-bottom">
+                  <img src="${item.image}" alt="${escapeHtml(item.name)}" class="e404-thumb" />
+                  <div class="flex-grow-1 min-w-0">
+                    <div class="small fw-semibold text-truncate">${escapeHtml(item.name)}</div>
+                    <small class="text-muted">৳${Number(item.price).toLocaleString()} × ${item.qty}</small>
+                  </div>
+                  <div class="small fw-bold text-success">৳${lineTotal.toLocaleString()}</div>
+                </div>`;
+            }).join('');
+            const fullSubtotal = cart.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
+
+            previewEl.innerHTML = `
+              ${itemsHtml}
+              ${cart.length > 3 ? `<div class="small text-muted text-center mt-1">+ আরও ${cart.length - 3} টি পণ্য কার্টে রয়েছে</div>` : ''}
+              <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
+                <span class="small fw-semibold text-muted">কার্ট সাবটোটাল</span>
+                <span class="fs-5 fw-bold text-success">৳${fullSubtotal.toLocaleString()}</span>
+              </div>
+              <div class="d-flex gap-2">
+                <a href="/cart.html" class="btn btn-outline-success btn-sm flex-grow-1 fw-semibold">কার্ট দেখুন</a>
+                <a href="/checkout.html" class="btn nw-btn-orange btn-sm flex-grow-1 fw-semibold">চেকআউট করুন</a>
+              </div>`;
+          }
+        }
+
+        // Render trending products
+        const trendEl = document.getElementById('e404-trending-products');
+        if (trendEl) {
+          const products = (app.data.products || []).filter((p) => p.active !== false).slice(0, 4);
+          trendEl.innerHTML = products.length
+            ? products.map((p) => app.renderProductCard(p)).join('')
+            : `<div class="col-12 text-center text-muted py-4">কোনো পণ্য পাওয়া যায়নি।</div>`;
+        }
+      }
+    };
+
+    (function bind404Lifecycle() {
+      const origRender = app.renderCurrentPage.bind(app);
+      app.renderCurrentPage = function () {
+        origRender();
+        page404.render();
+      };
+      if (Array.isArray(app.data.products) && app.data.products.length > 0) {
+        page404.render();
+      } else {
+        page404.render();
+      }
+    })();
+  </script>
 </body>
 </html>
