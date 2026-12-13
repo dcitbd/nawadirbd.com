@@ -238,12 +238,19 @@ const app = {
           <div class="nw-product-img-wrap">
             ${disc > 0 ? `<span class="nw-discount-badge">-${disc}%</span>` : ''}
             ${p.type === 'digital' ? `<span class="badge bg-primary position-absolute bottom-0 start-0 m-2">Digital</span>` : ''}
-            <div class="nw-card-actions">
+            <div class="nw-card-actions" style="z-index:5;">
               <button class="nw-card-action-btn ${isFav ? 'active' : ''}" onclick="app.toggleFavourite('${p.id}')" title="Save"><i class="bi bi-heart${isFav ? '-fill' : ''}"></i></button>
-              <button class="nw-card-action-btn" onclick="app.openQuickView('${p.id}')" title="Quick View"><i class="bi bi-eye"></i></button>
+              <a class="nw-card-action-btn" href="/product.html?id=${encodeURIComponent(p.id)}" title="View Product"><i class="bi bi-eye"></i></a>
             </div>
-            <a href="/product.html?id=${encodeURIComponent(p.id)}" class="d-flex align-items-center justify-content-center w-100 h-100">
-              <img src="${p.image}" alt="${escapeHtml(p.name)}" />
+            <a href="/product.html?id=${encodeURIComponent(p.id)}" class="d-block w-100 h-100">
+              <div id="pcar-${p.id}" class="carousel slide carousel-fade h-100" data-bs-ride="carousel" data-bs-interval="2600">
+                <div class="carousel-inner h-100">
+                  ${((p.images && p.images.length) ? p.images : [p.image]).map((img, i) => `
+                    <div class="carousel-item ${i === 0 ? 'active' : ''} h-100 d-flex align-items-center justify-content-center">
+                      <img src="${img}" alt="${escapeHtml(p.name)}" style="max-height:175px; max-width:100%; object-fit:contain;" />
+                    </div>`).join('')}
+                </div>
+              </div>
             </a>
           </div>
           <div class="p-3 d-flex flex-column flex-grow-1">
@@ -293,7 +300,16 @@ const app = {
           <div class="col-lg-5">
             <div class="bg-light rounded-4 p-4 text-center position-relative overflow-hidden border" style="min-height:360px; display:flex; align-items:center; justify-content:center;">
               ${disc > 0 ? `<span class="nw-discount-badge fs-6 px-3 py-1">-${disc}% OFF</span>` : ''}
-              <img src="${p.image}" alt="${escapeHtml(p.name)}" class="img-fluid rounded-3" style="max-height:320px; transition:transform 0.35s;" onmouseover="this.style.transform='scale(1.07)'" onmouseout="this.style.transform='scale(1)'" />
+              <div id="pd-carousel" class="carousel slide w-100" data-bs-ride="carousel" data-bs-interval="2800">
+                <div class="carousel-inner">
+                  ${((p.images && p.images.length) ? p.images : [p.image]).map((img, i) => `
+                    <div class="carousel-item ${i === 0 ? 'active' : ''}">
+                      <img src="${img}" alt="${escapeHtml(p.name)}" class="img-fluid rounded-3" style="max-height:320px; transition:transform 0.35s;" onmouseover="this.style.transform='scale(1.07)'" onmouseout="this.style.transform='scale(1)'" />
+                    </div>`).join('')}
+                </div>
+                <button class="carousel-control-prev" type="button" data-bs-target="#pd-carousel" data-bs-slide="prev"><span class="carousel-control-prev-icon bg-dark rounded-circle p-2"></span></button>
+                <button class="carousel-control-next" type="button" data-bs-target="#pd-carousel" data-bs-slide="next"><span class="carousel-control-next-icon bg-dark rounded-circle p-2"></span></button>
+              </div>
             </div>
           </div>
           <div class="col-lg-7">
@@ -743,20 +759,30 @@ const app = {
     });
     hideSmartLoader();
     if (res.ok) {
-      window.location.href = `/order-success.html?order=${encodeURIComponent(res.order.id)}`;
+      window.location.href = `/order-success.html?order=${encodeURIComponent(res.order.id)}&voucher=${encodeURIComponent(res.voucherCode || 'NAWADIR10')}&emailed=${f.email.value ? '1' : '0'}`;
     } else showToast(res.error || 'Order failed', 'danger');
   },
 
   viewOrderSuccess() {
     const oid = this.getQueryParam('order');
+    const vCode = this.getQueryParam('voucher') || 'NAWADIR10';
+    const emailed = this.getQueryParam('emailed') === '1';
     if (!oid) return `<div class="nw-card p-5 text-center"><h4>No order specified.</h4><a href="/index.html" class="btn nw-btn-orange mt-2">Go Home</a></div>`;
     return `
-      <div class="nw-card p-5 text-center mx-auto" style="max-width:640px;">
+      <div class="nw-card p-5 text-center mx-auto" style="max-width:660px;">
         <div class="display-1 text-success mb-3"><i class="bi bi-check-circle-fill"></i></div>
         <h3 class="fw-bold">Order Confirmed!</h3>
         <p class="text-muted">Your Order ID is <span class="badge bg-dark fs-6">${escapeHtml(oid)}</span></p>
-        <div class="d-flex justify-content-center gap-2 mt-4">
-          <a href="/print.html?order=${encodeURIComponent(oid)}" class="btn btn-dark"><i class="bi bi-printer me-1"></i> Print Invoice</a>
+        <div class="alert alert-success small">
+          <i class="bi bi-envelope-check-fill me-1"></i>
+          ${emailed ? 'Your <strong>Voucher & PDF Invoice</strong> have been sent to your email and NAWADIR BD!' : 'Your Voucher & PDF Invoice are ready to download below!'}
+        </div>
+        <div class="p-3 bg-light border border-success rounded-3 mb-3">
+          <div class="small text-muted">Your Next-Order Bonus Voucher Code:</div>
+          <div class="fs-4 fw-bold text-success">${escapeHtml(vCode)}</div>
+        </div>
+        <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+          <a href="/print.html?order=${encodeURIComponent(oid)}&autodownload=1" class="btn btn-dark"><i class="bi bi-file-earmark-pdf me-1"></i> Download Voucher PDF</a>
           <a href="/track.html?order=${encodeURIComponent(oid)}" class="btn btn-outline-success"><i class="bi bi-truck me-1"></i> Track Order</a>
           <a href="/index.html" class="btn nw-btn-orange">Continue Shopping</a>
         </div>
@@ -805,6 +831,9 @@ const app = {
       return `<div class="nw-card p-5 text-center">Loading invoice...</div>`;
     }
     const o = this.lastOrder;
+    if (o && this.getQueryParam('autodownload') === '1') {
+      setTimeout(() => window.print(), 450);
+    }
     if (!o) return `<div class="nw-card p-5 text-center">Invoice not found.</div>`;
     return `
       <div class="nw-card p-4 p-md-5 mx-auto" id="print-invoice-area" style="max-width:780px;">
@@ -861,19 +890,63 @@ const app = {
 
   viewAuth(mode = 'login') {
     return `
-      <div class="nw-card p-4 mx-auto" style="max-width:440px;">
+      <div class="nw-card p-4 mx-auto" style="max-width:460px;">
         <ul class="nav nav-pills nav-fill mb-3">
           <li class="nav-item"><a class="nav-link ${mode === 'login' ? 'active bg-success' : ''}" href="/login.html?mode=login">Login</a></li>
           <li class="nav-item"><a class="nav-link ${mode === 'register' ? 'active bg-success' : ''}" href="/login.html?mode=register">Register</a></li>
+          <li class="nav-item"><a class="nav-link ${mode === 'reset' ? 'active bg-success' : ''}" href="/login.html?mode=reset">Reset Password</a></li>
         </ul>
-        <form onsubmit="app.handleCustomerAuth(event, '${mode}')">
-          ${mode === 'register' ? `<div class="mb-3"><label class="form-label small fw-bold">Full Name</label><input required name="name" class="form-control" /></div>
-          <div class="mb-3"><label class="form-label small fw-bold">Phone</label><input required name="phone" class="form-control" /></div>` : ''}
-          <div class="mb-3"><label class="form-label small fw-bold">Email</label><input required type="email" name="email" class="form-control" /></div>
-          <div class="mb-3"><label class="form-label small fw-bold">Password</label><input required type="password" name="password" class="form-control" /></div>
-          <button class="btn nw-btn-orange w-100 fw-bold">${mode === 'login' ? 'Login' : 'Create Account'}</button>
-        </form>
+        ${mode === 'reset' ? `
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Registered Email *</label>
+            <div class="input-group">
+              <input type="email" id="reset-email" class="form-control" placeholder="Enter your email" />
+              <button class="btn nw-btn-green" type="button" onclick="app.sendPasswordResetCode(document.getElementById('reset-email').value)">Send Code</button>
+            </div>
+          </div>
+          <form onsubmit="app.submitPasswordResetByCode(event, document.getElementById('reset-email').value)">
+            <div class="mb-3"><label class="form-label small fw-bold">6-Digit Email Code</label><input required name="code" class="form-control" placeholder="Enter code from email" /></div>
+            <div class="mb-3"><label class="form-label small fw-bold">New Password</label><input required type="password" name="newPassword" minlength="6" class="form-control" /></div>
+            <button class="btn nw-btn-orange w-100 fw-bold">Reset Password</button>
+          </form>
+        ` : `
+          <form onsubmit="app.handleCustomerAuth(event, '${mode}')">
+            ${mode === 'register' ? `<div class="mb-3"><label class="form-label small fw-bold">Full Name *</label><input required name="name" class="form-control" /></div>
+            <div class="mb-3"><label class="form-label small fw-bold">Phone *</label><input required name="phone" class="form-control" /></div>` : ''}
+            <div class="mb-3"><label class="form-label small fw-bold">Email * (Required for password recovery)</label><input required type="email" name="email" class="form-control" /></div>
+            <div class="mb-3"><label class="form-label small fw-bold">Password *</label><input required type="password" name="password" minlength="6" class="form-control" /></div>
+            <button class="btn nw-btn-orange w-100 fw-bold">${mode === 'login' ? 'Login' : 'Create Account'}</button>
+          </form>
+        `}
       </div>`;
+  },
+
+  async sendPasswordResetCode(email) {
+    if (!email) return showToast('Please enter your email address', 'warning');
+    const res = await api.post('auth/send-reset-code', { email });
+    if (res.ok) {
+      showToast(res.devHint ? `Code sent! (Test Code: ${res.devHint})` : res.message, 'success');
+    } else showToast(res.error || 'Failed to send code', 'danger');
+  },
+
+  async submitPasswordResetByCode(e, email) {
+    e.preventDefault();
+    const f = e.target;
+    const res = await api.post('auth/reset-password-code', { email, code: f.code.value, newPassword: f.newPassword.value });
+    if (res.ok) {
+      showToast(res.message);
+      f.reset();
+    } else showToast(res.error || 'Failed to reset password', 'danger');
+  },
+
+  async changePasswordWithOld(e) {
+    e.preventDefault();
+    const f = e.target;
+    const res = await api.put('customer/password', { oldPassword: f.oldPassword.value, newPassword: f.newPassword.value });
+    if (res.ok) {
+      showToast(res.message);
+      f.reset();
+    } else showToast(res.error || 'Failed to update password', 'danger');
   },
 
   async handleCustomerAuth(e, mode) {
@@ -914,13 +987,39 @@ const app = {
             <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Order ID</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody>
               ${orders.map((o) => `<tr><td>${escapeHtml(o.id)}</td><td>৳${o.total}</td><td><span class="badge bg-success">${escapeHtml(o.status)}</span></td><td><a href="/track.html?order=${encodeURIComponent(o.id)}" class="btn btn-xs btn-outline-dark">Track</a> <a href="/print.html?order=${encodeURIComponent(o.id)}" class="btn btn-xs btn-outline-primary">Print</a></td></tr>`).join('') || '<tr><td colspan="4" class="text-muted">No orders yet.</td></tr>'}
             </tbody></table></div></div>` : ''}
-          ${tab === 'settings' ? `<div class="nw-card p-4"><h5 class="fw-bold mb-3">Profile Settings</h5>
-            <form onsubmit="app.saveCustomerProfile(event)"><div class="row g-3">
-              <div class="col-md-6"><label class="form-label small">Name</label><input name="name" class="form-control" value="${escapeHtml(this.data.customer.name)}" /></div>
-              <div class="col-md-6"><label class="form-label small">Phone</label><input name="phone" class="form-control" value="${escapeHtml(this.data.customer.phone)}" /></div>
-              <div class="col-12"><label class="form-label small">Address</label><input name="address" class="form-control" value="${escapeHtml(this.data.customer.address)}" /></div>
-              <div class="col-12"><button class="btn nw-btn-orange">Save Changes</button></div>
-            </div></form></div>` : ''}
+          ${tab === 'settings' ? `
+            <div class="nw-card p-4 mb-4"><h5 class="fw-bold mb-3">Profile Settings</h5>
+              <form onsubmit="app.saveCustomerProfile(event)"><div class="row g-3">
+                <div class="col-md-4"><label class="form-label small fw-bold">Name</label><input name="name" class="form-control" value="${escapeHtml(this.data.customer.name)}" /></div>
+                <div class="col-md-4"><label class="form-label small fw-bold">Email</label><input readonly class="form-control bg-light" value="${escapeHtml(this.data.customer.email)}" /></div>
+                <div class="col-md-4"><label class="form-label small fw-bold">Phone</label><input name="phone" class="form-control" value="${escapeHtml(this.data.customer.phone)}" /></div>
+                <div class="col-12"><label class="form-label small fw-bold">Address</label><input name="address" class="form-control" value="${escapeHtml(this.data.customer.address)}" /></div>
+                <div class="col-12"><button class="btn nw-btn-orange">Save Profile</button></div>
+              </div></form>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="nw-card p-4 h-100">
+                  <h6 class="fw-bold mb-3"><i class="bi bi-key me-1 text-success"></i>Change Password (Old Password)</h6>
+                  <form onsubmit="app.changePasswordWithOld(event)">
+                    <div class="mb-2"><label class="form-label small">Old Password</label><input required type="password" name="oldPassword" class="form-control form-control-sm" /></div>
+                    <div class="mb-3"><label class="form-label small">New Password</label><input required type="password" name="newPassword" minlength="6" class="form-control form-control-sm" /></div>
+                    <button class="btn nw-btn-green btn-sm w-100">Update Password</button>
+                  </form>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="nw-card p-4 h-100">
+                  <h6 class="fw-bold mb-3"><i class="bi bi-envelope-check me-1 text-primary"></i>Change Password via Email Code</h6>
+                  <button type="button" class="btn btn-outline-primary btn-sm w-100 mb-2" onclick="app.sendPasswordResetCode('${escapeHtml(this.data.customer.email)}')">Send 6-Digit Code to ${escapeHtml(this.data.customer.email)}</button>
+                  <form onsubmit="app.submitPasswordResetByCode(event, '${escapeHtml(this.data.customer.email)}')">
+                    <div class="mb-2"><input required name="code" class="form-control form-control-sm" placeholder="Enter 6-digit code" /></div>
+                    <div class="mb-3"><input required type="password" name="newPassword" minlength="6" class="form-control form-control-sm" placeholder="New Password" /></div>
+                    <button class="btn nw-btn-orange btn-sm w-100">Verify Code & Change Password</button>
+                  </form>
+                </div>
+              </div>
+            </div>` : ''}
         </div>
       </div>`;
     setTimeout(animateDigitalCounters, 50);

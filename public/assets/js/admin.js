@@ -272,7 +272,7 @@ const adminPanel = {
               <td>${p.stock}</td>
               <td><button class="btn btn-xs ${p.active ? 'btn-success' : 'btn-secondary'}" onclick="adminPanel.toggleProductActive('${p.id}', ${!p.active})">${p.active ? 'Active' : 'Inactive'}</button></td>
               <td>
-                <button class="btn btn-xs btn-outline-info" onclick="app.openQuickView('${p.id}')" title="Quick View"><i class="bi bi-eye"></i></button>
+                <a class="btn btn-xs btn-outline-info" href="/product.html?id=${p.id}" target="_blank" title="View Product Page"><i class="bi bi-eye"></i></a>
                 <button class="btn btn-xs btn-outline-primary" onclick="adminPanel.editingProductId='${p.id}'; adminPanel.render('add-product')" title="Edit"><i class="bi bi-pencil"></i></button>
                 <button class="btn btn-xs btn-outline-danger" onclick="adminPanel.deleteProduct('${p.id}')" title="Delete"><i class="bi bi-trash"></i></button>
               </td>

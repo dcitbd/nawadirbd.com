@@ -7,6 +7,26 @@
 const STORE_KEY = 'nawadir_bd_state_v1';
 const CACHE_ORIGIN = 'https://nawadir-bd-internal-store.pages.dev';
 
+
+async function sendEmailNotification(toEmail, subject, htmlContent) {
+  if (!toEmail) return { sent: false, reason: 'No recipient email' };
+  try {
+    const res = await fetch('https://api.mailchannels.net/tx/v1/send', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        personalizations: [{ to: [{ email: toEmail }] }],
+        from: { email: 'no-reply@nawadirbd.workers.dev', name: 'NAWADIR BD' },
+        subject,
+        content: [{ type: 'text/html', value: htmlContent }]
+      })
+    });
+    return { sent: res.ok, status: res.status };
+  } catch (err) {
+    return { sent: false, reason: String(err) };
+  }
+}
+
 function svgThumb(title, bg1, bg2, iconText) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
     <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
@@ -74,6 +94,7 @@ function getInitialSeedState(env) {
         type: 'variant', category: 'Electronics & Gadgets', subCategory: 'Audio & Headphones', childCategory: 'Wireless Headphones',
         brand: 'Marshall', price: 3450, oldPrice: 4500, stock: 38, rating: 4.9, reviewsCount: 42, isDeal: true, isFeatured: true, active: true,
         image: svgThumb('Major IV Headphone', '#0D7A3E', '#064E3B', '🎧'),
+        images: [svgThumb('Major IV Front', '#0D7A3E', '#064E3B', '🎧'), svgThumb('Major IV Side', '#1E293B', '#0F172A', '🎵'), svgThumb('Major IV Box', '#FF6B00', '#C2410C', '📦')],
         description: 'Signature wireless Bluetooth 5.0 headphone with 80+ hours playtime, ergonomic ear cushions, and fast USB-C charging.',
         specs: 'Driver: 40mm Dynamic | Battery: 80 Hours | Bluetooth: 5.0 | Charging: USB-C & Wireless',
         variants: [
@@ -87,6 +108,7 @@ function getInitialSeedState(env) {
         type: 'single', category: "Men's Grooming", subCategory: 'Skincare', childCategory: 'Face Serum',
         brand: 'The Ordinary', price: 1850, oldPrice: 2400, stock: 54, rating: 4.8, reviewsCount: 31, isDeal: true, isFeatured: true, active: true,
         image: svgThumb("Men's Grooming Kit", '#1E293B', '#0F172A', '🧴'),
+        images: [svgThumb("Men's Grooming Kit", '#1E293B', '#0F172A', '🧴'), svgThumb('Serum Close-up', '#0D7A3E', '#064E3B', '✨')],
         description: 'Complete daily niacinamide & hyaluronic skincare set formulated for clear, hydrated, oil-balanced skin.',
         specs: 'Volume: 30ml x 2 | Skin Type: All Skin Types | Origin: Imported | Shelf Life: 24 Months',
         variants: []
@@ -96,6 +118,7 @@ function getInitialSeedState(env) {
         type: 'variant', category: 'Electronics & Gadgets', subCategory: 'Smart Watches', childCategory: 'AMOLED Watch',
         brand: 'Oraimo', price: 2890, oldPrice: 3600, stock: 25, rating: 4.7, reviewsCount: 28, isDeal: true, isFeatured: true, active: true,
         image: svgThumb('AMOLED Watch Pro', '#FF6B00', '#C2410C', '⌚'),
+        images: [svgThumb('AMOLED Watch Pro', '#FF6B00', '#C2410C', '⌚'), svgThumb('Watch Strap View', '#0F172A', '#1E293B', '🖤')],
         description: '1.43" Always-On AMOLED Display with Bluetooth Calling, SpO2 & Heart Rate monitoring, and IP68 waterproof body.',
         specs: 'Display: 1.43" AMOLED | Battery: 7 Days | Waterproof: IP68 | Strap: Silicone',
         variants: [
@@ -474,6 +497,7 @@ async function handleApiRequest(request, env) {
   if (path === 'auth/register' && method === 'POST') {
     const { name, email, phone, password, address } = body;
     if (!name || !email || !password) return respond({ ok: false, error: 'Name, email & password required' }, 400);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return respond({ ok: false, error: 'Valid email address is required' }, 400);
     if ((state.customers || []).some((c) => c.email.toLowerCase() === email.toLowerCase())) {
       return respond({ ok: false, error: 'Email already registered' }, 400);
     }
@@ -526,6 +550,52 @@ async function handleApiRequest(request, env) {
     if (body.password) cust.password = body.password;
     await saveState(env, state);
     return respond({ ok: true, customer: { id: cust.id, name: cust.name, email: cust.email, phone: cust.phone, address: cust.address } });
+  }
+
+  if (path === 'customer/password' && method === 'PUT') {
+    const email = cookies.nawadir_cust;
+    if (!email) return respond({ ok: false, error: 'Not signed in' }, 401);
+    const cust = (state.customers || []).find((c) => c.email === email);
+    if (!cust) return respond({ ok: false, error: 'Customer not found' }, 404);
+    if (cust.password !== body.oldPassword) return respond({ ok: false, error: 'Old password is incorrect' }, 400);
+    if (!body.newPassword || body.newPassword.length < 6) return respond({ ok: false, error: 'New password must be at least 6 characters' }, 400);
+    cust.password = body.newPassword;
+    addLog(state, cust.email, 'Customer changed password using old password');
+    await saveState(env, state);
+    return respond({ ok: true, message: 'Password updated successfully!' });
+  }
+
+  if (path === 'auth/send-reset-code' && method === 'POST') {
+    const email = String(body.email || cookies.nawadir_cust || '').trim().toLowerCase();
+    const cust = (state.customers || []).find((c) => c.email.toLowerCase() === email);
+    if (!cust) return respond({ ok: false, error: 'No account found with this email' }, 404);
+    const codeOtp = String(Math.floor(100000 + Math.random() * 900000));
+    state.resetCodes = state.resetCodes || {};
+    state.resetCodes[email] = { code: codeOtp, expires: Date.now() + 600000 };
+    const mailRes = await sendEmailNotification(
+      cust.email,
+      'NAWADIR BD - Password Reset Verification Code',
+      `<h2>Password Reset Code</h2><p>Hello ${cust.name}, your 6-digit verification code is:</p><h1 style="color:#0D7A3E;letter-spacing:4px;">${codeOtp}</h1><p>Valid for 10 minutes.</p>`
+    );
+    addLog(state, cust.email, `Password reset OTP sent (${codeOtp})`);
+    await saveState(env, state);
+    return respond({ ok: true, mailSent: mailRes.sent, message: `Verification code sent to ${cust.email}`, devHint: mailRes.sent ? '' : codeOtp });
+  }
+
+  if (path === 'auth/reset-password-code' && method === 'POST') {
+    const email = String(body.email || cookies.nawadir_cust || '').trim().toLowerCase();
+    const cust = (state.customers || []).find((c) => c.email.toLowerCase() === email);
+    if (!cust) return respond({ ok: false, error: 'Account not found' }, 404);
+    const rec = state.resetCodes && state.resetCodes[email];
+    if (!rec || rec.code !== String(body.code || '').trim() || Date.now() > rec.expires) {
+      return respond({ ok: false, error: 'Invalid or expired verification code' }, 400);
+    }
+    if (!body.newPassword || body.newPassword.length < 6) return respond({ ok: false, error: 'New password must be at least 6 characters' }, 400);
+    cust.password = body.newPassword;
+    delete state.resetCodes[email];
+    addLog(state, cust.email, 'Customer reset password via email verification code');
+    await saveState(env, state);
+    return respond({ ok: true, message: 'Password reset successfully!' });
   }
 
   // ---------- 4. ORDERS, INCOMPLETE ORDERS, CUSTOM ORDERS, TRACKING ----------
@@ -600,9 +670,26 @@ async function handleApiRequest(request, env) {
     if (state.incompleteOrders) {
       state.incompleteOrders = state.incompleteOrders.filter((inc) => inc.sid !== sid && inc.phone !== phone);
     }
-    addLog(state, customerName, `Placed order ${orderId} (৳${total}) — Mail notification queued to ${state.siteSettings.email}`);
+    const printUrl = `${url.origin}/print.html?order=${encodeURIComponent(orderId)}&autodownload=1`;
+    const activeVoucher = (state.vouchers || []).find((v) => v.active);
+    const invoiceHtml = `
+      <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #e2e8f0;padding:24px;border-radius:12px;">
+        <h2 style="color:#0D7A3E;">NAWADIR BD — Order Confirmation & Voucher</h2>
+        <p>Dear <strong>${customerName}</strong>, thank you for your order <strong>${orderId}</strong>!</p>
+        <p><strong>Delivery Area:</strong> ${newOrder.deliveryArea} (৳${deliveryFee})<br/>
+        <strong>Payment Method:</strong> ${newOrder.paymentMethod}<br/>
+        <strong>Grand Total:</strong> ৳${total}</p>
+        ${activeVoucher ? `<div style="background:#ECFDF5;border:1px dashed #0D7A3E;padding:12px;border-radius:8px;margin:16px 0;"><strong>Bonus Voucher Code:</strong> ${activeVoucher.code} (${activeVoucher.title || ''})</div>` : ''}
+        <p><a href="${printUrl}" style="background:#FF6B00;color:#fff;padding:10px 18px;text-decoration:none;border-radius:6px;display:inline-block;">Download / Print Voucher PDF</a></p>
+      </div>`;
+
+    if (email) {
+      await sendEmailNotification(email, `NAWADIR BD Order ${orderId} — Invoice & Voucher PDF`, invoiceHtml);
+    }
+    await sendEmailNotification(state.siteSettings.email, `New Order ${orderId} (৳${total})`, invoiceHtml);
+    addLog(state, customerName, `Placed order ${orderId} (৳${total}) — Voucher & PDF Invoice emailed`);
     await saveState(env, state);
-    return respond({ ok: true, order: newOrder });
+    return respond({ ok: true, order: newOrder, printUrl, voucherCode: activeVoucher ? activeVoucher.code : 'NAWADIR10' });
   }
 
   if (path === 'orders/track' && method === 'GET') {
