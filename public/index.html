@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,9 +10,360 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <link href="/assets/css/style.css" rel="stylesheet" />
+  <style>
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes shimmerSweep {
+      0% { transform: translateX(-120%) skewX(-18deg); }
+      100% { transform: translateX(220%) skewX(-18deg); }
+    }
+    @keyframes floatBadge {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .hm-animate {
+      animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .hm-shimmer {
+      position: relative;
+      overflow: hidden;
+    }
+    .hm-shimmer::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+      animation: shimmerSweep 2.8s infinite;
+    }
+
+    /* Hero Banner Watermark & Glass Cards */
+    .hm-hero-wrap {
+      background: #fff;
+      border: 1px solid var(--nw-border);
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: var(--nw-shadow-sm);
+    }
+    .hm-hero-slide {
+      position: relative;
+      min-height: 345px;
+      border-radius: 18px;
+      color: #fff;
+      padding: 36px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .hm-hero-slide::before {
+      content: "NAWADIR BD";
+      position: absolute;
+      right: -24px;
+      bottom: -16px;
+      font-size: clamp(2.8rem, 6vw, 4.8rem);
+      font-weight: 900;
+      letter-spacing: 5px;
+      color: rgba(255, 255, 255, 0.06);
+      transform: rotate(-10deg);
+      pointer-events: none;
+      user-select: none;
+    }
+    .hm-side-promo {
+      border-radius: 18px;
+      padding: 16px;
+      color: #fff;
+      text-decoration: none;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      display: block;
+    }
+    .hm-side-promo:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--nw-shadow-md);
+      color: #fff;
+    }
+
+    /* Deals Section with Subtle Watermark */
+    .hm-deals-card {
+      position: relative;
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid rgba(255, 107, 0, 0.25);
+      border-radius: 22px;
+      box-shadow: 0 12px 34px rgba(15, 23, 42, 0.06);
+    }
+    .hm-deals-watermark {
+      position: absolute;
+      top: 12px;
+      right: 24px;
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: rgba(255, 107, 0, 0.045);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* Filter Chips */
+    .hm-tab-chip {
+      border: 1px solid var(--nw-border);
+      background: #fff;
+      color: #334155;
+      border-radius: 99px;
+      padding: 6px 16px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .hm-tab-chip.active,
+    .hm-tab-chip:hover {
+      background: linear-gradient(135deg, #10B981, #0D7A3E);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(13, 122, 62, 0.22);
+    }
+
+    /* Brand & Trust Cards */
+    .hm-brand-pill {
+      background: #fff;
+      border: 1px solid var(--nw-border);
+      border-radius: 16px;
+      padding: 14px 12px;
+      text-align: center;
+      text-decoration: none;
+      color: #0F172A;
+      display: block;
+      transition: all 0.25s ease;
+    }
+    .hm-brand-pill:hover {
+      transform: translateY(-4px);
+      border-color: var(--nw-green);
+      box-shadow: var(--nw-shadow-md);
+      color: var(--nw-green);
+    }
+    .hm-trust-card {
+      background: #fff;
+      border: 1px solid var(--nw-border);
+      border-radius: 18px;
+      padding: 20px 16px;
+      text-align: center;
+      height: 100%;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .hm-trust-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--nw-shadow-md);
+    }
+    .hm-trust-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.45rem;
+      margin-bottom: 10px;
+      animation: floatBadge 3s ease-in-out infinite;
+    }
+  </style>
 </head>
-<body data-page="home">
-  <main id="app-root" class="container my-3 my-md-4 fade-in-up"></main>
+<body data-page="static-home">
+  <main id="home-page-root" class="container my-3 my-md-4">
+    <!-- 1. Hero Showcase Section -->
+    <section class="hm-hero-wrap mb-4 hm-animate">
+      <div class="row g-3">
+        <!-- Categories Sidebar -->
+        <div class="col-lg-3 d-none d-lg-block nw-cat-sidebar">
+          <div class="d-flex justify-content-between align-items-center px-3 mb-2">
+            <span class="fw-bold small text-uppercase text-muted">ক্যাটাগরি সমূহ</span>
+            <a href="/categories.html" class="small text-success text-decoration-none fw-semibold">সবগুলো</a>
+          </div>
+          <div class="list-group" id="hm-sidebar-cats">
+            <div class="text-muted small px-3 py-4">লোড হচ্ছে...</div>
+          </div>
+        </div>
+
+        <!-- Auto-Sliding Hero Banner Carousel -->
+        <div class="col-lg-6">
+          <div id="homeHeroCarousel" class="carousel slide h-100" data-bs-ride="carousel" data-bs-interval="3600">
+            <div class="carousel-inner h-100 rounded-4" id="hm-hero-slides">
+              <div class="carousel-item active h-100">
+                <div class="hm-hero-slide h-100" style="background: linear-gradient(135deg, #064E3B 0%, #0D7A3E 60%, #0F172A 100%);">
+                  <span class="badge bg-warning text-dark align-self-start mb-2">NAWADIR BD EXCLUSIVE</span>
+                  <h2 class="fw-bold mb-2">সেরা পণ্য, সেরা দাম, সেরা অভিজ্ঞতা।</h2>
+                  <p class="opacity-75 mb-4">সারা বাংলাদেশে দ্রুততম ডেলিভারি ও ১০০% অরিজিনাল পণ্যের নিশ্চয়তা।</p>
+                  <div><a href="/products.html" class="btn nw-btn-orange px-4 hm-shimmer">এখনই কিনুন</a></div>
+                </div>
+              </div>
+            </div>
+            <button class="carousel-control-prev" type="button" data-bs-target="#homeHeroCarousel" data-bs-slide="prev">
+              <span class="carousel-control-prev-icon"></span>
+            </button>
+            <button class="carousel-control-next" type="button" data-bs-target="#homeHeroCarousel" data-bs-slide="next">
+              <span class="carousel-control-next-icon"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Action Cards -->
+        <div class="col-lg-3 d-flex flex-column gap-2">
+          <div id="hm-customer-card" class="p-3 rounded-4 bg-primary-subtle border border-primary-subtle">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <i class="bi bi-person-circle fs-3 text-primary"></i>
+              <div class="small">
+                <div class="fw-bold">Hi, Guest!</div>
+                <div class="text-muted">শপিং শুরু করুন</div>
+              </div>
+            </div>
+            <div class="d-grid gap-1">
+              <a href="/login.html?mode=register" class="btn btn-primary btn-sm fw-semibold">Join Now</a>
+              <a href="/login.html" class="btn btn-light btn-sm fw-semibold">Log In</a>
+            </div>
+          </div>
+
+          <a href="/vouchers.html" class="hm-side-promo" style="background: linear-gradient(135deg, #FF6B00, #EA580C);">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <div class="fw-bold">১০% ছাড়ের ভাউচার!</div>
+                <small class="opacity-90">কোড: <strong>NAWADIR10</strong></small>
+              </div>
+              <i class="bi bi-ticket-perforated-fill fs-2 opacity-75"></i>
+            </div>
+          </a>
+
+          <a href="/contact.html" class="hm-side-promo flex-grow-1 d-flex flex-column justify-content-center" style="background: linear-gradient(135deg, #1E293B, #0F172A);">
+            <div class="fw-bold small mb-1"><i class="bi bi-box2-heart text-warning me-1"></i>বাল্ক বা কাস্টম অর্ডার?</div>
+            <small class="text-info">কোটেশন রিকোয়েস্ট পাঠান →</small>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Digital Counters -->
+    <section class="row g-3 mb-4 hm-animate" style="animation-delay: 0.06s;">
+      <div class="col-6 col-md-3">
+        <div class="nw-digital-stat">
+          <div class="stat-num" id="hm-count-products" data-count="0" data-suffix="+">0</div>
+          <div class="small text-light opacity-75">মানসম্মত পণ্য</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="nw-digital-stat">
+          <div class="stat-num" data-count="1250" data-suffix="+">0</div>
+          <div class="small text-light opacity-75">সন্তুষ্ট গ্রাহক</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="nw-digital-stat">
+          <div class="stat-num" data-count="64">0</div>
+          <div class="small text-light opacity-75">জেলায় ডেলিভারি</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="nw-digital-stat">
+          <div class="stat-num" data-count="24" data-suffix="h">0</div>
+          <div class="small text-light opacity-75">ঢাকা ও কুমিল্লা এক্সপ্রেস</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Popular Categories -->
+    <section class="mb-4 hm-animate" style="animation-delay: 0.1s;">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold mb-0"><i class="bi bi-grid-3x3-gap-fill text-success me-2"></i>জনপ্রিয় ক্যাটাগরি</h5>
+          <small class="text-muted">পছন্দের ক্যাটাগরি অনুযায়ী পণ্য দেখুন</small>
+        </div>
+        <a href="/categories.html" class="btn btn-sm btn-outline-success rounded-pill px-3">সব ক্যাটাগরি →</a>
+      </div>
+      <div class="row g-3 justify-content-center" id="hm-pop-cats"></div>
+    </section>
+
+    <!-- 4. Deals Of The Day -->
+    <section class="hm-deals-card p-3 p-md-4 mb-4 hm-animate" style="animation-delay: 0.14s;">
+      <div class="hm-deals-watermark d-none d-md-block">FLASH DEALS</div>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3 position-relative" style="z-index: 2;">
+        <div>
+          <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill mb-1">LIMITED TIME OFFER</span>
+          <h5 class="fw-bold mb-0"><i class="bi bi-lightning-charge-fill text-warning me-1"></i>Deals Of The Day</h5>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+          <div class="nw-timer-box"><span id="cd-d">04</span><small>Days</small></div>
+          <div class="nw-timer-box"><span id="cd-h">13</span><small>Hour</small></div>
+          <div class="nw-timer-box"><span id="cd-m">34</span><small>Min</small></div>
+          <div class="nw-timer-box"><span id="cd-s">56</span><small>Sec</small></div>
+        </div>
+      </div>
+      <div class="row g-3 position-relative" style="z-index: 2;" id="hm-deals-grid"></div>
+    </section>
+
+    <!-- 5. Featured Collection with Live Filter Tabs -->
+    <section class="mb-4 hm-animate" style="animation-delay: 0.18s;">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div>
+          <h5 class="fw-bold mb-0"><i class="bi bi-stars text-warning me-1"></i>আজকের সেরা কালেকশন</h5>
+          <small class="text-muted">বাছাইকৃত ট্রেন্ডিং ও ডিজিটাল পণ্য</small>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <button class="hm-tab-chip active" onclick="homePage.setTab('all', this)">সব পণ্য</button>
+          <button class="hm-tab-chip" onclick="homePage.setTab('discount', this)">ডিসকাউন্ট</button>
+          <button class="hm-tab-chip" onclick="homePage.setTab('digital', this)">ডিজিটাল</button>
+          <a href="/products.html" class="btn btn-sm btn-outline-success rounded-pill px-3">সব দেখুন</a>
+        </div>
+      </div>
+      <div class="row g-3" id="hm-featured-grid"></div>
+    </section>
+
+    <!-- 6. Official Brands Strip -->
+    <section class="mb-4 hm-animate" style="animation-delay: 0.22s;">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-award-fill text-success me-2"></i>অফিশিয়াল ব্র্যান্ডসমূহ</h5>
+        <a href="/products.html" class="small text-success fw-semibold text-decoration-none">সব ব্র্যান্ড দেখুন →</a>
+      </div>
+      <div class="row g-3" id="hm-brands-grid"></div>
+    </section>
+
+    <!-- 7. Trust & Delivery Guarantees -->
+    <section class="row g-3 hm-animate" style="animation-delay: 0.26s;">
+      <div class="col-6 col-lg-3">
+        <div class="hm-trust-card">
+          <div class="hm-trust-icon bg-success-subtle text-success"><i class="bi bi-truck"></i></div>
+          <h6 class="fw-bold mb-1">সারা দেশে ডেলিভারি</h6>
+          <small class="text-muted">ঢাকা/কুমিল্লা ৯০৳ ও সারাদেশে ১২০৳</small>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="hm-trust-card">
+          <div class="hm-trust-icon bg-warning-subtle text-warning"><i class="bi bi-cash-coin"></i></div>
+          <h6 class="fw-bold mb-1">সহজ পেমেন্ট সুবিধা</h6>
+          <small class="text-muted">COD, bKash, Nagad, Rocket ও ব্যাংক</small>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="hm-trust-card">
+          <div class="hm-trust-icon bg-primary-subtle text-primary"><i class="bi bi-shield-check"></i></div>
+          <h6 class="fw-bold mb-1">১০০% অরিজিনাল পণ্য</h6>
+          <small class="text-muted">প্রতিটি পণ্য যাচাই করে ডেলিভারি</small>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="hm-trust-card">
+          <div class="hm-trust-icon bg-danger-subtle text-danger"><i class="bi bi-headset"></i></div>
+          <h6 class="fw-bold mb-1">সরাসরি সাপোর্ট</h6>
+          <small class="text-muted">WhatsApp: +8801794053799</small>
+        </div>
+      </div>
+    </section>
+  </main>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="/assets/js/layout.js"></script>
@@ -20,5 +371,155 @@
   <script src="/assets/js/store-data.js"></script>
   <script src="/assets/js/app.js"></script>
   <script src="/assets/js/admin.js"></script>
+  <script>
+    const homePage = {
+      featuredTab: 'all',
+      popupShown: false,
+
+      setTab(tab, btnEl) {
+        this.featuredTab = tab;
+        document.querySelectorAll('.hm-tab-chip').forEach((c) => c.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+        this.renderFeatured();
+      },
+
+      renderFeatured() {
+        const grid = document.getElementById('hm-featured-grid');
+        if (!grid) return;
+        let activeProds = (app.data.products || []).filter((p) => p.active !== false);
+        if (this.featuredTab === 'discount') {
+          activeProds = activeProds.filter((p) => Number(p.oldPrice || 0) > Number(p.price || 0));
+        } else if (this.featuredTab === 'digital') {
+          activeProds = activeProds.filter((p) => p.type === 'digital');
+        }
+        const items = activeProds.slice(0, 8);
+        grid.innerHTML = items.length
+          ? items.map((p) => app.renderProductCard(p)).join('')
+          : `<div class="col-12 text-center text-muted py-4">এই ক্যাটাগরিতে কোনো পণ্য পাওয়া যায়নি।</div>`;
+      },
+
+      render() {
+        const activeCats = (app.data.categories || []).filter((c) => c.active !== false);
+        const activeBanners = (app.data.banners || []).filter((b) => b.active !== false);
+        const activeProds = (app.data.products || []).filter((p) => p.active !== false);
+        const activeBrands = (app.data.brands || []).filter((b) => b.active !== false);
+
+        // Sidebar Categories
+        const sideCats = document.getElementById('hm-sidebar-cats');
+        if (sideCats) {
+          sideCats.innerHTML = activeCats.slice(0, 7).map((c) => {
+            const count = activeProds.filter((p) => p.category === c.name).length;
+            return `
+              <a class="list-group-item d-flex align-items-center justify-content-between" href="/products.html?cat=${encodeURIComponent(c.name)}">
+                <span><i class="bi ${c.icon || 'bi-tag'} me-2 text-success"></i>${escapeHtml(c.name)}</span>
+                <span class="badge bg-light text-dark border rounded-pill">${count}</span>
+              </a>`;
+          }).join('') + `
+            <a class="list-group-item text-success fw-bold" href="/categories.html">
+              <i class="bi bi-grid me-2"></i>All Categories &amp; Brands
+            </a>`;
+        }
+
+        // Hero Banners
+        const heroSlides = document.getElementById('hm-hero-slides');
+        if (heroSlides && activeBanners.length) {
+          heroSlides.innerHTML = activeBanners.map((b, idx) => `
+            <div class="carousel-item ${idx === 0 ? 'active' : ''} h-100">
+              <div class="hm-hero-slide h-100" style="background: ${b.bg || 'linear-gradient(135deg, #0D7A3E, #064E3B)'};">
+                <span class="badge bg-warning text-dark align-self-start mb-2">NAWADIR BD EXCLUSIVE</span>
+                <h2 class="fw-bold mb-2">${escapeHtml(b.title)}</h2>
+                <p class="opacity-90 mb-4">${escapeHtml(b.subtitle)}</p>
+                <div><a href="/products.html" class="btn nw-btn-orange px-4 hm-shimmer">${escapeHtml(b.cta || 'Shop Now')}</a></div>
+              </div>
+            </div>`).join('');
+        }
+
+        // Customer Card
+        const custCard = document.getElementById('hm-customer-card');
+        if (custCard) {
+          if (app.data.customer) {
+            custCard.innerHTML = `
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <i class="bi bi-person-check-fill fs-3 text-success"></i>
+                <div class="small">
+                  <div class="fw-bold">Hi, ${escapeHtml(app.data.customer.name)}</div>
+                  <div class="text-muted">স্বাগতম NAWADIR BD-তে</div>
+                </div>
+              </div>
+              <a href="/customer.html" class="btn nw-btn-green btn-sm w-100 fw-semibold">My Dashboard</a>`;
+          }
+        }
+
+        // Digital Counter
+        const prodCountEl = document.getElementById('hm-count-products');
+        if (prodCountEl) prodCountEl.setAttribute('data-count', activeProds.length || 0);
+        setTimeout(animateDigitalCounters, 60);
+
+        // Popular Categories
+        const popCats = document.getElementById('hm-pop-cats');
+        if (popCats) {
+          popCats.innerHTML = activeCats.slice(0, 6).map((c) => `
+            <div class="col-4 col-md-2">
+              <a class="nw-pop-cat" href="/products.html?cat=${encodeURIComponent(c.name)}">
+                <div class="nw-pop-circle"><i class="bi ${c.icon || 'bi-box'}"></i></div>
+                <div class="small fw-semibold">${escapeHtml(c.name)}</div>
+              </a>
+            </div>`).join('');
+        }
+
+        // Deals of the day
+        const dealsGrid = document.getElementById('hm-deals-grid');
+        if (dealsGrid) {
+          const deals = activeProds.filter((p) => p.isDeal).slice(0, 4);
+          const list = deals.length ? deals : activeProds.slice(0, 4);
+          dealsGrid.innerHTML = list.map((p) => app.renderProductCard(p)).join('');
+        }
+
+        // Featured Collection
+        this.renderFeatured();
+
+        // Brands Grid
+        const brandsGrid = document.getElementById('hm-brands-grid');
+        if (brandsGrid) {
+          brandsGrid.innerHTML = activeBrands.slice(0, 6).map((b) => `
+            <div class="col-6 col-sm-4 col-md-2">
+              <a href="/products.html?brand=${encodeURIComponent(b.name)}" class="hm-brand-pill">
+                <i class="bi bi-patch-check-fill text-success fs-5 d-block mb-1"></i>
+                <div class="fw-bold small text-truncate">${escapeHtml(b.name)}</div>
+              </a>
+            </div>`).join('');
+        }
+
+        // Countdown & Popup Ad
+        app.startDealCountdown();
+        if (!this.popupShown) {
+          this.popupShown = true;
+          setTimeout(() => {
+            const activePop = (app.data.popups || []).find((p) => p.active);
+            const modalEl = document.getElementById('popupAdModal');
+            if (activePop && modalEl) {
+              document.getElementById('popup-ad-title').textContent = activePop.title;
+              document.getElementById('popup-ad-body').innerHTML = `
+                <p class="mb-3">${escapeHtml(activePop.body)}</p>
+                ${activePop.code ? `<div class="p-2 bg-light border border-dashed rounded-3 fw-bold fs-5 text-success mb-3">${escapeHtml(activePop.code)}</div>` : ''}
+                <a href="/products.html" class="btn nw-btn-orange px-4">${escapeHtml(activePop.ctaText || 'Shop Now')}</a>`;
+              new bootstrap.Modal(modalEl).show();
+            }
+          }, 1100);
+        }
+      }
+    };
+
+    (function bindHomeLifecycle() {
+      const origRender = app.renderCurrentPage.bind(app);
+      app.renderCurrentPage = function () {
+        origRender();
+        homePage.render();
+      };
+      if (Array.isArray(app.data.products) && app.data.products.length > 0) {
+        homePage.render();
+      }
+    })();
+  </script>
 </body>
 </html>
