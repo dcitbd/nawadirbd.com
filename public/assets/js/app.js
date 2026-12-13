@@ -1,6 +1,6 @@
 /**
- * NAWADIR BD - Main Storefront, Customer Panel & Router
- * 100% Dynamic via Cloudflare Storage (/api/*) - No localStorage!
+ * NAWADIR BD - Multi-Page Storefront & Customer Panel Controller
+ * 100% Dynamic via Cloudflare Storage (/api/*) - Zero localStorage!
  */
 const app = {
   data: {
@@ -21,43 +21,44 @@ const app = {
     customer: null,
     admin: null
   },
-  currentRoute: 'home',
   filterState: { search: '', category: '', brand: '', sort: 'featured' },
   lastOrder: null,
   appliedCoupon: null,
   deferredPrompt: null,
-  popupShown: false,
   countdownInterval: null,
+
+  getQueryParam(key) {
+    return new URLSearchParams(window.location.search).get(key) || '';
+  },
 
   async init() {
     this.registerPWA();
+    this.filterState.search = this.getQueryParam('search');
+    this.filterState.category = this.getQueryParam('cat');
+    this.filterState.brand = this.getQueryParam('brand');
+
     await this.refreshBootstrap();
-    this.handleHashChange();
-    window.addEventListener('hashchange', () => this.handleHashChange());
+    this.renderCurrentPage();
     hideSmartLoader();
 
-    // Show active popup ad once per session
-    setTimeout(() => {
-      if (!this.popupShown && this.currentRoute === 'home') {
+    const page = document.body.dataset.page || 'home';
+    if (page === 'home') {
+      setTimeout(() => {
         const activePop = (this.data.popups || []).find((p) => p.active);
         if (activePop) {
-          this.popupShown = true;
           document.getElementById('popup-ad-title').textContent = activePop.title;
           document.getElementById('popup-ad-body').innerHTML = `
             <p class="mb-3">${escapeHtml(activePop.body)}</p>
             ${activePop.code ? `<div class="p-2 bg-light border border-dashed rounded-3 fw-bold fs-5 text-success mb-3">${escapeHtml(activePop.code)}</div>` : ''}
-            <button class="btn nw-btn-orange px-4" data-bs-dismiss="modal" onclick="app.navigate('products')">${escapeHtml(activePop.ctaText || 'Shop Now')}</button>
-          `;
+            <a href="/products.html" class="btn nw-btn-orange px-4">${escapeHtml(activePop.ctaText || 'Shop Now')}</a>`;
           new bootstrap.Modal(document.getElementById('popupAdModal')).show();
         }
-      }
-    }, 1200);
+      }, 1100);
+    }
   },
 
   registerPWA() {
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
-    }
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       this.deferredPrompt = e;
@@ -96,32 +97,28 @@ const app = {
 
     const catSel = document.getElementById('global-search-cat');
     if (catSel) {
-      const prev = catSel.value;
       catSel.innerHTML = `<option value="">All category</option>` +
-        (this.data.categories || []).filter((c) => c.active).map((c) => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
-      catSel.value = prev;
+        (this.data.categories || []).filter((c) => c.active).map((c) => `<option value="${escapeHtml(c.name)}" ${this.filterState.category === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
     }
+    const searchInput = document.getElementById('global-search-input');
+    if (searchInput && this.filterState.search) searchInput.value = this.filterState.search;
     this.renderCartSidebar();
   },
 
-  handleHashChange() {
-    const hash = (window.location.hash || '#home').replace(/^#/, '');
-    const [route, param] = hash.split('/');
-    this.navigate(route || 'home', param, false);
+  handleHeaderSearch(e) {
+    e.preventDefault();
+    const q = encodeURIComponent(document.getElementById('global-search-input').value.trim());
+    const cat = encodeURIComponent(document.getElementById('global-search-cat').value);
+    window.location.href = `/products.html?search=${q}&cat=${cat}`;
   },
 
-  navigate(route, param = null, updateHash = true) {
-    this.currentRoute = route;
-    if (updateHash) {
-      window.location.hash = param ? `#${route}/${param}` : `#${route}`;
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (this.countdownInterval) clearInterval(this.countdownInterval);
-
+  renderCurrentPage() {
+    const page = document.body.dataset.page || 'home';
     const root = document.getElementById('app-root');
     if (!root) return;
+    if (this.countdownInterval) clearInterval(this.countdownInterval);
 
-    switch (route) {
+    switch (page) {
       case 'home': root.innerHTML = this.viewHome(); this.startDealCountdown(); break;
       case 'products': root.innerHTML = this.viewProducts(); break;
       case 'cart': root.innerHTML = this.viewCart(); break;
@@ -129,25 +126,23 @@ const app = {
       case 'categories': root.innerHTML = this.viewCategories(); break;
       case 'contact': root.innerHTML = this.viewContact(); break;
       case 'terms': root.innerHTML = this.viewTerms(); break;
-      case 'login': root.innerHTML = this.viewAuth('login'); break;
-      case 'register': root.innerHTML = this.viewAuth('register'); break;
+      case 'login': root.innerHTML = this.viewAuth(this.getQueryParam('mode') || 'login'); break;
       case 'checkout': root.innerHTML = this.viewCheckout(); break;
       case 'order-success': root.innerHTML = this.viewOrderSuccess(); break;
       case 'vouchers': root.innerHTML = this.viewVouchers(); break;
-      case 'track': root.innerHTML = this.viewTrack(param); break;
-      case 'print': root.innerHTML = this.viewPrint(param); break;
-      case 'customer-panel': this.renderCustomerPanel(param || 'dashboard'); return;
-      case 'admin': adminPanel.render(param || 'dashboard'); return;
+      case 'track': root.innerHTML = this.viewTrack(this.getQueryParam('order')); break;
+      case 'print': root.innerHTML = this.viewPrint(this.getQueryParam('order')); break;
+      case 'customer': this.renderCustomerPanel(this.getQueryParam('tab') || 'dashboard'); return;
+      case 'admin-login':
+        if (this.data.admin) { window.location.href = '/admin.html'; return; }
+        root.innerHTML = adminPanel.viewLogin();
+        return;
+      case 'admin':
+        adminPanel.render(this.getQueryParam('tab') || 'dashboard');
+        return;
       default: root.innerHTML = this.view404(); break;
     }
     setTimeout(animateDigitalCounters, 60);
-  },
-
-  handleHeaderSearch(e) {
-    e.preventDefault();
-    this.filterState.search = document.getElementById('global-search-input').value.trim();
-    this.filterState.category = document.getElementById('global-search-cat').value;
-    this.navigate('products');
   },
 
   // ---------- CART & FAVOURITES ----------
@@ -174,15 +169,15 @@ const app = {
     if (this.data.cart[idx].qty <= 0) this.data.cart.splice(idx, 1);
     this.updateHeaderWidgets();
     await api.post('cart/update', { cart: this.data.cart });
-    if (this.currentRoute === 'cart') this.navigate('cart', null, false);
-    if (this.currentRoute === 'checkout') this.navigate('checkout', null, false);
+    const p = document.body.dataset.page;
+    if (p === 'cart' || p === 'checkout') this.renderCurrentPage();
   },
 
   async removeCartItem(idx) {
     this.data.cart.splice(idx, 1);
     this.updateHeaderWidgets();
     await api.post('cart/update', { cart: this.data.cart });
-    if (this.currentRoute === 'cart') this.navigate('cart', null, false);
+    if (document.body.dataset.page === 'cart') this.renderCurrentPage();
   },
 
   async toggleFavourite(productId) {
@@ -191,8 +186,8 @@ const app = {
       this.data.favourites = res.favourites;
       this.updateHeaderWidgets();
       showToast('Favourites updated!');
-      if (this.currentRoute === 'favourites') this.navigate('favourites', null, false);
-      else if (this.currentRoute === 'home' || this.currentRoute === 'products') this.navigate(this.currentRoute, null, false);
+      const p = document.body.dataset.page;
+      if (p === 'favourites' || p === 'home' || p === 'products') this.renderCurrentPage();
     }
   },
 
@@ -226,7 +221,6 @@ const app = {
     subEl.textContent = '৳' + total.toLocaleString();
   },
 
-  // ---------- PRODUCT CARD & QUICK VIEW ----------
   renderProductCard(p) {
     const isFav = (this.data.favourites || []).includes(p.id);
     const disc = p.oldPrice > p.price ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0;
@@ -237,7 +231,7 @@ const app = {
             ${disc > 0 ? `<span class="nw-discount-badge">-${disc}%</span>` : ''}
             ${p.type === 'digital' ? `<span class="badge bg-primary position-absolute bottom-0 start-0 m-2">Digital</span>` : ''}
             <div class="nw-card-actions">
-              <button class="nw-card-action-btn ${isFav ? 'active' : ''}" onclick="app.toggleFavourite('${p.id}')" title="Save to Favourite"><i class="bi bi-heart${isFav ? '-fill' : ''}"></i></button>
+              <button class="nw-card-action-btn ${isFav ? 'active' : ''}" onclick="app.toggleFavourite('${p.id}')" title="Save"><i class="bi bi-heart${isFav ? '-fill' : ''}"></i></button>
               <button class="nw-card-action-btn" onclick="app.openQuickView('${p.id}')" title="Quick View"><i class="bi bi-eye"></i></button>
             </div>
             <img src="${p.image}" alt="${escapeHtml(p.name)}" onclick="app.openQuickView('${p.id}')" style="cursor:pointer;" />
@@ -283,8 +277,7 @@ const app = {
           <p class="text-muted small">${escapeHtml(p.description)}</p>
           <div class="bg-light p-2 rounded-3 small mb-3"><strong>Specifications:</strong> ${escapeHtml(p.specs)}</div>
           ${p.variants && p.variants.length ? `
-            <div class="mb-3">
-              <label class="form-label small fw-bold">Select Variant:</label>
+            <div class="mb-3"><label class="form-label small fw-bold">Select Variant:</label>
               <select id="qv-variant-select" class="form-select form-select-sm" style="max-width:240px;">
                 ${p.variants.map((v) => `<option value="${escapeHtml(v.label)}">${escapeHtml(v.label)} (৳${v.price})</option>`).join('')}
               </select>
@@ -320,7 +313,6 @@ const app = {
     }
   },
 
-  // ---------- VIEWS ----------
   viewHome() {
     const activeCats = (this.data.categories || []).filter((c) => c.active);
     const activeBanners = (this.data.banners || []).filter((b) => b.active);
@@ -329,31 +321,29 @@ const app = {
     const featured = activeProds.slice(0, 8);
 
     return `
-      <!-- 3-Column Hero Section (Inspired by reference layout) -->
       <section class="nw-card p-3 mb-4">
         <div class="row g-3">
           <div class="col-lg-3 d-none d-lg-block nw-cat-sidebar">
             <div class="fw-bold small text-uppercase text-muted px-3 mb-2">Categories</div>
             <div class="list-group">
               ${activeCats.map((c) => `
-                <a class="list-group-item d-flex align-items-center justify-content-between" onclick="app.filterState.category='${escapeHtml(c.name)}'; app.navigate('products');">
+                <a class="list-group-item d-flex align-items-center justify-content-between" href="/products.html?cat=${encodeURIComponent(c.name)}">
                   <span><i class="bi ${c.icon || 'bi-tag'} me-2 text-success"></i>${escapeHtml(c.name)}</span>
                   <i class="bi bi-chevron-right small text-muted"></i>
                 </a>`).join('')}
-              <a class="list-group-item text-success fw-bold" onclick="app.navigate('categories')"><i class="bi bi-grid me-2"></i>All Categories & Brands</a>
+              <a class="list-group-item text-success fw-bold" href="/categories.html"><i class="bi bi-grid me-2"></i>All Categories & Brands</a>
             </div>
           </div>
-
           <div class="col-lg-6">
             <div id="heroCarousel" class="carousel slide h-100" data-bs-ride="carousel">
-              <div class="carousel-inner h-100 rounded-3">
+              <div class="carousel-inner h-100 rounded-4">
                 ${activeBanners.map((b, idx) => `
                   <div class="carousel-item ${idx === 0 ? 'active' : ''} h-100">
                     <div class="nw-hero-slide h-100" style="background:${b.bg || 'linear-gradient(135deg,#0D7A3E,#064E3B)'};">
                       <span class="badge bg-warning text-dark align-self-start mb-2">NAWADIR BD EXCLUSIVE</span>
                       <h2 class="fw-bold mb-2">${escapeHtml(b.title)}</h2>
                       <p class="opacity-90 mb-4">${escapeHtml(b.subtitle)}</p>
-                      <div><button class="btn nw-btn-orange px-4" onclick="app.navigate('${escapeHtml(b.link || 'products')}')">${escapeHtml(b.cta || 'Shop Now')}</button></div>
+                      <div><a href="/products.html" class="btn nw-btn-orange px-4">${escapeHtml(b.cta || 'Shop Now')}</a></div>
                     </div>
                   </div>`).join('')}
               </div>
@@ -361,36 +351,28 @@ const app = {
               <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next"><span class="carousel-control-next-icon"></span></button>
             </div>
           </div>
-
           <div class="col-lg-3 d-flex flex-column gap-2">
-            <div class="p-3 rounded-3 bg-primary-subtle border border-primary-subtle">
+            <div class="p-3 rounded-4 bg-primary-subtle border border-primary-subtle">
               <div class="d-flex align-items-center gap-2 mb-2">
                 <i class="bi bi-person-circle fs-3 text-primary"></i>
-                <div class="small">
-                  <div class="fw-bold">${this.data.customer ? 'Hi, ' + escapeHtml(this.data.customer.name) : 'Hi, Guest!'}</div>
-                  <div class="text-muted">Let's get started</div>
-                </div>
+                <div class="small"><div class="fw-bold">${this.data.customer ? 'Hi, ' + escapeHtml(this.data.customer.name) : 'Hi, Guest!'}</div><div class="text-muted">Let's get started</div></div>
               </div>
-              ${this.data.customer ? `
-                <button class="btn btn-primary btn-sm w-100" onclick="app.navigate('customer-panel')">My Dashboard</button>` : `
+              ${this.data.customer ? `<a href="/customer.html" class="btn btn-primary btn-sm w-100">My Dashboard</a>` : `
                 <div class="d-grid gap-1">
-                  <button class="btn btn-primary btn-sm" onclick="app.navigate('register')">Join Now</button>
-                  <button class="btn btn-light btn-sm" onclick="app.navigate('login')">Log In</button>
+                  <a href="/login.html?mode=register" class="btn btn-primary btn-sm">Join Now</a>
+                  <a href="/login.html" class="btn btn-light btn-sm">Log In</a>
                 </div>`}
             </div>
-            <div class="p-3 rounded-3 text-white" style="background:linear-gradient(135deg,#FF6B00,#EA580C); cursor:pointer;" onclick="app.navigate('vouchers')">
-              <div class="fw-bold">Get 10% OFF Voucher</div>
-              <small class="opacity-90">Use Code: NAWADIR10</small>
-            </div>
-            <div class="p-3 rounded-3 text-white flex-grow-1 d-flex flex-column justify-content-center" style="background:#1E293B; cursor:pointer;" onclick="app.navigate('contact')">
-              <div class="fw-bold small">Need Bulk or Custom Order?</div>
-              <small class="text-info">Request Quote Now →</small>
-            </div>
+            <a href="/vouchers.html" class="p-3 rounded-4 text-white text-decoration-none" style="background:linear-gradient(135deg,#FF6B00,#EA580C);">
+              <div class="fw-bold">Get 10% OFF Voucher</div><small class="opacity-90">Use Code: NAWADIR10</small>
+            </a>
+            <a href="/contact.html" class="p-3 rounded-4 text-white text-decoration-none flex-grow-1 d-flex flex-column justify-content-center" style="background:#1E293B;">
+              <div class="fw-bold small">Need Bulk or Custom Order?</div><small class="text-info">Request Quote Now →</small>
+            </a>
           </div>
         </div>
       </section>
 
-      <!-- Digital Animated Counters -->
       <section class="row g-3 mb-4">
         <div class="col-6 col-md-3"><div class="nw-digital-stat"><div class="stat-num" data-count="${activeProds.length}" data-suffix="+">0</div><div class="small text-light opacity-75">Quality Products</div></div></div>
         <div class="col-6 col-md-3"><div class="nw-digital-stat"><div class="stat-num" data-count="1250" data-suffix="+">0</div><div class="small text-light opacity-75">Happy Customers</div></div></div>
@@ -398,83 +380,54 @@ const app = {
         <div class="col-6 col-md-3"><div class="nw-digital-stat"><div class="stat-num" data-count="24" data-suffix="h">0</div><div class="small text-light opacity-75">Cumilla & Dhaka Express</div></div></div>
       </section>
 
-      <!-- Popular Categories (Circular Row) -->
       <section class="mb-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
           <h5 class="fw-bold mb-0">Popular Categories</h5>
-          <a href="#categories" class="text-success text-decoration-none small fw-semibold" onclick="app.navigate('categories')">See All →</a>
+          <a href="/categories.html" class="text-success text-decoration-none small fw-semibold">See All →</a>
         </div>
         <div class="row g-3 justify-content-center">
           ${activeCats.map((c) => `
-            <div class="col-4 col-md-2 nw-pop-cat" onclick="app.filterState.category='${escapeHtml(c.name)}'; app.navigate('products');">
-              <div class="nw-pop-circle"><i class="bi ${c.icon || 'bi-box'}"></i></div>
-              <div class="small fw-semibold">${escapeHtml(c.name)}</div>
+            <div class="col-4 col-md-2">
+              <a class="nw-pop-cat" href="/products.html?cat=${encodeURIComponent(c.name)}">
+                <div class="nw-pop-circle"><i class="bi ${c.icon || 'bi-box'}"></i></div>
+                <div class="small fw-semibold">${escapeHtml(c.name)}</div>
+              </a>
             </div>`).join('')}
         </div>
       </section>
 
-      <!-- Deals Of The Day with Live Digital Countdown -->
       <section class="nw-card p-3 p-md-4 mb-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
-          <div>
-            <h5 class="fw-bold mb-0"><i class="bi bi-lightning-charge-fill text-warning me-1"></i>Deals Of The Day</h5>
-            <small class="text-muted">Limited time flash discounts</small>
-          </div>
-          <div class="d-flex gap-2 align-items-center" id="deal-countdown">
+          <div><h5 class="fw-bold mb-0"><i class="bi bi-lightning-charge-fill text-warning me-1"></i>Deals Of The Day</h5><small class="text-muted">Limited time flash discounts</small></div>
+          <div class="d-flex gap-2 align-items-center">
             <div class="nw-timer-box"><span id="cd-d">04</span><small>Days</small></div>
             <div class="nw-timer-box"><span id="cd-h">13</span><small>Hour</small></div>
             <div class="nw-timer-box"><span id="cd-m">34</span><small>Min</small></div>
             <div class="nw-timer-box"><span id="cd-s">56</span><small>Sec</small></div>
           </div>
         </div>
-        <div class="row g-3">
-          ${deals.map((p) => this.renderProductCard(p)).join('')}
-        </div>
+        <div class="row g-3">${deals.map((p) => this.renderProductCard(p)).join('')}</div>
       </section>
 
-      <!-- Today's Featured Products -->
       <section class="mb-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
           <h5 class="fw-bold mb-0">Today's Featured Collection</h5>
-          <button class="btn btn-sm btn-outline-success" onclick="app.navigate('products')">View All Products</button>
+          <a href="/products.html" class="btn btn-sm btn-outline-success">View All Products</a>
         </div>
-        <div class="row g-3">
-          ${featured.map((p) => this.renderProductCard(p)).join('')}
-        </div>
-      </section>
-
-      <!-- Dual Promo Banners -->
-      <section class="row g-3 mb-4">
-        <div class="col-md-6">
-          <div class="p-4 rounded-4 text-white d-flex justify-content-between align-items-center" style="background:linear-gradient(135deg,#BE185D,#831843);">
-            <div><span class="badge bg-light text-dark mb-2">30% OFF</span><h4 class="fw-bold">Women's Makeup & Beauty</h4><button class="btn btn-warning btn-sm fw-bold mt-2" onclick="app.filterState.category='Women\'s Beauty'; app.navigate('products');">Order Now</button></div>
-            <i class="bi bi-gem fs-1 opacity-50"></i>
-          </div>
-        </div>
-        <div class="col-md-6">
-          <div class="p-4 rounded-4 text-white d-flex justify-content-between align-items-center" style="background:linear-gradient(135deg,#0F172A,#334155);">
-            <div><span class="badge bg-success mb-2">BEST SELLER</span><h4 class="fw-bold">Men's Grooming & Gadgets</h4><button class="btn nw-btn-orange btn-sm mt-2" onclick="app.filterState.category='Men\'s Grooming'; app.navigate('products');">Order Now</button></div>
-            <i class="bi bi-stars fs-1 opacity-50"></i>
-          </div>
-        </div>
-      </section>
-    `;
+        <div class="row g-3">${featured.map((p) => this.renderProductCard(p)).join('')}</div>
+      </section>`;
   },
 
   startDealCountdown() {
     const end = new Date(this.data.siteSettings.dealEndTime || (Date.now() + 4 * 86400000)).getTime();
     const tick = () => {
       const diff = Math.max(0, end - Date.now());
-      const d = Math.floor(diff / 86400000);
-      const h = Math.floor((diff % 86400000) / 3600000);
-      const m = Math.floor((diff % 3600000) / 60000);
-      const s = Math.floor((diff % 60000) / 1000);
       const elD = document.getElementById('cd-d');
       if (!elD) return;
-      elD.textContent = String(d).padStart(2, '0');
-      document.getElementById('cd-h').textContent = String(h).padStart(2, '0');
-      document.getElementById('cd-m').textContent = String(m).padStart(2, '0');
-      document.getElementById('cd-s').textContent = String(s).padStart(2, '0');
+      elD.textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
+      document.getElementById('cd-h').textContent = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
+      document.getElementById('cd-m').textContent = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+      document.getElementById('cd-s').textContent = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
     };
     tick();
     this.countdownInterval = setInterval(tick, 1000);
@@ -498,30 +451,28 @@ const app = {
           <div class="nw-card p-3">
             <h6 class="fw-bold mb-3">Filters</h6>
             <label class="form-label small fw-semibold">Category</label>
-            <select class="form-select form-select-sm mb-3" onchange="app.filterState.category=this.value; app.navigate('products', null, false);">
+            <select class="form-select form-select-sm mb-3" onchange="app.filterState.category=this.value; app.renderCurrentPage();">
               <option value="">All Categories</option>
               ${(this.data.categories || []).map((c) => `<option value="${escapeHtml(c.name)}" ${category === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
             </select>
             <label class="form-label small fw-semibold">Brand</label>
-            <select class="form-select form-select-sm mb-3" onchange="app.filterState.brand=this.value; app.navigate('products', null, false);">
+            <select class="form-select form-select-sm mb-3" onchange="app.filterState.brand=this.value; app.renderCurrentPage();">
               <option value="">All Brands</option>
               ${(this.data.brands || []).map((b) => `<option value="${escapeHtml(b.name)}" ${brand === b.name ? 'selected' : ''}>${escapeHtml(b.name)}</option>`).join('')}
             </select>
-            <button class="btn btn-outline-secondary btn-sm w-100" onclick="app.filterState={search:'',category:'',brand:'',sort:'featured'}; app.navigate('products', null, false);">Reset Filters</button>
+            <a href="/products.html" class="btn btn-outline-secondary btn-sm w-100">Reset Filters</a>
           </div>
         </div>
         <div class="col-lg-9">
           <div class="d-flex justify-content-between align-items-center mb-3">
             <h5 class="fw-bold mb-0">Products (${list.length})</h5>
-            <select class="form-select form-select-sm" style="width:180px;" onchange="app.filterState.sort=this.value; app.navigate('products', null, false);">
+            <select class="form-select form-select-sm" style="width:180px;" onchange="app.filterState.sort=this.value; app.renderCurrentPage();">
               <option value="featured" ${sort === 'featured' ? 'selected' : ''}>Featured</option>
               <option value="low" ${sort === 'low' ? 'selected' : ''}>Price: Low to High</option>
               <option value="high" ${sort === 'high' ? 'selected' : ''}>Price: High to Low</option>
             </select>
           </div>
-          <div class="row g-3">
-            ${list.length ? list.map((p) => this.renderProductCard(p)).join('') : '<div class="col-12 text-center py-5 text-muted">No products match your filter.</div>'}
-          </div>
+          <div class="row g-3">${list.length ? list.map((p) => this.renderProductCard(p)).join('') : '<div class="col-12 text-center py-5 text-muted">No products match your filter.</div>'}</div>
         </div>
       </div>`;
   },
@@ -532,25 +483,23 @@ const app = {
     return `
       <div class="nw-card p-4">
         <h4 class="fw-bold mb-4"><i class="bi bi-cart3 text-success me-2"></i>Shopping Cart</h4>
-        ${cart.length === 0 ? `<div class="text-center py-5"><p class="text-muted">Your cart is empty.</p><button class="btn nw-btn-orange" onclick="app.navigate('products')">Browse Products</button></div>` : `
+        ${cart.length === 0 ? `<div class="text-center py-5"><p class="text-muted">Your cart is empty.</p><a href="/products.html" class="btn nw-btn-orange">Browse Products</a></div>` : `
           <div class="table-responsive">
             <table class="table align-middle">
               <thead><tr><th>Product</th><th>Price</th><th>Quantity</th><th>Total</th><th></th></tr></thead>
-              <tbody>
-                ${cart.map((it, idx) => `
-                  <tr>
-                    <td><div class="d-flex align-items-center gap-2"><img src="${it.image}" style="width:48px;height:48px;object-fit:contain;" /><div><div class="fw-bold">${escapeHtml(it.name)}</div><small class="text-muted">${escapeHtml(it.variant || 'Standard')}</small></div></div></td>
-                    <td>৳${Number(it.price).toLocaleString()}</td>
-                    <td><div class="btn-group btn-group-sm"><button class="btn btn-outline-secondary" onclick="app.updateCartQty(${idx},-1)">-</button><span class="btn btn-light disabled">${it.qty}</span><button class="btn btn-outline-secondary" onclick="app.updateCartQty(${idx},1)">+</button></div></td>
-                    <td class="fw-bold text-success">৳${(it.price * it.qty).toLocaleString()}</td>
-                    <td><button class="btn btn-sm btn-outline-danger" onclick="app.removeCartItem(${idx})"><i class="bi bi-trash"></i></button></td>
-                  </tr>`).join('')}
-              </tbody>
+              <tbody>${cart.map((it, idx) => `
+                <tr>
+                  <td><div class="d-flex align-items-center gap-2"><img src="${it.image}" style="width:48px;height:48px;object-fit:contain;" /><div><div class="fw-bold">${escapeHtml(it.name)}</div><small class="text-muted">${escapeHtml(it.variant || 'Standard')}</small></div></div></td>
+                  <td>৳${Number(it.price).toLocaleString()}</td>
+                  <td><div class="btn-group btn-group-sm"><button class="btn btn-outline-secondary" onclick="app.updateCartQty(${idx},-1)">-</button><span class="btn btn-light disabled">${it.qty}</span><button class="btn btn-outline-secondary" onclick="app.updateCartQty(${idx},1)">+</button></div></td>
+                  <td class="fw-bold text-success">৳${(it.price * it.qty).toLocaleString()}</td>
+                  <td><button class="btn btn-sm btn-outline-danger" onclick="app.removeCartItem(${idx})"><i class="bi bi-trash"></i></button></td>
+                </tr>`).join('')}</tbody>
             </table>
           </div>
           <div class="d-flex justify-content-between align-items-center mt-3">
             <div class="fs-5 fw-bold">Subtotal: <span class="text-success">৳${subtotal.toLocaleString()}</span></div>
-            <button class="btn nw-btn-orange px-4" onclick="app.navigate('checkout')">Proceed to Order Form →</button>
+            <a href="/checkout.html" class="btn nw-btn-orange px-4">Proceed to Order Form →</a>
           </div>`}
       </div>`;
   },
@@ -558,109 +507,69 @@ const app = {
   viewFavourites() {
     const favIds = this.data.favourites || [];
     const list = (this.data.products || []).filter((p) => favIds.includes(p.id));
-    return `
-      <h4 class="fw-bold mb-3"><i class="bi bi-heart-fill text-danger me-2"></i>Saved Favourites (${list.length})</h4>
+    return `<h4 class="fw-bold mb-3"><i class="bi bi-heart-fill text-danger me-2"></i>Saved Favourites (${list.length})</h4>
       <div class="row g-3">${list.length ? list.map((p) => this.renderProductCard(p)).join('') : '<div class="col-12 nw-card p-5 text-center text-muted">No saved items yet.</div>'}</div>`;
   },
 
   viewCategories() {
     return `
       <h4 class="fw-bold mb-3">All Categories & Sub-Categories</h4>
-      <div class="row g-3 mb-5">
-        ${(this.data.categories || []).filter((c) => c.active).map((c) => `
-          <div class="col-md-4">
-            <div class="nw-card p-3 h-100">
-              <h6 class="fw-bold text-success"><i class="bi ${c.icon || 'bi-tag'} me-2"></i>${escapeHtml(c.name)}</h6>
-              <div class="small text-muted mb-2"><strong>Sub:</strong> ${(c.subCategories || []).join(', ')}</div>
-              <div class="small text-muted mb-3"><strong>Child:</strong> ${(c.childCategories || []).join(', ')}</div>
-              <button class="btn btn-sm btn-outline-success" onclick="app.filterState.category='${escapeHtml(c.name)}'; app.navigate('products');">Browse Category</button>
-            </div>
-          </div>`).join('')}
-      </div>
+      <div class="row g-3 mb-5">${(this.data.categories || []).filter((c) => c.active).map((c) => `
+        <div class="col-md-4"><div class="nw-card p-3 h-100">
+          <h6 class="fw-bold text-success"><i class="bi ${c.icon || 'bi-tag'} me-2"></i>${escapeHtml(c.name)}</h6>
+          <div class="small text-muted mb-2"><strong>Sub:</strong> ${(c.subCategories || []).join(', ')}</div>
+          <div class="small text-muted mb-3"><strong>Child:</strong> ${(c.childCategories || []).join(', ')}</div>
+          <a href="/products.html?cat=${encodeURIComponent(c.name)}" class="btn btn-sm btn-outline-success">Browse Category</a>
+        </div></div>`).join('')}</div>
       <h4 class="fw-bold mb-3">Official Brands</h4>
-      <div class="row g-3">
-        ${(this.data.brands || []).filter((b) => b.active).map((b) => `
-          <div class="col-6 col-md-3">
-            <div class="nw-card p-3 text-center fw-bold" style="cursor:pointer;" onclick="app.filterState.brand='${escapeHtml(b.name)}'; app.navigate('products');">${escapeHtml(b.name)}</div>
-          </div>`).join('')}
-      </div>`;
+      <div class="row g-3">${(this.data.brands || []).filter((b) => b.active).map((b) => `
+        <div class="col-6 col-md-3"><a href="/products.html?brand=${encodeURIComponent(b.name)}" class="nw-card p-3 text-center fw-bold d-block text-decoration-none text-dark">${escapeHtml(b.name)}</a></div>`).join('')}</div>`;
   },
 
   viewVouchers() {
     const active = (this.data.vouchers || []).filter((v) => v.active);
-    return `
-      <h4 class="fw-bold mb-3"><i class="bi bi-ticket-perforated text-danger me-2"></i>Active Vouchers & Coupons</h4>
-      <div class="row g-3">
-        ${active.map((v) => `
-          <div class="col-md-4">
-            <div class="nw-card p-4 border-success">
-              <span class="badge bg-success mb-2">${v.type === 'percent' ? v.value + '% OFF' : '৳' + v.value + ' OFF'}</span>
-              <h5 class="fw-bold">${escapeHtml(v.title || v.code)}</h5>
-              <p class="small text-muted mb-2">Min Order: ৳${v.minOrder} • Expires: ${v.expires}</p>
-              <div class="d-flex gap-2">
-                <input class="form-control form-control-sm fw-bold text-center" readonly value="${escapeHtml(v.code)}" />
-                <button class="btn nw-btn-orange btn-sm" onclick="navigator.clipboard.writeText('${escapeHtml(v.code)}'); showToast('Copied ${escapeHtml(v.code)}!');">Copy</button>
-              </div>
-            </div>
-          </div>`).join('')}
-      </div>`;
+    return `<h4 class="fw-bold mb-3"><i class="bi bi-ticket-perforated text-danger me-2"></i>Active Vouchers & Coupons</h4>
+      <div class="row g-3">${active.map((v) => `
+        <div class="col-md-4"><div class="nw-card p-4 border-success">
+          <span class="badge bg-success mb-2">${v.type === 'percent' ? v.value + '% OFF' : '৳' + v.value + ' OFF'}</span>
+          <h5 class="fw-bold">${escapeHtml(v.title || v.code)}</h5>
+          <p class="small text-muted mb-2">Min Order: ৳${v.minOrder} • Expires: ${v.expires}</p>
+          <div class="d-flex gap-2"><input class="form-control form-control-sm fw-bold text-center" readonly value="${escapeHtml(v.code)}" />
+            <button class="btn nw-btn-orange btn-sm" onclick="navigator.clipboard.writeText('${escapeHtml(v.code)}'); showToast('Copied ${escapeHtml(v.code)}!');">Copy</button></div>
+        </div></div>`).join('')}</div>`;
   },
 
   viewCheckout() {
     const cart = this.data.cart || [];
-    if (cart.length === 0) return `<div class="nw-card p-5 text-center"><h5>Your cart is empty!</h5><button class="btn nw-btn-orange mt-2" onclick="app.navigate('products')">Shop Now</button></div>`;
+    if (cart.length === 0) return `<div class="nw-card p-5 text-center"><h5>Your cart is empty!</h5><a href="/products.html" class="btn nw-btn-orange mt-2">Shop Now</a></div>`;
     const areas = (this.data.deliveryAreas || []).filter((d) => d.active);
     const pms = (this.data.paymentMethods || []).filter((m) => m.active);
     const subtotal = cart.reduce((s, i) => s + Number(i.price) * Number(i.qty), 0);
 
     return `
       <div class="row g-4">
-        <div class="col-lg-7">
-          <div class="nw-card p-4">
-            <h4 class="fw-bold mb-3">Order Form (Checkout)</h4>
-            <form id="checkout-form" onsubmit="app.submitOrder(event)">
-              <div class="row g-3">
-                <div class="col-md-6"><label class="form-label small fw-bold">Full Name *</label><input required name="customerName" class="form-control" value="${escapeHtml(this.data.customer?.name || '')}" onchange="app.captureIncompleteOrder()" /></div>
-                <div class="col-md-6"><label class="form-label small fw-bold">Phone Number *</label><input required name="phone" class="form-control" placeholder="01XXXXXXXXX" value="${escapeHtml(this.data.customer?.phone || '')}" onchange="app.captureIncompleteOrder()" /></div>
-                <div class="col-md-6"><label class="form-label small fw-bold">Email (Optional)</label><input type="email" name="email" class="form-control" value="${escapeHtml(this.data.customer?.email || '')}" /></div>
-                <div class="col-md-6">
-                  <label class="form-label small fw-bold">Delivery Area *</label>
-                  <select name="deliveryArea" id="co-area" class="form-select" onchange="app.recalcCheckoutTotal()">
-                    ${areas.map((a) => `<option value="${escapeHtml(a.name)}" data-fee="${a.fee}">${escapeHtml(a.name)} (৳${a.fee})</option>`).join('')}
-                  </select>
-                </div>
-                <div class="col-12"><label class="form-label small fw-bold">Full Delivery Address *</label><textarea required name="address" class="form-control" rows="2" onchange="app.captureIncompleteOrder()">${escapeHtml(this.data.customer?.address || '')}</textarea></div>
-                <div class="col-12">
-                  <label class="form-label small fw-bold">Payment Method *</label>
-                  <select name="paymentMethod" id="co-pm" class="form-select" onchange="app.showPaymentDetails()">
-                    ${pms.map((m) => `<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)}</option>`).join('')}
-                  </select>
-                  <div id="co-pm-info" class="alert alert-info small mt-2 mb-0">${escapeHtml(pms[0]?.details || '')}</div>
-                </div>
-                <div class="col-12" id="co-txid-wrap" style="display:none;">
-                  <label class="form-label small fw-bold">Transaction ID / Sender Number</label>
-                  <input name="txId" class="form-control" placeholder="Enter Bkash/Nagad/Rocket/Bank TxID" />
-                </div>
-                <div class="col-12"><button type="submit" class="btn nw-btn-orange w-100 py-2 fw-bold fs-5">Confirm Order</button></div>
-              </div>
-            </form>
-          </div>
-        </div>
-        <div class="col-lg-5">
-          <div class="nw-card p-4">
-            <h5 class="fw-bold mb-3">Order Summary</h5>
-            ${cart.map((i) => `<div class="d-flex justify-content-between small py-1 border-bottom"><span>${escapeHtml(i.name)} × ${i.qty}</span><strong>৳${(i.price * i.qty).toLocaleString()}</strong></div>`).join('')}
-            <div class="input-group input-group-sm my-3">
-              <input id="co-coupon" class="form-control" placeholder="Voucher Code (e.g. NAWADIR10)" />
-              <button class="btn btn-outline-success" type="button" onclick="app.applyCheckoutCoupon()">Apply</button>
-            </div>
-            <div class="d-flex justify-content-between small mb-1"><span>Subtotal</span><strong id="co-sub">৳${subtotal.toLocaleString()}</strong></div>
-            <div class="d-flex justify-content-between small mb-1 text-danger"><span>Discount</span><strong id="co-disc">-৳0</strong></div>
-            <div class="d-flex justify-content-between small mb-2"><span>Delivery Fee</span><strong id="co-fee">৳${areas[0]?.fee || 90}</strong></div>
-            <hr />
-            <div class="d-flex justify-content-between fs-4 fw-bold text-success"><span>Total</span><span id="co-total">৳${(subtotal + Number(areas[0]?.fee || 90)).toLocaleString()}</span></div>
-          </div>
-        </div>
+        <div class="col-lg-7"><div class="nw-card p-4"><h4 class="fw-bold mb-3">Order Form (Checkout)</h4>
+          <form id="checkout-form" onsubmit="app.submitOrder(event)"><div class="row g-3">
+            <div class="col-md-6"><label class="form-label small fw-bold">Full Name *</label><input required name="customerName" class="form-control" value="${escapeHtml(this.data.customer?.name || '')}" onchange="app.captureIncompleteOrder()" /></div>
+            <div class="col-md-6"><label class="form-label small fw-bold">Phone Number *</label><input required name="phone" class="form-control" placeholder="01XXXXXXXXX" value="${escapeHtml(this.data.customer?.phone || '')}" onchange="app.captureIncompleteOrder()" /></div>
+            <div class="col-md-6"><label class="form-label small fw-bold">Email</label><input type="email" name="email" class="form-control" value="${escapeHtml(this.data.customer?.email || '')}" /></div>
+            <div class="col-md-6"><label class="form-label small fw-bold">Delivery Area *</label>
+              <select name="deliveryArea" id="co-area" class="form-select" onchange="app.recalcCheckoutTotal()">${areas.map((a) => `<option value="${escapeHtml(a.name)}" data-fee="${a.fee}">${escapeHtml(a.name)} (৳${a.fee})</option>`).join('')}</select></div>
+            <div class="col-12"><label class="form-label small fw-bold">Full Delivery Address *</label><textarea required name="address" class="form-control" rows="2" onchange="app.captureIncompleteOrder()">${escapeHtml(this.data.customer?.address || '')}</textarea></div>
+            <div class="col-12"><label class="form-label small fw-bold">Payment Method *</label>
+              <select name="paymentMethod" id="co-pm" class="form-select" onchange="app.showPaymentDetails()">${pms.map((m) => `<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)}</option>`).join('')}</select>
+              <div id="co-pm-info" class="alert alert-info small mt-2 mb-0">${escapeHtml(pms[0]?.details || '')}</div></div>
+            <div class="col-12" id="co-txid-wrap" style="display:none;"><label class="form-label small fw-bold">Transaction ID / Sender Number</label><input name="txId" class="form-control" placeholder="Enter TxID" /></div>
+            <div class="col-12"><button type="submit" class="btn nw-btn-orange w-100 py-2 fw-bold fs-5">Confirm Order</button></div>
+          </div></form></div></div>
+        <div class="col-lg-5"><div class="nw-card p-4"><h5 class="fw-bold mb-3">Order Summary</h5>
+          ${cart.map((i) => `<div class="d-flex justify-content-between small py-1 border-bottom"><span>${escapeHtml(i.name)} × ${i.qty}</span><strong>৳${(i.price * i.qty).toLocaleString()}</strong></div>`).join('')}
+          <div class="input-group input-group-sm my-3"><input id="co-coupon" class="form-control" placeholder="Voucher Code (e.g. NAWADIR10)" /><button class="btn btn-outline-success" type="button" onclick="app.applyCheckoutCoupon()">Apply</button></div>
+          <div class="d-flex justify-content-between small mb-1"><span>Subtotal</span><strong id="co-sub">৳${subtotal.toLocaleString()}</strong></div>
+          <div class="d-flex justify-content-between small mb-1 text-danger"><span>Discount</span><strong id="co-disc">-৳0</strong></div>
+          <div class="d-flex justify-content-between small mb-2"><span>Delivery Fee</span><strong id="co-fee">৳${areas[0]?.fee || 90}</strong></div>
+          <hr /><div class="d-flex justify-content-between fs-4 fw-bold text-success"><span>Total</span><span id="co-total">৳${(subtotal + Number(areas[0]?.fee || 90)).toLocaleString()}</span></div>
+        </div></div>
       </div>`;
   },
 
@@ -696,13 +605,7 @@ const app = {
   async captureIncompleteOrder() {
     const f = document.getElementById('checkout-form');
     if (!f) return;
-    await api.post('orders/incomplete', {
-      customerName: f.customerName.value,
-      phone: f.phone.value,
-      deliveryArea: f.deliveryArea.value,
-      address: f.address.value,
-      items: this.data.cart
-    });
+    await api.post('orders/incomplete', { customerName: f.customerName.value, phone: f.phone.value, deliveryArea: f.deliveryArea.value, address: f.address.value, items: this.data.cart });
   },
 
   async submitOrder(e) {
@@ -710,153 +613,110 @@ const app = {
     const f = e.target;
     showSmartLoader();
     const res = await api.post('orders/create', {
-      customerName: f.customerName.value,
-      phone: f.phone.value,
-      email: f.email.value,
-      deliveryArea: f.deliveryArea.value,
-      address: f.address.value,
-      paymentMethod: f.paymentMethod.value,
-      txId: f.txId ? f.txId.value : '',
-      couponCode: this.appliedCoupon ? this.appliedCoupon.code : '',
-      items: this.data.cart
+      customerName: f.customerName.value, phone: f.phone.value, email: f.email.value,
+      deliveryArea: f.deliveryArea.value, address: f.address.value, paymentMethod: f.paymentMethod.value,
+      txId: f.txId ? f.txId.value : '', couponCode: this.appliedCoupon ? this.appliedCoupon.code : '', items: this.data.cart
     });
     hideSmartLoader();
     if (res.ok) {
-      this.lastOrder = res.order;
-      this.appliedCoupon = null;
-      await this.refreshBootstrap();
-      this.navigate('order-success');
-    } else {
-      showToast(res.error || 'Order failed', 'danger');
-    }
+      window.location.href = `/order-success.html?order=${encodeURIComponent(res.order.id)}`;
+    } else showToast(res.error || 'Order failed', 'danger');
   },
 
   viewOrderSuccess() {
-    const o = this.lastOrder;
-    if (!o) return `<div class="nw-card p-5 text-center"><h4>No recent order found.</h4><button class="btn nw-btn-orange mt-2" onclick="app.navigate('home')">Go Home</button></div>`;
+    const oid = this.getQueryParam('order');
+    if (!oid) return `<div class="nw-card p-5 text-center"><h4>No order specified.</h4><a href="/index.html" class="btn nw-btn-orange mt-2">Go Home</a></div>`;
     return `
       <div class="nw-card p-5 text-center mx-auto" style="max-width:640px;">
         <div class="display-1 text-success mb-3"><i class="bi bi-check-circle-fill"></i></div>
         <h3 class="fw-bold">Order Confirmed!</h3>
-        <p class="text-muted">Thank you, <strong>${escapeHtml(o.customerName)}</strong>. Your Order ID is <span class="badge bg-dark fs-6">${escapeHtml(o.id)}</span></p>
-        <div class="alert alert-success small">Total Payable: <strong>৳${Number(o.total).toLocaleString()}</strong> • Delivery: ${escapeHtml(o.deliveryArea)}</div>
+        <p class="text-muted">Your Order ID is <span class="badge bg-dark fs-6">${escapeHtml(oid)}</span></p>
         <div class="d-flex justify-content-center gap-2 mt-4">
-          <button class="btn btn-dark" onclick="app.navigate('print', '${escapeHtml(o.id)}')"><i class="bi bi-printer me-1"></i> Print Invoice</button>
-          <button class="btn btn-outline-success" onclick="app.navigate('track', '${escapeHtml(o.id)}')"><i class="bi bi-truck me-1"></i> Track Order</button>
-          <button class="btn nw-btn-orange" onclick="app.navigate('home')">Continue Shopping</button>
+          <a href="/print.html?order=${encodeURIComponent(oid)}" class="btn btn-dark"><i class="bi bi-printer me-1"></i> Print Invoice</a>
+          <a href="/track.html?order=${encodeURIComponent(oid)}" class="btn btn-outline-success"><i class="bi bi-truck me-1"></i> Track Order</a>
+          <a href="/index.html" class="btn nw-btn-orange">Continue Shopping</a>
         </div>
       </div>`;
   },
 
   viewTrack(prefill = '') {
+    if (prefill) setTimeout(() => this.runTrackSearch(null, prefill), 80);
     return `
       <div class="nw-card p-4 mx-auto" style="max-width:720px;">
         <h4 class="fw-bold mb-3"><i class="bi bi-truck text-success me-2"></i>Smart Order Tracking</h4>
         <form class="input-group mb-4" onsubmit="app.runTrackSearch(event)">
-          <input id="track-query" class="form-control" placeholder="Enter Order ID (e.g. NW-2026-1001) or Phone Number..." value="${escapeHtml(prefill || '')}" />
+          <input id="track-query" class="form-control" placeholder="Enter Order ID (e.g. NW-2026-1001) or Phone..." value="${escapeHtml(prefill || '')}" />
           <button class="btn nw-btn-orange px-4">Track Now</button>
         </form>
         <div id="track-results"></div>
       </div>`;
   },
 
-  async runTrackSearch(e) {
-    e.preventDefault();
-    const q = document.getElementById('track-query').value.trim();
+  async runTrackSearch(e, directQuery = null) {
+    if (e) e.preventDefault();
+    const q = directQuery || document.getElementById('track-query').value.trim();
     if (!q) return;
     const res = await api.get('orders/track?q=' + encodeURIComponent(q));
     const el = document.getElementById('track-results');
-    if (!res.ok || !res.orders.length) {
-      el.innerHTML = `<div class="alert alert-warning">No order found matching "${escapeHtml(q)}".</div>`;
-      return;
-    }
+    if (!res.ok || !res.orders.length) { el.innerHTML = `<div class="alert alert-warning">No order found matching "${escapeHtml(q)}".</div>`; return; }
     const steps = ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered'];
     el.innerHTML = res.orders.map((o) => {
       const currIdx = steps.indexOf(o.status);
-      return `
-        <div class="border rounded-3 p-3 mb-3">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <div><strong class="fs-5">${escapeHtml(o.id)}</strong> <span class="badge bg-success ms-2">${escapeHtml(o.status)}</span></div>
-            <button class="btn btn-sm btn-outline-dark" onclick="app.navigate('print', '${escapeHtml(o.id)}')"><i class="bi bi-printer"></i> Print</button>
-          </div>
-          <div class="d-flex justify-content-between mb-3">
-            ${steps.map((st, idx) => `<div class="nw-track-step ${idx <= currIdx ? 'done' : ''}"><div class="nw-track-dot">${idx <= currIdx ? '✓' : idx + 1}</div><small>${st}</small></div>`).join('')}
-          </div>
-          <div class="small text-muted">Customer: ${escapeHtml(o.customerName)} • Area: ${escapeHtml(o.deliveryArea)} • Total: ৳${Number(o.total).toLocaleString()}</div>
-        </div>`;
+      return `<div class="border rounded-4 p-3 mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div><strong class="fs-5">${escapeHtml(o.id)}</strong> <span class="badge bg-success ms-2">${escapeHtml(o.status)}</span></div>
+          <a href="/print.html?order=${encodeURIComponent(o.id)}" class="btn btn-sm btn-outline-dark"><i class="bi bi-printer"></i> Print</a>
+        </div>
+        <div class="d-flex justify-content-between mb-3">${steps.map((st, idx) => `<div class="nw-track-step ${idx <= currIdx ? 'done' : ''}"><div class="nw-track-dot">${idx <= currIdx ? '✓' : idx + 1}</div><small>${st}</small></div>`).join('')}</div>
+        <div class="small text-muted">Customer: ${escapeHtml(o.customerName)} • Area: ${escapeHtml(o.deliveryArea)} • Total: ৳${Number(o.total).toLocaleString()}</div>
+      </div>`;
     }).join('');
   },
 
   viewPrint(orderId) {
-    const o = this.lastOrder && this.lastOrder.id === orderId ? this.lastOrder : null;
-    setTimeout(async () => {
-      if (!o && orderId) {
-        const res = await api.get('orders/track?q=' + encodeURIComponent(orderId));
-        if (res.ok && res.orders[0]) {
-          this.lastOrder = res.orders[0];
-          this.navigate('print', orderId, false);
-        }
-      }
-    }, 50);
-    if (!o) return `<div class="nw-card p-5 text-center">Loading invoice...</div>`;
+    if (!this.lastOrder && orderId) {
+      api.get('orders/track?q=' + encodeURIComponent(orderId)).then((res) => {
+        if (res.ok && res.orders[0]) { this.lastOrder = res.orders[0]; this.renderCurrentPage(); }
+      });
+      return `<div class="nw-card p-5 text-center">Loading invoice...</div>`;
+    }
+    const o = this.lastOrder;
+    if (!o) return `<div class="nw-card p-5 text-center">Invoice not found.</div>`;
     return `
       <div class="nw-card p-4 p-md-5 mx-auto" id="print-invoice-area" style="max-width:780px;">
         <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
-          <div class="d-flex align-items-center gap-2">
-            <img src="/assets/img/logo.jpg" style="width:54px;height:54px;border-radius:8px;" />
-            <div><h4 class="fw-bold text-success mb-0">NAWADIR BD</h4><small class="text-muted">Paduar Bazar, Cumilla & Gulistan, Dhaka</small></div>
-          </div>
+          <div class="d-flex align-items-center gap-2"><img src="/assets/img/logo.jpg" style="width:54px;height:54px;border-radius:8px;" />
+            <div><h4 class="fw-bold text-success mb-0">NAWADIR BD</h4><small class="text-muted">Paduar Bazar, Cumilla & Gulistan, Dhaka</small></div></div>
           <div class="text-end"><h5 class="fw-bold mb-0">INVOICE</h5><small>Order: ${escapeHtml(o.id)}</small><br/><small>${new Date(o.createdAt).toLocaleDateString()}</small></div>
         </div>
         <div class="row mb-4 small">
           <div class="col-6"><strong>Billed To:</strong><br/>${escapeHtml(o.customerName)}<br/>${escapeHtml(o.phone)}<br/>${escapeHtml(o.address)} (${escapeHtml(o.deliveryArea)})</div>
           <div class="col-6 text-end"><strong>Payment:</strong> ${escapeHtml(o.paymentMethod)}<br/><strong>Status:</strong> ${escapeHtml(o.paymentStatus)}</div>
         </div>
-        <table class="table table-bordered small">
-          <thead class="table-light"><tr><th>Item</th><th>Qty</th><th class="text-end">Price</th><th class="text-end">Total</th></tr></thead>
+        <table class="table table-bordered small"><thead class="table-light"><tr><th>Item</th><th>Qty</th><th class="text-end">Price</th><th class="text-end">Total</th></tr></thead>
           <tbody>${o.items.map((it) => `<tr><td>${escapeHtml(it.name)} ${it.variant ? '(' + escapeHtml(it.variant) + ')' : ''}</td><td>${it.qty}</td><td class="text-end">৳${it.price}</td><td class="text-end">৳${it.price * it.qty}</td></tr>`).join('')}</tbody>
         </table>
-        <div class="text-end small">
-          <div>Subtotal: ৳${o.subtotal}</div>
-          <div>Discount: -৳${o.discount || 0}</div>
-          <div>Delivery Fee: ৳${o.deliveryFee}</div>
-          <div class="fs-5 fw-bold text-success mt-1">Grand Total: ৳${o.total}</div>
-        </div>
-        <div class="text-center mt-4 no-print">
-          <button class="btn btn-dark px-4" onclick="window.print()"><i class="bi bi-printer me-1"></i> Print Now</button>
-        </div>
+        <div class="text-end small"><div>Subtotal: ৳${o.subtotal}</div><div>Discount: -৳${o.discount || 0}</div><div>Delivery Fee: ৳${o.deliveryFee}</div><div class="fs-5 fw-bold text-success mt-1">Grand Total: ৳${o.total}</div></div>
+        <div class="text-center mt-4 no-print"><button class="btn btn-dark px-4" onclick="window.print()"><i class="bi bi-printer me-1"></i> Print Now</button></div>
       </div>`;
   },
 
   viewContact() {
     return `
       <div class="row g-4">
-        <div class="col-md-5">
-          <div class="nw-card p-4 h-100">
-            <h4 class="fw-bold text-success mb-3">NAWADIR BD Branches</h4>
-            <p class="small"><strong>Branch 1:</strong> Paduar Bazar, Cumilla, Bangladesh</p>
-            <p class="small"><strong>Branch 2:</strong> Gulistan, Dhaka, Bangladesh</p>
-            <p class="small"><strong>WhatsApp:</strong> +8801794053799 / +8801928899572</p>
-            <p class="small"><strong>Email:</strong> abdullahsaymon2@gmail.com</p>
-            <hr />
-            <h6 class="fw-bold">Delivery Fees</h6>
-            <ul class="small text-muted mb-0"><li>In Cumilla: ৳90</li><li>In Dhaka: ৳90</li><li>Whole Bangladesh: ৳120</li></ul>
-          </div>
-        </div>
-        <div class="col-md-7">
-          <div class="nw-card p-4">
-            <h4 class="fw-bold mb-3">Contact / Custom Order Request</h4>
-            <form onsubmit="app.submitCustomOrder(event)">
-              <div class="row g-3">
-                <div class="col-md-6"><input required name="customerName" class="form-control" placeholder="Your Name *" /></div>
-                <div class="col-md-6"><input required name="phone" class="form-control" placeholder="Phone / WhatsApp *" /></div>
-                <div class="col-12"><input type="email" name="email" class="form-control" placeholder="Email Address" /></div>
-                <div class="col-12"><textarea required name="details" rows="4" class="form-control" placeholder="Describe your custom order, bulk request, or inquiry..."></textarea></div>
-                <div class="col-12"><button class="btn nw-btn-orange px-4">Send Request</button></div>
-              </div>
-            </form>
-          </div>
-        </div>
+        <div class="col-md-5"><div class="nw-card p-4 h-100"><h4 class="fw-bold text-success mb-3">NAWADIR BD Branches</h4>
+          <p class="small"><strong>Branch 1:</strong> Paduar Bazar, Cumilla, Bangladesh</p><p class="small"><strong>Branch 2:</strong> Gulistan, Dhaka, Bangladesh</p>
+          <p class="small"><strong>WhatsApp:</strong> +8801794053799 / +8801928899572</p><p class="small"><strong>Email:</strong> abdullahsaymon2@gmail.com</p>
+          <hr /><h6 class="fw-bold">Delivery Fees</h6><ul class="small text-muted mb-0"><li>In Cumilla: ৳90</li><li>In Dhaka: ৳90</li><li>Whole Bangladesh: ৳120</li></ul>
+        </div></div>
+        <div class="col-md-7"><div class="nw-card p-4"><h4 class="fw-bold mb-3">Contact / Custom Order Request</h4>
+          <form onsubmit="app.submitCustomOrder(event)"><div class="row g-3">
+            <div class="col-md-6"><input required name="customerName" class="form-control" placeholder="Your Name *" /></div>
+            <div class="col-md-6"><input required name="phone" class="form-control" placeholder="Phone / WhatsApp *" /></div>
+            <div class="col-12"><input type="email" name="email" class="form-control" placeholder="Email Address" /></div>
+            <div class="col-12"><textarea required name="details" rows="4" class="form-control" placeholder="Describe your custom order or inquiry..."></textarea></div>
+            <div class="col-12"><button class="btn nw-btn-orange px-4">Send Request</button></div>
+          </div></form></div></div>
       </div>`;
   },
 
@@ -864,31 +724,23 @@ const app = {
     e.preventDefault();
     const f = e.target;
     const res = await api.post('custom-orders/create', { customerName: f.customerName.value, phone: f.phone.value, email: f.email.value, details: f.details.value });
-    if (res.ok) {
-      f.reset();
-      showToast('Custom order / message sent! Our team will contact you soon.');
-    }
+    if (res.ok) { f.reset(); showToast('Custom order / message sent!'); }
   },
 
   viewTerms() {
-    return `
-      <div class="nw-card p-4 p-md-5">
-        <h3 class="fw-bold mb-3">Terms & Conditions — NAWADIR BD</h3>
-        <p class="text-muted">Welcome to NAWADIR BD ("সেরা পণ্য, সেরা দাম, সেরা অভিজ্ঞতা।"). By placing an order, you agree to the following policies:</p>
-        <ul>
-          <li><strong>Delivery Charges:</strong> In Cumilla ৳90, In Dhaka ৳90, Whole Bangladesh ৳120.</li>
-          <li><strong>Payment Verification:</strong> Bkash, Nagad, Rocket, and Bank transfers are verified before dispatch. Cash On Delivery is available nationwide.</li>
-          <li><strong>Returns & Exchange:</strong> Unopened or defective products can be reported within 48 hours of delivery via WhatsApp (+8801794053799).</li>
-        </ul>
-      </div>`;
+    return `<div class="nw-card p-4 p-md-5"><h3 class="fw-bold mb-3">Terms & Conditions — NAWADIR BD</h3>
+      <p class="text-muted">Welcome to NAWADIR BD ("সেরা পণ্য, সেরা দাম, সেরা অভিজ্ঞতা।").</p>
+      <ul><li><strong>Delivery Charges:</strong> In Cumilla ৳90, In Dhaka ৳90, Whole Bangladesh ৳120.</li>
+      <li><strong>Payment Verification:</strong> Bkash, Nagad, Rocket, and Bank transfers are verified before dispatch. Cash On Delivery is available nationwide.</li>
+      <li><strong>Returns:</strong> Defective products can be reported within 48 hours of delivery via WhatsApp (+8801794053799).</li></ul></div>`;
   },
 
   viewAuth(mode = 'login') {
     return `
       <div class="nw-card p-4 mx-auto" style="max-width:440px;">
         <ul class="nav nav-pills nav-fill mb-3">
-          <li class="nav-item"><a class="nav-link ${mode === 'login' ? 'active bg-success' : ''}" onclick="app.navigate('login')">Login</a></li>
-          <li class="nav-item"><a class="nav-link ${mode === 'register' ? 'active bg-success' : ''}" onclick="app.navigate('register')">Register</a></li>
+          <li class="nav-item"><a class="nav-link ${mode === 'login' ? 'active bg-success' : ''}" href="/login.html?mode=login">Login</a></li>
+          <li class="nav-item"><a class="nav-link ${mode === 'register' ? 'active bg-success' : ''}" href="/login.html?mode=register">Register</a></li>
         </ul>
         <form onsubmit="app.handleCustomerAuth(event, '${mode}')">
           ${mode === 'register' ? `<div class="mb-3"><label class="form-label small fw-bold">Full Name</label><input required name="name" class="form-control" /></div>
@@ -903,68 +755,48 @@ const app = {
   async handleCustomerAuth(e, mode) {
     e.preventDefault();
     const f = e.target;
-    const payload = mode === 'login'
-      ? { email: f.email.value, password: f.password.value }
-      : { name: f.name.value, phone: f.phone.value, email: f.email.value, password: f.password.value };
+    const payload = mode === 'login' ? { email: f.email.value, password: f.password.value } : { name: f.name.value, phone: f.phone.value, email: f.email.value, password: f.password.value };
     const res = await api.post(mode === 'login' ? 'auth/login' : 'auth/register', payload);
-    if (res.ok) {
-      this.data.customer = res.customer;
-      showToast('Welcome, ' + res.customer.name);
-      this.navigate('customer-panel');
-    } else showToast(res.error || 'Authentication failed', 'danger');
+    if (res.ok) window.location.href = '/customer.html';
+    else showToast(res.error || 'Authentication failed', 'danger');
   },
 
   async renderCustomerPanel(tab = 'dashboard') {
     const root = document.getElementById('app-root');
-    if (!this.data.customer) {
-      root.innerHTML = this.viewAuth('login');
-      return;
-    }
+    if (!this.data.customer) { root.innerHTML = this.viewAuth('login'); return; }
     const ordRes = await api.get('customer/orders');
     const orders = ordRes.ok ? ordRes.orders : [];
     const totalSpent = orders.reduce((s, o) => s + Number(o.total || 0), 0);
 
     root.innerHTML = `
       <div class="row g-4">
-        <div class="col-lg-3">
-          <div class="nw-panel-sidebar">
-            <h6 class="fw-bold text-white mb-3">${escapeHtml(this.data.customer.name)}</h6>
-            <nav class="nav flex-column">
-              <a class="nav-link ${tab === 'dashboard' ? 'active' : ''}" onclick="app.renderCustomerPanel('dashboard')"><i class="bi bi-speedometer2 me-2"></i>Digital Dashboard</a>
-              <a class="nav-link ${tab === 'orders' ? 'active' : ''}" onclick="app.renderCustomerPanel('orders')"><i class="bi bi-bag-check me-2"></i>Orders (${orders.length})</a>
-              <a class="nav-link" onclick="app.navigate('cart')"><i class="bi bi-cart3 me-2"></i>Cart</a>
-              <a class="nav-link" onclick="app.navigate('favourites')"><i class="bi bi-heart me-2"></i>Favourite</a>
-              <a class="nav-link ${tab === 'settings' ? 'active' : ''}" onclick="app.renderCustomerPanel('settings')"><i class="bi bi-gear me-2"></i>Settings</a>
-              <a class="nav-link text-danger mt-3" onclick="api.post('auth/logout').then(()=>{app.data.customer=null; app.navigate('home');})"><i class="bi bi-box-arrow-left me-2"></i>Logout</a>
-            </nav>
-          </div>
-        </div>
+        <div class="col-lg-3"><div class="nw-panel-sidebar">
+          <h6 class="fw-bold text-white mb-3">${escapeHtml(this.data.customer.name)}</h6>
+          <nav class="nav flex-column">
+            <a class="nav-link ${tab === 'dashboard' ? 'active' : ''}" href="/customer.html?tab=dashboard"><span><i class="bi bi-speedometer2 me-2"></i>Digital Dashboard</span></a>
+            <a class="nav-link ${tab === 'orders' ? 'active' : ''}" href="/customer.html?tab=orders"><span><i class="bi bi-bag-check me-2"></i>Orders (${orders.length})</span></a>
+            <a class="nav-link" href="/cart.html"><span><i class="bi bi-cart3 me-2"></i>Cart</span></a>
+            <a class="nav-link" href="/favourites.html"><span><i class="bi bi-heart me-2"></i>Favourite</span></a>
+            <a class="nav-link ${tab === 'settings' ? 'active' : ''}" href="/customer.html?tab=settings"><span><i class="bi bi-gear me-2"></i>Settings</span></a>
+            <a class="nav-link text-danger mt-3" onclick="api.post('auth/logout').then(()=>{window.location.href='/index.html';})"><span><i class="bi bi-box-arrow-left me-2"></i>Logout</span></a>
+          </nav></div></div>
         <div class="col-lg-9">
-          ${tab === 'dashboard' ? `
-            <div class="row g-3 mb-4">
-              <div class="col-md-4"><div class="nw-digital-stat"><div class="stat-num" data-count="${orders.length}">0</div><div class="small">Total Orders</div></div></div>
-              <div class="col-md-4"><div class="nw-digital-stat"><div class="stat-num" data-count="${totalSpent}" data-prefix="৳">0</div><div class="small">Total Spent</div></div></div>
-              <div class="col-md-4"><div class="nw-digital-stat"><div class="stat-num" data-count="${(this.data.favourites || []).length}">0</div><div class="small">Saved Favourites</div></div></div>
-            </div>` : ''}
-          ${tab === 'orders' || tab === 'dashboard' ? `
-            <div class="nw-card p-4">
-              <h5 class="fw-bold mb-3">My Orders</h5>
-              <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Order ID</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody>
-                ${orders.map((o) => `<tr><td>${escapeHtml(o.id)}</td><td>৳${o.total}</td><td><span class="badge bg-success">${escapeHtml(o.status)}</span></td><td><button class="btn btn-xs btn-outline-dark" onclick="app.navigate('track','${escapeHtml(o.id)}')">Track</button> <button class="btn btn-xs btn-outline-primary" onclick="app.navigate('print','${escapeHtml(o.id)}')">Print</button></td></tr>`).join('') || '<tr><td colspan="4" class="text-muted">No orders yet.</td></tr>'}
-              </tbody></table></div>
-            </div>` : ''}
-          ${tab === 'settings' ? `
-            <div class="nw-card p-4">
-              <h5 class="fw-bold mb-3">Profile Settings</h5>
-              <form onsubmit="app.saveCustomerProfile(event)">
-                <div class="row g-3">
-                  <div class="col-md-6"><label class="form-label small">Name</label><input name="name" class="form-control" value="${escapeHtml(this.data.customer.name)}" /></div>
-                  <div class="col-md-6"><label class="form-label small">Phone</label><input name="phone" class="form-control" value="${escapeHtml(this.data.customer.phone)}" /></div>
-                  <div class="col-12"><label class="form-label small">Address</label><input name="address" class="form-control" value="${escapeHtml(this.data.customer.address)}" /></div>
-                  <div class="col-12"><button class="btn nw-btn-orange">Save Changes</button></div>
-                </div>
-              </form>
-            </div>` : ''}
+          ${tab === 'dashboard' ? `<div class="row g-3 mb-4">
+            <div class="col-md-4"><div class="nw-digital-stat"><div class="stat-num" data-count="${orders.length}">0</div><div class="small">Total Orders</div></div></div>
+            <div class="col-md-4"><div class="nw-digital-stat"><div class="stat-num" data-count="${totalSpent}" data-prefix="৳">0</div><div class="small">Total Spent</div></div></div>
+            <div class="col-md-4"><div class="nw-digital-stat"><div class="stat-num" data-count="${(this.data.favourites || []).length}">0</div><div class="small">Saved Favourites</div></div></div>
+          </div>` : ''}
+          ${tab === 'orders' || tab === 'dashboard' ? `<div class="nw-card p-4"><h5 class="fw-bold mb-3">My Orders</h5>
+            <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Order ID</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody>
+              ${orders.map((o) => `<tr><td>${escapeHtml(o.id)}</td><td>৳${o.total}</td><td><span class="badge bg-success">${escapeHtml(o.status)}</span></td><td><a href="/track.html?order=${encodeURIComponent(o.id)}" class="btn btn-xs btn-outline-dark">Track</a> <a href="/print.html?order=${encodeURIComponent(o.id)}" class="btn btn-xs btn-outline-primary">Print</a></td></tr>`).join('') || '<tr><td colspan="4" class="text-muted">No orders yet.</td></tr>'}
+            </tbody></table></div></div>` : ''}
+          ${tab === 'settings' ? `<div class="nw-card p-4"><h5 class="fw-bold mb-3">Profile Settings</h5>
+            <form onsubmit="app.saveCustomerProfile(event)"><div class="row g-3">
+              <div class="col-md-6"><label class="form-label small">Name</label><input name="name" class="form-control" value="${escapeHtml(this.data.customer.name)}" /></div>
+              <div class="col-md-6"><label class="form-label small">Phone</label><input name="phone" class="form-control" value="${escapeHtml(this.data.customer.phone)}" /></div>
+              <div class="col-12"><label class="form-label small">Address</label><input name="address" class="form-control" value="${escapeHtml(this.data.customer.address)}" /></div>
+              <div class="col-12"><button class="btn nw-btn-orange">Save Changes</button></div>
+            </div></form></div>` : ''}
         </div>
       </div>`;
     setTimeout(animateDigitalCounters, 50);
@@ -974,14 +806,11 @@ const app = {
     e.preventDefault();
     const f = e.target;
     const res = await api.put('customer/profile', { name: f.name.value, phone: f.phone.value, address: f.address.value });
-    if (res.ok) {
-      this.data.customer = res.customer;
-      showToast('Profile updated!');
-    }
+    if (res.ok) { this.data.customer = res.customer; showToast('Profile updated!'); }
   },
 
   view404() {
-    return `<div class="nw-card p-5 text-center"><h1 class="display-1 fw-bold text-orange">404</h1><h4>Page Not Found</h4><button class="btn nw-btn-orange mt-3" onclick="app.navigate('home')">Back to Home</button></div>`;
+    return `<div class="nw-card p-5 text-center"><h1 class="display-1 fw-bold" style="color:var(--nw-orange);">404</h1><h4>Page Not Found</h4><a href="/index.html" class="btn nw-btn-orange mt-3">Back to Home</a></div>`;
   }
 };
 

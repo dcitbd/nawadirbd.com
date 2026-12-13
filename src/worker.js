@@ -374,7 +374,13 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) {
-      return env.ASSETS.fetch(request);
+      const res = await env.ASSETS.fetch(request);
+      if (res.status === 404 && !url.pathname.includes('.')) {
+        const notFoundUrl = new URL('/404.html', url.origin);
+        const nfRes = await env.ASSETS.fetch(new Request(notFoundUrl, request));
+        return new Response(nfRes.body, { status: 404, headers: nfRes.headers });
+      }
+      return res;
     }
     return handleApiRequest(request, env);
   }
