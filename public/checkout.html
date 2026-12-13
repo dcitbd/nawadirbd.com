@@ -1,24 +1,293 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Order Form (Checkout) — NAWADIR BD</title>
+  <title>অর্ডার ফর্ম (Checkout) — NAWADIR BD</title>
   <meta name="theme-color" content="#0D7A3E" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/jpeg" href="/assets/img/logo.jpg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <link href="/assets/css/style.css" rel="stylesheet" />
+  <style>
+    .checkout-hero {
+      background: linear-gradient(135deg, #0F172A 0%, #064E3B 55%, #0D7A3E 100%);
+      border-radius: 20px;
+      padding: 28px;
+      color: #fff;
+      box-shadow: 0 18px 40px rgba(6, 78, 59, 0.22);
+    }
+    .co-card {
+      background: #fff;
+      border: 1px solid #E2E8F0;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+      transition: box-shadow 0.25s ease;
+    }
+    .co-card:hover { box-shadow: 0 14px 32px rgba(15, 23, 42, 0.08); }
+    .pm-select-card {
+      border: 1.5px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      background: #F8FAFC;
+    }
+    .pm-select-card:hover { border-color: #10B981; background: #ECFDF5; }
+    .pm-select-card.active {
+      border-color: #FF6B00;
+      background: #FFF7ED;
+      box-shadow: 0 6px 16px rgba(255, 107, 0, 0.14);
+    }
+    .step-badge {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: linear-gradient(135deg, #10B981, #0D7A3E);
+      color: #fff; font-weight: 800; font-size: 0.85rem;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+  </style>
 </head>
-<body data-page="checkout">
-  <main id="app-root" class="container my-3 my-md-4 fade-in-up"></main>
+<body data-page="static-checkout">
+  <main class="container my-4 fade-in-up">
+    <!-- Checkout Digital Hero -->
+    <section class="checkout-hero mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <span class="badge bg-warning text-dark px-3 py-1 rounded-pill mb-2 fw-bold">নিরাপদ ও দ্রুত চেকআউট</span>
+          <h2 class="fw-bold mb-1">অর্ডার সম্পন্ন করুন (Order Form)</h2>
+          <p class="small opacity-90 mb-0">সঠিক তথ্য দিন—অর্ডার সম্পন্ন হলেই ভাউচার ও পিডিএফ ইনভয়েস আপনার মেইলে চলে যাবে।</p>
+        </div>
+        <div class="d-flex gap-2 small">
+          <div class="bg-white bg-opacity-10 px-3 py-2 rounded-3 text-center"><strong>কুমিল্লা</strong><br/>৯০৳</div>
+          <div class="bg-white bg-opacity-10 px-3 py-2 rounded-3 text-center"><strong>ঢাকা</strong><br/>৯০৳</div>
+          <div class="bg-white bg-opacity-10 px-3 py-2 rounded-3 text-center"><strong>সারাদেশ</strong><br/>১২০৳</div>
+        </div>
+      </div>
+    </section>
+
+    <div id="checkout-container">
+      <div class="text-center py-5"><div class="spinner-border text-success"></div></div>
+    </div>
+  </main>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="/assets/js/layout.js"></script>
   <script src="/assets/js/api.js"></script>
   <script src="/assets/js/store-data.js"></script>
   <script src="/assets/js/app.js"></script>
-  <script src="/assets/js/admin.js"></script>
+  <script>
+    let coState = {
+      cart: [],
+      areas: [],
+      pms: [],
+      vouchers: [],
+      selectedArea: null,
+      selectedPm: null,
+      appliedVoucher: null
+    };
+
+    async function initCheckoutPage() {
+      const res = await api.get('bootstrap');
+      if (!res || !res.ok) return;
+
+      coState.cart = res.cart || [];
+      coState.areas = (res.deliveryAreas || []).filter((d) => d.active);
+      coState.pms = (res.paymentMethods || []).filter((m) => m.active);
+      coState.vouchers = (res.vouchers || []).filter((v) => v.active);
+      coState.selectedArea = coState.areas[0] || { name: 'In Cumilla', fee: 90 };
+      coState.selectedPm = coState.pms[0] || { name: 'Cash On Delivery', type: 'cod', details: 'Pay cash upon delivery.' };
+
+      const wrap = document.getElementById('checkout-container');
+      if (!coState.cart.length) {
+        wrap.innerHTML = `
+          <div class="co-card text-center py-5">
+            <i class="bi bi-cart-x display-3 text-muted"></i>
+            <h4 class="fw-bold mt-3">আপনার কার্ট বর্তমানে খালি!</h4>
+            <p class="text-muted small">অর্ডার করতে প্রথমে আপনার পছন্দের পণ্য কার্টে যোগ করুন।</p>
+            <a href="/products.html" class="btn nw-btn-orange px-4">প্রোডাক্ট দেখুন →</a>
+          </div>`;
+        return;
+      }
+
+      const cust = res.customer || {};
+      wrap.innerHTML = `
+        <form id="static-co-form" onsubmit="submitStaticCheckout(event)">
+          <div class="row g-4">
+            <!-- Left Form Column -->
+            <div class="col-lg-7">
+              <!-- Step 1: Customer Info -->
+              <div class="co-card mb-4">
+                <h5 class="fw-bold mb-3 d-flex align-items-center gap-2"><span class="step-badge">১</span> গ্রাহকের তথ্য</h5>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label small fw-bold">পূর্ণ নাম *</label>
+                    <input required name="customerName" class="form-control" placeholder="আপনার নাম" value="${escapeHtml(cust.name || '')}" onchange="saveIncompleteDraft()" />
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small fw-bold">মোবাইল নম্বর *</label>
+                    <input required name="phone" class="form-control" placeholder="01XXXXXXXXX" value="${escapeHtml(cust.phone || '')}" onchange="saveIncompleteDraft()" />
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small fw-bold">ইমেইল (ভাউচার ও পিডিএফ ইনভয়েস পাওয়ার জন্য)</label>
+                    <input type="email" name="email" class="form-control" placeholder="example@gmail.com" value="${escapeHtml(cust.email || '')}" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Step 2: Delivery Area & Address -->
+              <div class="co-card mb-4">
+                <h5 class="fw-bold mb-3 d-flex align-items-center gap-2"><span class="step-badge">২</span> ডেলিভারি এলাকা ও ঠিকানা</h5>
+                <div class="row g-2 mb-3">
+                  ${coState.areas.map((a, idx) => `
+                    <div class="col-md-4">
+                      <div class="pm-select-card ${idx === 0 ? 'active' : ''}" id="area-card-${idx}" onclick="selectDeliveryArea(${idx})">
+                        <div class="fw-bold small">${escapeHtml(a.name)}</div>
+                        <div class="text-success fw-bold">৳${a.fee}</div>
+                        <small class="text-muted">${escapeHtml(a.eta || '')}</small>
+                      </div>
+                    </div>`).join('')}
+                </div>
+                <label class="form-label small fw-bold">সম্পূর্ণ ডেলিভারি ঠিকানা *</label>
+                <textarea required name="address" class="form-control" rows="2" placeholder="বাড়ি নং, রোড, এলাকা, থানা, জেলা..." onchange="saveIncompleteDraft()">${escapeHtml(cust.address || '')}</textarea>
+              </div>
+
+              <!-- Step 3: Payment Method Cards -->
+              <div class="co-card">
+                <h5 class="fw-bold mb-3 d-flex align-items-center gap-2"><span class="step-badge">৩</span> পেমেন্ট মেথড নির্বাচন করুন</h5>
+                <div class="row g-2 mb-3">
+                  ${coState.pms.map((m, idx) => `
+                    <div class="col-6 col-md-4">
+                      <div class="pm-select-card ${idx === 0 ? 'active' : ''}" id="pm-card-${idx}" onclick="selectPaymentMethod(${idx})">
+                        <div class="fw-bold small">${escapeHtml(m.name)}</div>
+                        <small class="text-muted">${m.type === 'cod' ? 'হাতে পেয়ে টাকা' : m.type === 'mobile' ? 'মোবাইল ব্যাংকিং' : 'ব্যাংক ট্রান্সফার'}</small>
+                      </div>
+                    </div>`).join('')}
+                </div>
+                <div id="co-pm-details-box" class="alert alert-success small mb-3">${escapeHtml(coState.selectedPm.details || '')}</div>
+                <div id="co-tx-box" style="display:${coState.selectedPm.type !== 'cod' ? 'block' : 'none'};">
+                  <label class="form-label small fw-bold">Transaction ID / প্রেরকের নম্বর *</label>
+                  <input name="txId" id="co-txid-input" class="form-control" placeholder="পেমেন্টের পর প্রাপ্ত TxID বা নম্বর লিখুন" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Order Summary Column -->
+            <div class="col-lg-5">
+              <div class="co-card position-sticky" style="top: 86px;">
+                <h5 class="fw-bold mb-3"><i class="bi bi-bag-check-fill text-success me-2"></i>অর্ডার সামারি (${coState.cart.length}টি পণ্য)</h5>
+                <div class="d-grid gap-2 mb-3" style="max-height: 290px; overflow-y: auto;">
+                  ${coState.cart.map((it) => `
+                    <div class="d-flex align-items-center justify-content-between p-2 rounded-3 bg-light border">
+                      <div class="d-flex align-items-center gap-2">
+                        <img src="${it.image}" style="width:48px;height:48px;object-fit:contain;border-radius:8px;background:#fff;" />
+                        <div class="small">
+                          <div class="fw-bold text-truncate" style="max-width:170px;">${escapeHtml(it.name)}</div>
+                          <small class="text-muted">${it.variant ? escapeHtml(it.variant) + ' • ' : ''}৳${it.price} × ${it.qty}</small>
+                        </div>
+                      </div>
+                      <strong class="text-success small">৳${(Number(it.price) * Number(it.qty)).toLocaleString()}</strong>
+                    </div>`).join('')}
+                </div>
+
+                <!-- Coupon Box -->
+                <div class="input-group input-group-sm mb-3">
+                  <input id="co-voucher-input" class="form-control" placeholder="ভাউচার কোড (যেমন: NAWADIR10)" />
+                  <button type="button" class="btn nw-btn-green" onclick="applyStaticVoucher()">Apply</button>
+                </div>
+
+                <div class="d-flex justify-content-between small mb-1"><span>সাবটোটাল</span><strong id="sum-sub">৳0</strong></div>
+                <div class="d-flex justify-content-between small mb-1 text-danger"><span>ডিসকাউন্ট</span><strong id="sum-disc">-৳0</strong></div>
+                <div class="d-flex justify-content-between small mb-2"><span>ডেলিভারি চার্জ (<span id="sum-area-name"></span>)</span><strong id="sum-fee">৳90</strong></div>
+                <hr />
+                <div class="d-flex justify-content-between fs-4 fw-bold text-success mb-3"><span>সর্বমোট</span><span id="sum-total">৳0</span></div>
+
+                <button type="submit" class="btn nw-btn-orange w-100 py-3 fw-bold fs-5">
+                  <i class="bi bi-check2-circle me-2"></i>অর্ডার কনফার্ম করুন
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>`;
+
+      updateCheckoutTotals();
+    }
+
+    function selectDeliveryArea(idx) {
+      coState.selectedArea = coState.areas[idx];
+      coState.areas.forEach((_, i) => document.getElementById(`area-card-${i}`)?.classList.toggle('active', i === idx));
+      updateCheckoutTotals();
+    }
+
+    function selectPaymentMethod(idx) {
+      coState.selectedPm = coState.pms[idx];
+      coState.pms.forEach((_, i) => document.getElementById(`pm-card-${i}`)?.classList.toggle('active', i === idx));
+      document.getElementById('co-pm-details-box').textContent = coState.selectedPm.details || '';
+      document.getElementById('co-tx-box').style.display = coState.selectedPm.type !== 'cod' ? 'block' : 'none';
+    }
+
+    function applyStaticVoucher() {
+      const code = document.getElementById('co-voucher-input').value.trim().toUpperCase();
+      const v = coState.vouchers.find((vc) => vc.code.toUpperCase() === code);
+      if (!v) return showToast('সঠিক ভাউচার কোড দিন!', 'danger');
+      coState.appliedVoucher = v;
+      showToast(`ভাউচার "${v.code}" যুক্ত হয়েছে!`);
+      updateCheckoutTotals();
+    }
+
+    function updateCheckoutTotals() {
+      const subtotal = coState.cart.reduce((s, i) => s + Number(i.price) * Number(i.qty), 0);
+      const fee = Number(coState.selectedArea?.fee || 90);
+      let disc = 0;
+      if (coState.appliedVoucher && subtotal >= Number(coState.appliedVoucher.minOrder || 0)) {
+        disc = coState.appliedVoucher.type === 'percent'
+          ? Math.round((subtotal * Number(coState.appliedVoucher.value)) / 100)
+          : Number(coState.appliedVoucher.value);
+      }
+      document.getElementById('sum-sub').textContent = '৳' + subtotal.toLocaleString();
+      document.getElementById('sum-disc').textContent = '-৳' + disc.toLocaleString();
+      document.getElementById('sum-area-name').textContent = coState.selectedArea?.name || '';
+      document.getElementById('sum-fee').textContent = '৳' + fee;
+      document.getElementById('sum-total').textContent = '৳' + Math.max(0, subtotal - disc + fee).toLocaleString();
+    }
+
+    async function saveIncompleteDraft() {
+      const f = document.getElementById('static-co-form');
+      if (!f) return;
+      await api.post('orders/incomplete', {
+        customerName: f.customerName.value,
+        phone: f.phone.value,
+        deliveryArea: coState.selectedArea?.name || '',
+        address: f.address.value,
+        items: coState.cart
+      });
+    }
+
+    async function submitStaticCheckout(e) {
+      e.preventDefault();
+      const f = e.target;
+      showSmartLoader();
+      const res = await api.post('orders/create', {
+        customerName: f.customerName.value,
+        phone: f.phone.value,
+        email: f.email.value,
+        deliveryArea: coState.selectedArea?.name || 'In Cumilla',
+        address: f.address.value,
+        paymentMethod: coState.selectedPm?.name || 'Cash On Delivery',
+        txId: f.txId ? f.txId.value : '',
+        couponCode: coState.appliedVoucher ? coState.appliedVoucher.code : '',
+        items: coState.cart
+      });
+      hideSmartLoader();
+      if (res.ok) {
+        window.location.href = `/order-success.html?order=${encodeURIComponent(res.order.id)}&voucher=${encodeURIComponent(res.voucherCode || 'NAWADIR10')}&emailed=${f.email.value ? '1' : '0'}`;
+      } else {
+        showToast(res.error || 'অর্ডার সম্পন্ন করতে সমস্যা হয়েছে', 'danger');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initCheckoutPage);
+  </script>
 </body>
 </html>
