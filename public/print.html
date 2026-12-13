@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Digital Invoice & Print — NAWADIR BD</title>
+  <title>Digital Invoice &amp; Print — NAWADIR BD</title>
   <meta name="theme-color" content="#0D7A3E" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/jpeg" href="/assets/img/logo.jpg" />
@@ -24,6 +24,10 @@
       0% { transform: translateX(-120%) skewX(-18deg); }
       100% { transform: translateX(220%) skewX(-18deg); }
     }
+    @keyframes liveDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
 
     .inv-animate {
       animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -36,6 +40,14 @@
       border: 1px solid var(--nw-border);
       border-radius: 18px;
       box-shadow: var(--nw-shadow-sm);
+    }
+    .inv-live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10B981;
+      display: inline-block;
+      animation: liveDot 1.6s infinite;
     }
     .inv-shimmer {
       position: relative;
@@ -115,19 +127,27 @@
       pointer-events: none;
     }
 
+    /* Live Order Progress Bar */
+    .inv-progress-wrap {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 16px;
+      padding: 14px 18px;
+    }
+
     /* Digital Verification Stamp */
     .inv-stamp {
       display: inline-block;
-      padding: 6px 18px;
+      padding: 6px 16px;
       border: 3px solid currentColor;
       border-radius: 10px;
       font-weight: 900;
-      font-size: 0.95rem;
-      letter-spacing: 2px;
+      font-size: 0.9rem;
+      letter-spacing: 1.5px;
       text-transform: uppercase;
-      transform: rotate(-12deg);
+      transform: rotate(-10deg);
       animation: stampPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-      background: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.9);
     }
 
     /* Info Cards inside Invoice */
@@ -216,18 +236,24 @@
             <button type="submit" class="btn nw-btn-green px-3">খুঁজুন</button>
           </form>
         </div>
-        <div class="col-md-7 d-flex flex-wrap justify-content-md-end gap-2">
+        <div class="col-md-7 d-flex flex-wrap justify-content-md-end align-items-center gap-2">
+          <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1 d-inline-flex align-items-center gap-1">
+            <span class="inv-live-dot"></span> Live Sync
+          </span>
+          <button id="btn-refresh-live" class="btn btn-outline-primary btn-sm px-2 py-2" onclick="printPage.refreshLive()" title="লাইভ স্ট্যাটাস রিফ্রেশ">
+            <i class="bi bi-arrow-clockwise"></i>
+          </button>
           <button id="btn-print-now" class="btn nw-btn-orange btn-sm px-3 py-2 inv-shimmer" onclick="window.print()" disabled>
-            <i class="bi bi-printer-fill me-1"></i>প্রিন্ট / PDF সেভ
+            <i class="bi bi-printer-fill me-1"></i>প্রিন্ট / PDF
           </button>
           <a id="btn-track-order" href="/track.html" class="btn btn-outline-success btn-sm px-3 py-2 fw-semibold">
-            <i class="bi bi-truck me-1"></i>অর্ডার ট্র্যাক
+            <i class="bi bi-truck me-1"></i>ট্র্যাক
           </a>
-          <button id="btn-copy-link" class="btn btn-outline-secondary btn-sm px-3 py-2" onclick="printPage.copyLink()">
-            <i class="bi bi-link-45deg me-1"></i>লিংক কপি
+          <button id="btn-copy-link" class="btn btn-outline-secondary btn-sm px-2 py-2" onclick="printPage.copyLink()" title="লিংক কপি">
+            <i class="bi bi-link-45deg"></i>
           </button>
-          <a id="btn-wa-share" href="#" target="_blank" class="btn btn-success btn-sm px-3 py-2">
-            <i class="bi bi-whatsapp me-1"></i>শেয়ার
+          <a id="btn-wa-share" href="#" target="_blank" class="btn btn-success btn-sm px-2 py-2" title="WhatsApp শেয়ার">
+            <i class="bi bi-whatsapp"></i>
           </a>
         </div>
       </div>
@@ -237,7 +263,7 @@
     <div id="invoice-render-area" class="inv-animate" style="animation-delay: 0.08s;">
       <div class="inv-sheet p-5 text-center">
         <div class="spinner-border text-success mb-2" role="status"></div>
-        <p class="text-muted mb-0">ডিজিটাল ইনভয়েস লোড হচ্ছে...</p>
+        <p class="text-muted mb-0">লাইভ ডিজিটাল ইনভয়েস লোড হচ্ছে...</p>
       </div>
     </div>
   </main>
@@ -252,6 +278,7 @@
     const printPage = {
       currentOrder: null,
       autoPrintTriggered: false,
+      liveTimer: null,
 
       getOrderParam() {
         return new URLSearchParams(window.location.search).get('order') || '';
@@ -268,7 +295,14 @@
         url.searchParams.set('order', q);
         url.searchParams.delete('autodownload');
         window.history.replaceState({}, '', url.toString());
-        this.loadOrder(q);
+        this.loadOrder(q, false);
+      },
+
+      refreshLive() {
+        const q = this.getOrderParam() || (this.currentOrder && this.currentOrder.id) || '';
+        if (!q) return;
+        this.loadOrder(q, true);
+        showToast('লাইভ অর্ডার স্ট্যাটাস আপডেট করা হয়েছে!');
       },
 
       copyLink() {
@@ -281,7 +315,22 @@
         }
       },
 
-      async loadOrder(query) {
+      async fetchFreshOrder(query) {
+        try {
+          const url = '/api/orders/track?q=' + encodeURIComponent(query) + '&_t=' + Date.now();
+          const res = await fetch(url, {
+            method: 'GET',
+            cache: 'no-store',
+            headers: { 'Cache-Control': 'no-cache' },
+            credentials: 'same-origin'
+          });
+          return await res.json();
+        } catch (err) {
+          return { ok: false, orders: [] };
+        }
+      },
+
+      async loadOrder(query, silent = false) {
         const area = document.getElementById('invoice-render-area');
         if (!query) {
           this.renderEmptyState();
@@ -289,27 +338,42 @@
         }
 
         const inputEl = document.getElementById('inv-order-input');
-        if (inputEl) inputEl.value = query;
+        if (inputEl && !silent) inputEl.value = query;
 
-        area.innerHTML = `
-          <div class="inv-sheet p-5 text-center">
-            <div class="spinner-border text-success mb-2" role="status"></div>
-            <p class="text-muted mb-0">অর্ডার <strong>${escapeHtml(query)}</strong>-এর ইনভয়েস খোঁজা হচ্ছে...</p>
-          </div>`;
+        if (!silent && !this.currentOrder) {
+          area.innerHTML = `
+            <div class="inv-sheet p-5 text-center">
+              <div class="spinner-border text-success mb-2" role="status"></div>
+              <p class="text-muted mb-0">অর্ডার <strong>${escapeHtml(query)}</strong>-এর লাইভ তথ্য আনা হচ্ছে...</p>
+            </div>`;
+        }
 
-        const res = await api.get('orders/track?q=' + encodeURIComponent(query));
+        const res = await this.fetchFreshOrder(query);
         if (res && res.ok && Array.isArray(res.orders) && res.orders.length > 0) {
-          this.currentOrder = res.orders[0];
+          // Exact ID match first, otherwise first match
+          const exact = res.orders.find((x) => (x.id || '').toLowerCase() === query.toLowerCase());
+          this.currentOrder = exact || res.orders[0];
           this.renderInvoice(this.currentOrder);
+          this.startLivePolling(this.currentOrder.id);
+
           const autoDl = new URLSearchParams(window.location.search).get('autodownload') === '1';
           if (autoDl && !this.autoPrintTriggered) {
             this.autoPrintTriggered = true;
             setTimeout(() => window.print(), 550);
           }
-        } else {
+        } else if (!silent) {
           this.currentOrder = null;
           this.renderNotFound(query);
         }
+      },
+
+      startLivePolling(orderId) {
+        if (this.liveTimer) clearInterval(this.liveTimer);
+        this.liveTimer = setInterval(() => {
+          if (!document.hidden && orderId) {
+            this.loadOrder(orderId, true);
+          }
+        }, 15000);
       },
 
       renderEmptyState() {
@@ -366,6 +430,15 @@
         return '/assets/img/logo.jpg';
       },
 
+      getOrderStatusBadge(status) {
+        const s = (status || 'Pending').toLowerCase();
+        if (s === 'delivered') return 'bg-success';
+        if (s === 'shipped') return 'bg-primary';
+        if (s === 'processing' || s === 'confirmed') return 'bg-info text-dark';
+        if (s === 'cancelled' || s === 'returned') return 'bg-danger';
+        return 'bg-warning text-dark';
+      },
+
       renderInvoice(o) {
         const btnPrint = document.getElementById('btn-print-now');
         if (btnPrint) btnPrint.disabled = false;
@@ -373,23 +446,44 @@
         const trackBtn = document.getElementById('btn-track-order');
         if (trackBtn) trackBtn.href = `/track.html?order=${encodeURIComponent(o.id)}`;
 
+        const payStatusRaw = (o.paymentStatus || 'Unpaid').trim();
+        const payNorm = payStatusRaw.toLowerCase();
+        const isPaid = payNorm === 'paid' || payNorm === 'verified' || payNorm === 'completed';
+        const isPendingVerify = !isPaid && (payNorm.includes('pending') || payNorm.includes('verification'));
+        const isUnpaid = !isPaid && !isPendingVerify;
+
+        const totalAmt = Number(o.total || 0);
+        const paidAmt = isPaid ? totalAmt : Number(o.paidAmount || 0);
+        const dueAmt = Math.max(0, totalAmt - paidAmt);
+
+        const stampText = isPaid
+          ? 'PAID • VERIFIED'
+          : (isPendingVerify ? 'PENDING VERIFICATION' : 'UNPAID • DUE');
+        const stampColor = isPaid
+          ? 'text-success'
+          : (isPendingVerify ? 'text-warning' : 'text-danger');
+        const payBadgeClass = isPaid
+          ? 'bg-success'
+          : (isPendingVerify ? 'bg-warning text-dark' : 'bg-danger');
+
+        const trxCode = o.txId || o.trxId || '';
+        const orderStatus = o.status || 'Pending';
+        const statusBadgeClass = this.getOrderStatusBadge(orderStatus);
+
         const waBtn = document.getElementById('btn-wa-share');
         if (waBtn) {
           const waText = encodeURIComponent(
-            `NAWADIR BD Invoice\nOrder ID: ${o.id}\nCustomer: ${o.customerName}\nTotal: ৳${Number(o.total || 0).toLocaleString()}\nStatus: ${o.status}\nLink: ${window.location.href}`
+            `NAWADIR BD Invoice\nOrder ID: ${o.id}\nCustomer: ${o.customerName}\nOrder Status: ${orderStatus}\nPayment: ${payStatusRaw} (${o.paymentMethod})\nTotal: ৳${totalAmt.toLocaleString()}\nDue: ৳${dueAmt.toLocaleString()}\nLink: ${window.location.href}`
           );
           waBtn.href = `https://wa.me/?text=${waText}`;
         }
 
-        const payStatus = (o.paymentStatus || 'Pending').toLowerCase();
-        const isPaid = payStatus.includes('paid') || payStatus.includes('verified');
-        const isCod = (o.paymentMethod || '').toLowerCase().includes('cash') || (o.paymentMethod || '').toLowerCase().includes('cod');
-        const stampText = isPaid ? 'PAID • VERIFIED' : (isCod ? 'CASH ON DELIVERY' : (o.paymentStatus || 'PENDING'));
-        const stampColor = isPaid ? 'text-success' : (isCod ? 'text-primary' : 'text-warning');
-
         const createdDate = o.createdAt ? new Date(o.createdAt).toLocaleString('bn-BD', {
           year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
         }) : new Date().toLocaleDateString();
+
+        const steps = ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered'];
+        const currIdx = steps.findIndex((st) => st.toLowerCase() === orderStatus.toLowerCase());
 
         const items = Array.isArray(o.items) ? o.items : [];
         const rowsHtml = items.map((it, idx) => {
@@ -448,6 +542,23 @@
 
             <!-- Body Content -->
             <div class="inv-content p-4 p-md-5">
+              <!-- Live Order Status Timeline (Screen View) -->
+              <div class="inv-progress-wrap mb-4 no-print">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="small fw-bold text-success"><i class="bi bi-broadcast me-1"></i>লাইভ অর্ডার স্ট্যাটাস</span>
+                  <span class="badge ${statusBadgeClass} rounded-pill px-3">${escapeHtml(orderStatus)}</span>
+                </div>
+                ${orderStatus.toLowerCase() === 'cancelled' || orderStatus.toLowerCase() === 'returned'
+                  ? `<div class="alert alert-danger py-2 mb-0 small fw-semibold"><i class="bi bi-x-circle-fill me-1"></i>এই অর্ডারটির বর্তমান অবস্থা: ${escapeHtml(orderStatus)}</div>`
+                  : `<div class="d-flex justify-content-between gap-1">
+                      ${steps.map((st, idx) => `
+                        <div class="nw-track-step ${idx <= currIdx ? 'done' : ''}">
+                          <div class="nw-track-dot">${idx <= currIdx ? '✓' : idx + 1}</div>
+                          <small>${st}</small>
+                        </div>`).join('')}
+                    </div>`}
+              </div>
+
               <!-- Customer & Payment Cards -->
               <div class="row g-3 mb-4 align-items-stretch">
                 <div class="col-md-6">
@@ -472,12 +583,15 @@
                         <div class="small fw-bold text-success text-uppercase">
                           <i class="bi bi-credit-card-2-front-fill me-1"></i>অর্ডার ও পেমেন্ট তথ্য
                         </div>
-                        <span class="badge bg-dark rounded-pill">${escapeHtml(o.status || 'Pending')}</span>
+                        <span class="badge ${statusBadgeClass} rounded-pill">${escapeHtml(orderStatus)}</span>
                       </div>
                       <div class="small text-secondary d-grid gap-1">
                         <div><strong>পেমেন্ট মেথড:</strong> ${escapeHtml(o.paymentMethod || 'Cash On Delivery')}</div>
-                        <div><strong>পেমেন্ট স্ট্যাটাস:</strong> ${escapeHtml(o.paymentStatus || 'Pending')}</div>
-                        ${o.trxId ? `<div><strong>Transaction ID:</strong> <code>${escapeHtml(o.trxId)}</code></div>` : ''}
+                        <div>
+                          <strong>পেমেন্ট স্ট্যাটাস:</strong>
+                          <span class="badge ${payBadgeClass}">${escapeHtml(payStatusRaw)}</span>
+                        </div>
+                        ${trxCode ? `<div><strong>Transaction ID:</strong> <code>${escapeHtml(trxCode)}</code></div>` : ''}
                         ${o.couponCode ? `<div><strong>ব্যবহৃত কুপন:</strong> <span class="badge bg-warning text-dark">${escapeHtml(o.couponCode)}</span></div>` : ''}
                       </div>
                     </div>
@@ -542,9 +656,17 @@
                       <span class="fw-semibold">৳${Number(o.deliveryFee || 0).toLocaleString()}</span>
                     </div>
                     <hr class="my-2" />
-                    <div class="d-flex justify-content-between align-items-center">
-                      <span class="fw-bold fs-6">সর্বমোট প্রদেয় (Grand Total)</span>
-                      <span class="fs-4 fw-bold text-success">৳${Number(o.total || 0).toLocaleString()}</span>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <span class="fw-bold fs-6">সর্বমোট বিল (Grand Total)</span>
+                      <span class="fs-4 fw-bold text-dark">৳${totalAmt.toLocaleString()}</span>
+                    </div>
+                    <div class="d-flex justify-content-between small mb-1">
+                      <span class="text-muted">পরিশোধিত (Paid)</span>
+                      <span class="fw-bold text-success">৳${paidAmt.toLocaleString()}</span>
+                    </div>
+                    <div class="d-flex justify-content-between small">
+                      <span class="fw-bold ${dueAmt > 0 ? 'text-danger' : 'text-success'}">বকেয়া (Due Amount)</span>
+                      <span class="fw-bold ${dueAmt > 0 ? 'text-danger' : 'text-success'}">৳${dueAmt.toLocaleString()}</span>
                     </div>
                   </div>
                 </div>
@@ -554,7 +676,7 @@
               <div class="mt-4 pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
                 <div>
                   <i class="bi bi-patch-check-fill text-success me-1"></i>
-                  এটি একটি সিস্টেম-জেনারেটেড ডিজিটাল ইনভয়েস — <strong>NAWADIR BD</strong>
+                  লাইভ ভেরিফাইড ডিজিটাল ইনভয়েস — <strong>NAWADIR BD</strong>
                 </div>
                 <div>Branch: Paduar Bazar, Cumilla &amp; Gulistan, Dhaka</div>
               </div>
@@ -568,15 +690,13 @@
       app.renderCurrentPage = function () {
         origRender();
         const orderId = printPage.getOrderParam();
-        if (printPage.currentOrder) {
-          printPage.renderInvoice(printPage.currentOrder);
-        } else {
-          printPage.loadOrder(orderId);
+        if (orderId) {
+          printPage.loadOrder(orderId, true);
         }
       };
       const orderId = printPage.getOrderParam();
       if (orderId) {
-        printPage.loadOrder(orderId);
+        printPage.loadOrder(orderId, false);
       } else {
         printPage.renderEmptyState();
       }
