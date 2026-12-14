@@ -37,7 +37,9 @@ const app = {
     this.filterState.category = this.getQueryParam('cat');
     this.filterState.brand = this.getQueryParam('brand');
 
+    const loaderGuard = setTimeout(hideSmartLoader, 1500);
     await this.refreshBootstrap();
+    clearTimeout(loaderGuard);
     this.renderCurrentPage();
     hideSmartLoader();
 

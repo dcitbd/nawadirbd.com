@@ -11,6 +11,7 @@ const adminPanel = {
     orders: [], incompleteOrders: [], customOrders: [], customers: [],
     reviews: [], admins: [], workers: [], workHistory: [], logs: []
   },
+  overviewLoaded: false,
   currentTab: 'dashboard',
   editingProductId: null,
   editingIds: {},
@@ -38,109 +39,202 @@ const adminPanel = {
   reportState: { period: 'all', page: 1, perPage: 60 },
   orderBuilder: { search: '', items: [], discount: 0, deliveryFee: 90, isCustom: false },
 
-  async render(tab = 'dashboard') {
-    this.currentTab = tab;
-    const root = document.getElementById('app-root');
-    if (!root) return;
-    if (!app.data.admin) {
-      root.innerHTML = this.viewLogin();
-      return;
-    }
+  getTabLabel(tab) {
+    const map = {
+      'dashboard': 'Digital Dashboard',
+      'products': 'Products List',
+      'add-product': 'Add / Edit Product',
+      'bulk-add': 'Bulk Add (CSV/Sheets)',
+      'brands': 'Brand Management',
+      'categories': 'Category Management',
+      'variants': 'Variant Management',
+      'banners': 'Banner Management',
+      'popups': 'Popup Management',
+      'orders': 'Orders List',
+      'add-order': 'Add New Order',
+      'incomplete-orders': 'Incomplete Orders',
+      'custom-orders': 'Custom Orders List',
+      'add-custom-order': 'Add Custom Order',
+      'customers': 'Customers List',
+      'reviews': 'Customer Reviews',
+      'reports': 'Report Center',
+      'admins': 'Admin & Workers',
+      'workers': 'Workers Directory',
+      'work-history': 'Work History',
+      'site-settings': 'Site Settings',
+      'payment-settings': 'Payment Methods',
+      'delivery-settings': 'Delivery Area & Fee',
+      'coupon-settings': 'Offers & Coupons',
+      'profile': 'Profile Update',
+      'logs': 'System Logs'
+    };
+    return map[tab] || 'Dashboard';
+  },
 
-    const res = await api.get('admin/overview');
-    if (!res || !res.ok) {
-      app.data.admin = null;
-      root.innerHTML = this.viewLogin();
-      return;
-    }
-    this.overview = res;
-
+  buildSidebarNav(tab, res, isDrawer = false) {
     const prodTabs = ['products', 'add-product', 'bulk-add', 'brands', 'categories', 'variants', 'banners', 'popups'];
     const orderTabs = ['orders', 'add-order', 'incomplete-orders', 'custom-orders', 'add-custom-order', 'customers', 'reviews'];
     const teamTabs = ['admins', 'workers', 'work-history'];
     const settingTabs = ['site-settings', 'payment-settings', 'delivery-settings', 'coupon-settings', 'profile', 'logs'];
+    const pfx = isDrawer ? 'mob-' : 'desk-';
+    const pendingReviews = (res.reviews || []).filter((r) => !r.approved).length;
+    const pendingOrders = (res.orders || []).filter((o) => o.status === 'Pending').length;
 
-    root.innerHTML = `
-      <div class="row g-3">
-        <div class="col-lg-3 no-print">
-          <div class="nw-panel-sidebar">
-            <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-secondary">
-              <div>
-                <div class="fw-bold text-white">NAWADIR ADMIN</div>
-                <small class="text-success">${escapeHtml(res.storageEngine || 'Cloudflare Storage')}</small>
-              </div>
-              <span class="badge bg-success">LIVE</span>
-            </div>
-
-            <nav class="nav flex-column" style="max-height:78vh; overflow-y:auto;">
-              ${this.navItem('dashboard', 'bi-speedometer2', 'Digital Dashboard')}
-
-              <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#grp-products" aria-expanded="${prodTabs.includes(tab)}">
-                <span><i class="bi bi-box-seam me-2 text-warning"></i>Products &amp; Catalog</span>
-                <i class="bi bi-chevron-down small"></i>
-              </button>
-              <div class="collapse ${prodTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="grp-products">
-                ${this.navItem('products', 'bi-list-ul', 'Products List')}
-                ${this.navItem('add-product', 'bi-plus-circle', 'Add / Edit Product')}
-                ${this.navItem('bulk-add', 'bi-file-earmark-spreadsheet', 'Bulk Add (CSV/Sheets)')}
-                ${this.navItem('brands', 'bi-award', 'Brand Management')}
-                ${this.navItem('categories', 'bi-diagram-3', 'Category Management')}
-                ${this.navItem('variants', 'bi-sliders', 'Variant Management')}
-                ${this.navItem('banners', 'bi-images', 'Banner Management')}
-                ${this.navItem('popups', 'bi-window-stack', 'Popup Management')}
-              </div>
-
-              <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#grp-orders" aria-expanded="${orderTabs.includes(tab)}">
-                <span><i class="bi bi-cart-check me-2 text-info"></i>Orders &amp; Customers</span>
-                <i class="bi bi-chevron-down small"></i>
-              </button>
-              <div class="collapse ${orderTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="grp-orders">
-                ${this.navItem('orders', 'bi-bag-check', 'Orders List')}
-                ${this.navItem('add-order', 'bi-bag-plus', 'Add New Order')}
-                ${this.navItem('incomplete-orders', 'bi-hourglass-split', 'Incomplete Orders')}
-                ${this.navItem('custom-orders', 'bi-stars', 'Custom Orders List')}
-                ${this.navItem('customers', 'bi-people', 'Customers List')}
-                ${this.navItem('reviews', 'bi-chat-quote', `Reviews${(res.reviews || []).filter(r => !r.approved).length ? ` <span class="badge bg-warning text-dark ms-1">${(res.reviews || []).filter(r => !r.approved).length}</span>` : ''}`)}
-              </div>
-
-              ${this.navItem('reports', 'bi-file-earmark-bar-graph', 'Report Center')}
-
-              <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#grp-team" aria-expanded="${teamTabs.includes(tab)}">
-                <span><i class="bi bi-person-badge me-2 text-success"></i>Admin &amp; Workers</span>
-                <i class="bi bi-chevron-down small"></i>
-              </button>
-              <div class="collapse ${teamTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="grp-team">
-                ${this.navItem('admins', 'bi-shield-check', 'Admin &amp; Workers List')}
-                ${this.navItem('workers', 'bi-people-fill', 'Workers Directory')}
-                ${this.navItem('work-history', 'bi-clock-history', 'Work History')}
-              </div>
-
-              <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#grp-settings" aria-expanded="${settingTabs.includes(tab)}">
-                <span><i class="bi bi-gear me-2 text-light"></i>Settings</span>
-                <i class="bi bi-chevron-down small"></i>
-              </button>
-              <div class="collapse ${settingTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="grp-settings">
-                ${this.navItem('site-settings', 'bi-globe', 'Site Settings')}
-                ${this.navItem('payment-settings', 'bi-credit-card', 'Payment Methods')}
-                ${this.navItem('delivery-settings', 'bi-truck', 'Delivery Area &amp; Fee')}
-                ${this.navItem('coupon-settings', 'bi-ticket-perforated', 'Offers &amp; Coupons')}
-                ${this.navItem('profile', 'bi-person-gear', 'Profile Update')}
-                ${this.navItem('logs', 'bi-terminal', 'System Logs')}
-              </div>
-
-              <a class="nav-link text-danger mt-3" onclick="adminPanel.logout()"><span><i class="bi bi-box-arrow-left me-2"></i>Logout</span></a>
-            </nav>
+    return `
+      <div class="nw-admin-brand">
+        <div class="d-flex align-items-center gap-2">
+          <img src="/assets/img/logo.jpg" alt="NAWADIR" class="nw-admin-logo" />
+          <div>
+            <div class="fw-bold text-white lh-1">NAWADIR <span style="color:#FF6B00;">ADMIN</span></div>
+            <small class="text-success" style="font-size:0.7rem;">${escapeHtml(res.storageEngine || 'Cloudflare Storage')}</small>
           </div>
         </div>
-        <div class="col-lg-9">
-          <div class="nw-card p-3 p-md-4 fade-in-up">${this.renderTabContent(tab)}</div>
+        <span class="badge bg-success-subtle text-success border border-success-subtle">LIVE</span>
+      </div>
+
+      <nav class="nav flex-column nw-admin-nav">
+        ${this.navItem('dashboard', 'bi-speedometer2', 'Digital Dashboard', isDrawer)}
+
+        <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#${pfx}grp-products" aria-expanded="${prodTabs.includes(tab)}">
+          <span><i class="bi bi-box-seam me-2 text-warning"></i>Products &amp; Catalog</span>
+          <i class="bi bi-chevron-down small"></i>
+        </button>
+        <div class="collapse ${prodTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="${pfx}grp-products">
+          ${this.navItem('products', 'bi-list-ul', 'Products List', isDrawer)}
+          ${this.navItem('add-product', 'bi-plus-circle', 'Add / Edit Product', isDrawer)}
+          ${this.navItem('bulk-add', 'bi-file-earmark-spreadsheet', 'Bulk Add (CSV/Sheets)', isDrawer)}
+          ${this.navItem('brands', 'bi-award', 'Brand Management', isDrawer)}
+          ${this.navItem('categories', 'bi-diagram-3', 'Category Management', isDrawer)}
+          ${this.navItem('variants', 'bi-sliders', 'Variant Management', isDrawer)}
+          ${this.navItem('banners', 'bi-images', 'Banner Management', isDrawer)}
+          ${this.navItem('popups', 'bi-window-stack', 'Popup Management', isDrawer)}
+        </div>
+
+        <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#${pfx}grp-orders" aria-expanded="${orderTabs.includes(tab)}">
+          <span><i class="bi bi-cart-check me-2 text-info"></i>Orders &amp; Customers</span>
+          <i class="bi bi-chevron-down small"></i>
+        </button>
+        <div class="collapse ${orderTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="${pfx}grp-orders">
+          ${this.navItem('orders', 'bi-bag-check', `Orders List${pendingOrders ? ` <span class="badge bg-warning text-dark ms-1">${pendingOrders}</span>` : ''}`, isDrawer)}
+          ${this.navItem('add-order', 'bi-bag-plus', 'Add New Order', isDrawer)}
+          ${this.navItem('incomplete-orders', 'bi-hourglass-split', 'Incomplete Orders', isDrawer)}
+          ${this.navItem('custom-orders', 'bi-stars', 'Custom Orders List', isDrawer)}
+          ${this.navItem('customers', 'bi-people', 'Customers List', isDrawer)}
+          ${this.navItem('reviews', 'bi-chat-quote', `Reviews${pendingReviews ? ` <span class="badge bg-warning text-dark ms-1">${pendingReviews}</span>` : ''}`, isDrawer)}
+        </div>
+
+        ${this.navItem('reports', 'bi-file-earmark-bar-graph', 'Report Center', isDrawer)}
+
+        <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#${pfx}grp-team" aria-expanded="${teamTabs.includes(tab)}">
+          <span><i class="bi bi-person-badge me-2 text-success"></i>Admin &amp; Workers</span>
+          <i class="bi bi-chevron-down small"></i>
+        </button>
+        <div class="collapse ${teamTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="${pfx}grp-team">
+          ${this.navItem('admins', 'bi-shield-check', 'Admin &amp; Workers List', isDrawer)}
+          ${this.navItem('workers', 'bi-people-fill', 'Workers Directory', isDrawer)}
+          ${this.navItem('work-history', 'bi-clock-history', 'Work History', isDrawer)}
+        </div>
+
+        <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#${pfx}grp-settings" aria-expanded="${settingTabs.includes(tab)}">
+          <span><i class="bi bi-gear me-2 text-light"></i>Settings</span>
+          <i class="bi bi-chevron-down small"></i>
+        </button>
+        <div class="collapse ${settingTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="${pfx}grp-settings">
+          ${this.navItem('site-settings', 'bi-globe', 'Site Settings', isDrawer)}
+          ${this.navItem('payment-settings', 'bi-credit-card', 'Payment Methods', isDrawer)}
+          ${this.navItem('delivery-settings', 'bi-truck', 'Delivery Area &amp; Fee', isDrawer)}
+          ${this.navItem('coupon-settings', 'bi-ticket-perforated', 'Offers &amp; Coupons', isDrawer)}
+          ${this.navItem('profile', 'bi-person-gear', 'Profile Update', isDrawer)}
+          ${this.navItem('logs', 'bi-terminal', 'System Logs', isDrawer)}
+        </div>
+
+        <a class="nav-link text-danger mt-3" onclick="adminPanel.logout()"><span><i class="bi bi-box-arrow-left me-2"></i>Logout</span></a>
+      </nav>`;
+  },
+
+  async render(tab = 'dashboard', forceRefresh = false) {
+    this.currentTab = tab;
+    const root = document.getElementById('app-root');
+    if (!root) return;
+    if (!app.data.admin) {
+      root.innerHTML = `<div class="container py-5">${this.viewLogin()}</div>`;
+      return;
+    }
+
+    if (!this.overviewLoaded || forceRefresh) {
+      const res = await api.get('admin/overview');
+      if (!res || !res.ok) {
+        app.data.admin = null;
+        this.overviewLoaded = false;
+        root.innerHTML = `<div class="container py-5">${this.viewLogin()}</div>`;
+        return;
+      }
+      this.overview = res;
+      this.overviewLoaded = true;
+    } else {
+      // Background sync so tab switches feel instant while staying fresh
+      api.get('admin/overview').then((res) => {
+        if (res && res.ok) this.overview = res;
+      }).catch(() => {});
+    }
+
+    const res = this.overview;
+    const adminName = (app.data.admin && (app.data.admin.name || app.data.admin.email)) || 'Admin';
+
+    root.innerHTML = `
+      <div class="nw-admin-workspace">
+        <aside class="nw-admin-sidebar d-none d-lg-flex flex-column no-print">
+          ${this.buildSidebarNav(tab, res, false)}
+        </aside>
+
+        <div class="nw-admin-main">
+          <header class="nw-admin-topbar no-print">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+              <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminMobileDrawer" aria-label="Menu">
+                <i class="bi bi-list fs-5"></i>
+              </button>
+              <div class="min-w-0">
+                <div class="fw-bold text-dark text-truncate">${escapeHtml(this.getTabLabel(tab))}</div>
+                <div class="small text-muted d-none d-sm-block" style="font-size:0.72rem;">NAWADIR BD Management Portal</div>
+              </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <button type="button" class="btn btn-light border btn-sm" onclick="adminPanel.render('${tab}', true)" title="Sync Latest Data">
+                <i class="bi bi-arrow-clockwise"></i><span class="d-none d-md-inline ms-1">Sync</span>
+              </button>
+              <a href="/index.html" target="_blank" class="btn btn-outline-success btn-sm">
+                <i class="bi bi-box-arrow-up-right"></i><span class="d-none d-md-inline ms-1">Store</span>
+              </a>
+              <span class="badge bg-dark-subtle text-dark border d-none d-md-inline-flex align-items-center gap-1 py-2 px-2">
+                <i class="bi bi-person-check-fill text-success"></i>${escapeHtml(adminName)}
+              </span>
+              <button type="button" class="btn btn-outline-danger btn-sm d-none d-sm-inline-flex" onclick="adminPanel.logout()" title="Logout">
+                <i class="bi bi-box-arrow-right"></i>
+              </button>
+            </div>
+          </header>
+
+          <div class="nw-admin-content">
+            <div class="nw-admin-panel-card p-3 p-md-4 fade-in-up">${this.renderTabContent(tab)}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="offcanvas offcanvas-start bg-dark text-white no-print" tabindex="-1" id="adminMobileDrawer" style="width:280px;">
+        <div class="offcanvas-header border-bottom border-secondary py-2">
+          <span class="fw-bold small text-uppercase text-white-50">Navigation</span>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body p-3">
+          ${this.buildSidebarNav(tab, res, true)}
         </div>
       </div>`;
     setTimeout(animateDigitalCounters, 50);
   },
 
-  navItem(id, icon, label) {
-    return `<a class="nav-link ${this.currentTab === id ? 'active' : ''}" onclick="adminPanel.render('${id}')"><span><i class="bi ${icon} me-2"></i>${label}</span></a>`;
+  navItem(id, icon, label, isDrawer = false) {
+    const dismissAttr = isDrawer ? 'data-bs-dismiss="offcanvas"' : '';
+    return `<a class="nav-link ${this.currentTab === id ? 'active' : ''}" ${dismissAttr} onclick="adminPanel.render('${id}')"><span><i class="bi ${icon} me-2"></i>${label}</span></a>`;
   },
 
   viewLogin() {
@@ -178,6 +272,7 @@ const adminPanel = {
   async logout() {
     await api.post('admin/logout');
     app.data.admin = null;
+    this.overviewLoaded = false;
     window.location.href = '/admin-login.html';
   },
 

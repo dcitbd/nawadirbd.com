@@ -3,26 +3,43 @@
  * Zero Admin links on any public menu, header, drawer, or footer.
  */
 (function injectSharedLayout() {
+  const page = document.body ? document.body.dataset.page : '';
+  const path = window.location.pathname || '/';
+
   const loaderHtml = `
     <div id="smart-loader">
-      <div class="loader-ring mb-3"></div>
+      <div class="loader-ring mb-2"></div>
       <h5 class="fw-bold mb-1">NAWADIR <span style="color:#FF6B00;">BD</span></h5>
-      <small class="text-light opacity-75">Syncing with Cloudflare Edge Storage...</small>
+      <small class="text-light opacity-75">Loading store...</small>
     </div>`;
+
+  const toastHtml = `
+    <div class="toast-container position-fixed top-0 end-0 p-3 no-print" style="z-index: 1090;" id="toast-container"></div>`;
+
+  if (page === 'admin') {
+    document.body.insertAdjacentHTML('afterbegin', loaderHtml);
+    document.body.insertAdjacentHTML('beforeend', toastHtml);
+    return;
+  }
+
+  const isActive = (target) => {
+    if (target === '/index.html') return path === '/' || path.endsWith('/index.html');
+    return path.endsWith(target);
+  };
 
   const headerHtml = `
     <header class="nw-topbar sticky-top no-print">
       <div class="container py-2">
         <div class="row align-items-center g-2">
-          <div class="col-6 col-lg-3 d-flex align-items-center gap-2">
-            <button class="btn btn-light d-lg-none p-1 px-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileMenuDrawer">
-              <i class="bi bi-list fs-4"></i>
+          <div class="col-auto col-lg-3 d-flex align-items-center gap-2">
+            <button class="btn btn-light d-lg-none nw-mobile-menu-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileMenuDrawer" aria-label="Open menu">
+              <i class="bi bi-list"></i>
             </button>
             <a href="/index.html" class="d-flex align-items-center gap-2 text-decoration-none nw-logo-wrap">
-              <img src="/assets/img/logo.jpg" alt="NAWADIR BD Logo" />
+              <img src="/assets/img/logo.jpg" alt="NAWADIR BD Logo" width="48" height="48" />
               <div>
                 <div class="nw-brand-title">NAWADIR <span>BD</span></div>
-                <div class="nw-slogan d-none d-sm-block">সেরা পণ্য, সেরা দাম, সেরা অভিজ্ঞতা।</div>
+                <div class="nw-slogan d-none d-md-block">সেরা পণ্য, সেরা দাম, সেরা অভিজ্ঞতা।</div>
               </div>
             </a>
           </div>
@@ -35,11 +52,11 @@
               <button type="submit" class="btn nw-btn-orange px-3 rounded-0">Search</button>
             </form>
           </div>
-          <div class="col-6 col-lg-4 order-2 order-lg-3 d-flex justify-content-end align-items-center gap-1">
-            <a href="/customer.html" class="nw-icon-btn"><i class="bi bi-person-circle"></i><span class="d-none d-md-inline">Account</span></a>
-            <a href="/track.html" class="nw-icon-btn"><i class="bi bi-truck"></i><span class="d-none d-md-inline">Track</span></a>
-            <a href="/favourites.html" class="nw-icon-btn"><i class="bi bi-heart"></i><span class="d-none d-md-inline">Saved</span><span class="nw-badge-count" id="fav-badge">0</span></a>
-            <button class="nw-icon-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartSidebar">
+          <div class="col-auto col-lg-4 ms-auto order-2 order-lg-3 d-flex justify-content-end align-items-center gap-1">
+            <a href="/customer.html" class="nw-icon-btn" title="Account"><i class="bi bi-person-circle"></i><span class="d-none d-md-inline">Account</span></a>
+            <a href="/track.html" class="nw-icon-btn d-none d-sm-flex" title="Track Order"><i class="bi bi-truck"></i><span class="d-none d-md-inline">Track</span></a>
+            <a href="/favourites.html" class="nw-icon-btn" title="Saved"><i class="bi bi-heart"></i><span class="d-none d-md-inline">Saved</span><span class="nw-badge-count" id="fav-badge">0</span></a>
+            <button class="nw-icon-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartSidebar" title="Cart">
               <i class="bi bi-cart3"></i><span class="d-none d-md-inline">My Cart</span><span class="nw-badge-count" id="cart-badge">0</span>
             </button>
           </div>
@@ -48,13 +65,13 @@
       <nav class="nw-nav-secondary d-none d-lg-block">
         <div class="container d-flex justify-content-between align-items-center">
           <ul class="nav">
-            <li class="nav-item"><a class="nav-link" href="/index.html"><i class="bi bi-house me-1"></i>Home</a></li>
-            <li class="nav-item"><a class="nav-link" href="/categories.html"><i class="bi bi-grid-3x3-gap me-1"></i>Categories & Brands</a></li>
-            <li class="nav-item"><a class="nav-link" href="/products.html">Products</a></li>
-            <li class="nav-item"><a class="nav-link" href="/vouchers.html"><i class="bi bi-ticket-perforated text-danger me-1"></i>Vouchers</a></li>
-            <li class="nav-item"><a class="nav-link" href="/track.html">Track Order</a></li>
-            <li class="nav-item"><a class="nav-link" href="/contact.html">Contact</a></li>
-            <li class="nav-item"><a class="nav-link" href="/terms.html">Terms</a></li>
+            <li class="nav-item"><a class="nav-link ${isActive('/index.html') ? 'active' : ''}" href="/index.html"><i class="bi bi-house me-1"></i>Home</a></li>
+            <li class="nav-item"><a class="nav-link ${isActive('/categories.html') ? 'active' : ''}" href="/categories.html"><i class="bi bi-grid-3x3-gap me-1"></i>Categories & Brands</a></li>
+            <li class="nav-item"><a class="nav-link ${isActive('/products.html') ? 'active' : ''}" href="/products.html">Products</a></li>
+            <li class="nav-item"><a class="nav-link ${isActive('/vouchers.html') ? 'active' : ''}" href="/vouchers.html"><i class="bi bi-ticket-perforated text-danger me-1"></i>Vouchers</a></li>
+            <li class="nav-item"><a class="nav-link ${isActive('/track.html') ? 'active' : ''}" href="/track.html">Track Order</a></li>
+            <li class="nav-item"><a class="nav-link ${isActive('/contact.html') ? 'active' : ''}" href="/contact.html">Contact</a></li>
+            <li class="nav-item"><a class="nav-link ${isActive('/terms.html') ? 'active' : ''}" href="/terms.html">Terms</a></li>
           </ul>
           <div class="d-flex align-items-center gap-3 small text-muted">
             <span><i class="bi bi-geo-alt-fill text-danger"></i> Cumilla & Dhaka (90৳) | BD (120৳)</span>
@@ -67,12 +84,12 @@
     </header>`;
 
   const footerAndWidgetsHtml = `
-    <footer class="bg-white border-top mt-5 pt-5 pb-4 no-print">
+    <footer class="bg-white border-top mt-5 pt-4 pt-md-5 pb-4 no-print">
       <div class="container">
         <div class="row g-4">
           <div class="col-lg-4">
             <div class="d-flex align-items-center gap-2 mb-2 nw-logo-wrap">
-              <img src="/assets/img/logo.jpg" alt="NAWADIR BD" />
+              <img src="/assets/img/logo.jpg" alt="NAWADIR BD" loading="lazy" />
               <div>
                 <h5 class="fw-bold mb-0 text-success">NAWADIR <span style="color:#FF6B00;">BD</span></h5>
                 <small class="text-muted">সেরা পণ্য, সেরা দাম, সেরা অভিজ্ঞতা।</small>
@@ -113,7 +130,7 @@
           </div>
         </div>
         <hr class="my-4" />
-        <div class="d-flex flex-wrap justify-content-between align-items-center small text-muted">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
           <span>© 2026 NAWADIR BD. All rights reserved.</span>
           <span id="storage-engine-badge" class="badge bg-success-subtle text-success border border-success-subtle">Cloudflare Edge Storage</span>
         </div>
@@ -139,20 +156,25 @@
       </div>
     </div>
 
-    <div class="offcanvas offcanvas-start no-print" tabindex="-1" id="mobileMenuDrawer">
-      <div class="offcanvas-header bg-success text-white">
-        <h5 class="offcanvas-title fw-bold">NAWADIR BD Menu</h5>
+    <div class="offcanvas offcanvas-start no-print nw-mobile-drawer" tabindex="-1" id="mobileMenuDrawer">
+      <div class="offcanvas-header bg-success text-white py-3">
+        <div class="d-flex align-items-center gap-2">
+          <img src="/assets/img/logo.jpg" alt="NAWADIR BD" style="width:32px;height:32px;border-radius:8px;object-fit:cover;" />
+          <h6 class="offcanvas-title fw-bold mb-0">NAWADIR BD Menu</h6>
+        </div>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
       </div>
-      <div class="offcanvas-body">
-        <div class="list-group list-group-flush">
-          <a class="list-group-item list-group-item-action" href="/index.html"><i class="bi bi-house me-2"></i>Home</a>
-          <a class="list-group-item list-group-item-action" href="/products.html"><i class="bi bi-bag me-2"></i>All Products</a>
-          <a class="list-group-item list-group-item-action" href="/categories.html"><i class="bi bi-grid me-2"></i>Categories & Brands</a>
-          <a class="list-group-item list-group-item-action" href="/vouchers.html"><i class="bi bi-ticket-perforated me-2"></i>Vouchers</a>
-          <a class="list-group-item list-group-item-action" href="/track.html"><i class="bi bi-truck me-2"></i>Track Order</a>
-          <a class="list-group-item list-group-item-action" href="/customer.html"><i class="bi bi-person me-2"></i>Customer Panel</a>
-          <a class="list-group-item list-group-item-action" href="/contact.html"><i class="bi bi-headset me-2"></i>Contact & Custom Order</a>
+      <div class="offcanvas-body p-2">
+        <div class="list-group list-group-flush nw-drawer-list">
+          <a class="list-group-item list-group-item-action ${isActive('/index.html') ? 'active' : ''}" href="/index.html"><i class="bi bi-house me-2"></i>Home</a>
+          <a class="list-group-item list-group-item-action ${isActive('/products.html') ? 'active' : ''}" href="/products.html"><i class="bi bi-bag me-2"></i>All Products</a>
+          <a class="list-group-item list-group-item-action ${isActive('/categories.html') ? 'active' : ''}" href="/categories.html"><i class="bi bi-grid me-2"></i>Categories & Brands</a>
+          <a class="list-group-item list-group-item-action ${isActive('/vouchers.html') ? 'active' : ''}" href="/vouchers.html"><i class="bi bi-ticket-perforated me-2"></i>Vouchers & Offers</a>
+          <a class="list-group-item list-group-item-action ${isActive('/track.html') ? 'active' : ''}" href="/track.html"><i class="bi bi-truck me-2"></i>Track Order</a>
+          <a class="list-group-item list-group-item-action ${isActive('/favourites.html') ? 'active' : ''}" href="/favourites.html"><i class="bi bi-heart me-2"></i>Saved Favourites</a>
+          <a class="list-group-item list-group-item-action ${isActive('/customer.html') ? 'active' : ''}" href="/customer.html"><i class="bi bi-person me-2"></i>Customer Panel</a>
+          <a class="list-group-item list-group-item-action ${isActive('/contact.html') ? 'active' : ''}" href="/contact.html"><i class="bi bi-headset me-2"></i>Contact & Custom Order</a>
+          <a class="list-group-item list-group-item-action ${isActive('/terms.html') ? 'active' : ''}" href="/terms.html"><i class="bi bi-file-text me-2"></i>Terms & Conditions</a>
         </div>
       </div>
     </div>
@@ -188,14 +210,14 @@
     </div>
 
     <nav class="nw-mobile-bottom-nav d-lg-none no-print">
-      <a href="/index.html"><i class="bi bi-house"></i><span>Home</span></a>
-      <a href="/products.html"><i class="bi bi-shop"></i><span>Shop</span></a>
-      <button data-bs-toggle="offcanvas" data-bs-target="#cartSidebar"><i class="bi bi-cart3"></i><span>Cart</span></button>
-      <a href="/track.html"><i class="bi bi-truck"></i><span>Track</span></a>
-      <a href="/customer.html"><i class="bi bi-person"></i><span>Account</span></a>
+      <a class="${isActive('/index.html') ? 'active' : ''}" href="/index.html"><i class="bi bi-house"></i><span>Home</span></a>
+      <a class="${isActive('/products.html') ? 'active' : ''}" href="/products.html"><i class="bi bi-shop"></i><span>Shop</span></a>
+      <button type="button" data-bs-toggle="offcanvas" data-bs-target="#cartSidebar"><i class="bi bi-cart3"></i><span>Cart</span></button>
+      <a class="${isActive('/track.html') ? 'active' : ''}" href="/track.html"><i class="bi bi-truck"></i><span>Track</span></a>
+      <a class="${isActive('/customer.html') ? 'active' : ''}" href="/customer.html"><i class="bi bi-person"></i><span>Account</span></a>
     </nav>
 
-    <div class="toast-container position-fixed top-0 end-0 p-3 no-print" style="z-index: 1090;" id="toast-container"></div>`;
+    ${toastHtml}`;
 
   document.body.insertAdjacentHTML('afterbegin', loaderHtml + headerHtml);
   document.body.insertAdjacentHTML('beforeend', footerAndWidgetsHtml);

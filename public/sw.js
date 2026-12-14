@@ -1,12 +1,12 @@
-const CACHE_NAME = 'nawadir-bd-v1';
+const CACHE_NAME = 'nawadir-bd-v2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/assets/css/style.css',
+  '/assets/js/layout.js',
   '/assets/js/api.js',
   '/assets/js/store-data.js',
   '/assets/js/app.js',
-  '/assets/js/admin.js',
   '/assets/img/logo.jpg'
 ];
 
@@ -27,11 +27,48 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.url.includes('/api/')) {
-    event.respondWith(fetch(event.request));
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  if (url.pathname.startsWith('/api/')) {
+    event.respondWith(fetch(req));
     return;
   }
+
+  const isStaticAsset =
+    url.pathname.startsWith('/assets/') ||
+    url.hostname === 'cdn.jsdelivr.net' ||
+    url.hostname === 'fonts.googleapis.com' ||
+    url.hostname === 'fonts.gstatic.com';
+
+  if (isStaticAsset) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        const networkFetch = fetch(req)
+          .then((res) => {
+            if (res && res.ok) {
+              const clone = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
+            }
+            return res;
+          })
+          .catch(() => cached);
+        return cached || networkFetch;
+      })
+    );
+    return;
+  }
+
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    fetch(req)
+      .then((res) => {
+        if (res && res.ok && url.origin === self.location.origin) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(req))
   );
 });
