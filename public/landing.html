@@ -221,11 +221,22 @@
       justify-content: center;
       font-size: 0.9rem;
       transition: all 0.2s ease;
+      z-index: 2;
     }
     .lp-prod-card.selected .lp-prod-check {
       background: var(--lp-accent);
       border-color: var(--lp-accent);
       color: #fff;
+    }
+    .lp-prod-type-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      z-index: 2;
     }
     .lp-prod-card img {
       width: 100%;
@@ -276,6 +287,7 @@
       border-radius: 22px;
       overflow: hidden;
       box-shadow: 0 12px 32px rgba(13, 122, 62, 0.1);
+      scroll-margin-top: 14px;
     }
     .lp-checkout-header {
       background: linear-gradient(135deg, #0d7a3e, #065f46);
@@ -299,7 +311,8 @@
       background: var(--lp-accent-soft);
       color: var(--lp-accent);
     }
-    .lp-area-option {
+    .lp-area-option,
+    .lp-pm-option {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -312,7 +325,8 @@
       font-weight: 600;
       font-size: 0.92rem;
     }
-    .lp-area-option.active {
+    .lp-area-option.active,
+    .lp-pm-option.active {
       border-color: var(--lp-accent);
       background: var(--lp-accent-soft);
     }
@@ -429,13 +443,47 @@
       lp: null,
       selectedProds: [],
       deliveryAreas: [],
+      allPaymentMethods: [],
       chosenProductId: '',
+      selectedVariantIndex: 0,
       selectedColor: '',
       selectedSize: '',
       selectedAreaName: '',
+      selectedPmId: '',
       qty: 1,
       submitting: false,
       timerInt: null,
+
+      getChosenProduct() {
+        return this.selectedProds.find((x) => x.id === this.chosenProductId) || null;
+      },
+
+      isDigitalProduct(prod = this.getChosenProduct()) {
+        return Boolean(prod && prod.type === 'digital');
+      },
+
+      isVariantProduct(prod = this.getChosenProduct()) {
+        if (!prod || prod.type === 'digital') return false;
+        const hasVars = Array.isArray(prod.variants) && prod.variants.length > 0;
+        return prod.type === 'variant' || hasVars;
+      },
+
+      getAvailablePaymentMethods() {
+        const isDig = this.isDigitalProduct();
+        const active = (this.allPaymentMethods || []).filter((m) => m && m.active !== false);
+        if (!isDig) return active;
+        return active.filter((m) => m.type !== 'cod' && !String(m.name || '').toLowerCase().includes('cash'));
+      },
+
+      getSelectedPm() {
+        const pms = this.getAvailablePaymentMethods();
+        return pms.find((m) => m.id === this.selectedPmId) || pms[0] || null;
+      },
+
+      isOnlinePm(pm = this.getSelectedPm()) {
+        if (!pm) return false;
+        return pm.type !== 'cod' && !String(pm.name || '').toLowerCase().includes('cash');
+      },
 
       getYouTubeEmbed(url) {
         if (!url) return '';
@@ -444,12 +492,30 @@
       },
 
       getUnitPrice() {
-        const chosen = this.selectedProds.find((x) => x.id === this.chosenProductId);
+        const chosen = this.getChosenProduct();
+        if (this.isVariantProduct(chosen) && Array.isArray(chosen.variants) && chosen.variants[this.selectedVariantIndex]) {
+          const vp = Number(chosen.variants[this.selectedVariantIndex].price || 0);
+          if (vp > 0) return vp;
+        }
         return Number(this.lp?.offerPrice || (chosen ? chosen.price : 0) || this.lp?.regularPrice || 0);
       },
 
+      getVariantLabel() {
+        const chosen = this.getChosenProduct();
+        if (!this.isVariantProduct(chosen)) return '';
+        const parts = [];
+        if (Array.isArray(chosen.variants) && chosen.variants[this.selectedVariantIndex]) {
+          const v = chosen.variants[this.selectedVariantIndex];
+          const lbl = v.label || [v.color, v.size].filter(Boolean).join(' / ');
+          if (lbl) parts.push(lbl);
+        }
+        if (this.selectedColor && !parts.some((p) => p.includes(this.selectedColor))) parts.push(this.selectedColor);
+        if (this.selectedSize && !parts.some((p) => p.includes(this.selectedSize))) parts.push(this.selectedSize);
+        return parts.join(' / ');
+      },
+
       getDeliveryFee() {
-        if (this.lp?.freeDelivery) return 0;
+        if (this.isDigitalProduct() || this.lp?.freeDelivery) return 0;
         const area = this.deliveryAreas.find((d) => d.name === this.selectedAreaName);
         return area ? Number(area.fee || 0) : 0;
       },
@@ -485,11 +551,6 @@
           document.getElementById('lp-promo-mount').innerHTML = `<div class="lp-promo-bar">${escapeHtml(lp.topPromoBar)}</div>`;
         }
 
-        const colors = String(lp.customColors || '').split(',').map((s) => s.trim()).filter(Boolean);
-        const sizes = String(lp.customSizes || '').split(',').map((s) => s.trim()).filter(Boolean);
-        if (colors.length) this.selectedColor = colors[0];
-        if (sizes.length) this.selectedSize = sizes[0];
-
         const gallery = Array.isArray(lp.gallery) ? lp.gallery.filter((g) => g && g.url) : [];
         const embedUrl = this.getYouTubeEmbed(lp.youtubeUrl);
 
@@ -501,6 +562,11 @@
 
         this.deliveryAreas = (app.data.deliveryAreas || []).filter((d) => d.active !== false);
         this.selectedAreaName = this.deliveryAreas.length ? this.deliveryAreas[0].name : '';
+
+        this.allPaymentMethods = (app.data.paymentMethods || []).filter((m) => m && m.active !== false);
+        if (!this.allPaymentMethods.length) {
+          this.allPaymentMethods = [{ id: 'pm_cod', name: 'Cash On Delivery', type: 'cod', active: true, details: 'পণ্য হাতে পেয়ে মূল্য পরিশোধ করুন।' }];
+        }
 
         const offerPrice = Number(lp.offerPrice || 0);
         const regularPrice = Number(lp.regularPrice || 0);
@@ -575,9 +641,13 @@
                 ${this.selectedProds.map((p, idx) => {
                   const pPrice = Number(lp.offerPrice || p.price || 0);
                   const pOld = Number(p.oldPrice || lp.regularPrice || 0);
+                  const badgeHtml = p.type === 'digital'
+                    ? `<span class="lp-prod-type-badge bg-primary text-white">ডিজিটাল</span>`
+                    : (this.isVariantProduct(p) ? `<span class="lp-prod-type-badge bg-warning text-dark">ভেরিয়েন্ট</span>` : '');
                   return `
                   <div class="col-6 col-md-4 col-lg-3">
-                    <div class="lp-prod-card h-100 d-flex flex-column ${idx === 0 ? 'selected' : ''}" data-pid="${escapeHtml(p.id)}" onclick="lpViewer.selectProduct('${escapeHtml(p.id)}')">
+                    <div class="lp-prod-card h-100 d-flex flex-column ${idx === 0 ? 'selected' : ''}" data-pid="${escapeHtml(p.id)}" onclick="lpViewer.selectProduct('${escapeHtml(p.id)}', true)">
+                      ${badgeHtml}
                       <span class="lp-prod-check"><i class="bi bi-check-lg"></i></span>
                       <img src="${escapeHtml(p.image || (p.images && p.images[0]) || '/assets/img/logo.jpg')}" alt="${escapeHtml(p.name || '')}" loading="lazy" />
                       <div class="p-3 d-flex flex-column flex-grow-1">
@@ -649,15 +719,20 @@
                 </div>` : ''}
             </div>` : ''}
 
-          <!-- 2-Column High-Converting Checkout Form -->
+          <!-- 2-Column Dynamic Checkout Form -->
           <section id="lp-order-form" class="lp-checkout-card mb-4">
             <div class="lp-checkout-header">
               <h3 class="fw-bold mb-1">${escapeHtml(lp.ctaButton || 'অর্ডার কনফার্ম করতে নিচের ফর্মটি পূরণ করুন')}</h3>
-              <div class="small opacity-90">ক্যাশ অন ডেলিভারি — পণ্য হাতে পেয়ে মূল্য পরিশোধ করুন</div>
+              <div class="small opacity-90" id="lp-checkout-subtitle">সঠিক তথ্য দিয়ে অর্ডার সম্পন্ন করুন</div>
             </div>
             <form onsubmit="lpViewer.submitOrder(event)" class="p-3 p-md-4">
               <div class="row g-4">
                 <div class="col-lg-7">
+                  <div id="lp-digital-notice" class="alert alert-info border-0 rounded-3 small fw-semibold d-none mb-3">
+                    <i class="bi bi-cloud-arrow-down-fill me-1"></i>
+                    <strong>ডিজিটাল পণ্য:</strong> এই পণ্যের জন্য শুধু <strong>অনলাইন পেমেন্ট</strong> প্রযোজ্য। Cash On Delivery প্রযোজ্য নয় এবং কোনো ডেলিভারি চার্জ লাগবে না।
+                  </div>
+
                   <div class="row g-3">
                     <div class="col-md-6">
                       <label class="form-label small fw-bold">আপনার নাম *</label>
@@ -667,39 +742,23 @@
                       <label class="form-label small fw-bold">মোবাইল নম্বর *</label>
                       <input required name="phone" type="tel" class="form-control form-control-lg rounded-3" placeholder="01XXXXXXXXX" />
                     </div>
-                    <div class="col-12">
-                      <label class="form-label small fw-bold">পূর্ণ ঠিকানা *</label>
-                      <textarea required name="address" rows="2" class="form-control rounded-3" placeholder="বাড়ি, রোড, এলাকা, থানা ও জেলা"></textarea>
+                    <div class="col-12" id="lp-email-wrap">
+                      <label class="form-label small fw-bold" id="lp-email-label">ইমেইল (ঐচ্ছিক)</label>
+                      <input type="email" name="email" id="lp-email-input" class="form-control rounded-3" placeholder="example@mail.com" />
                     </div>
-                    <div class="col-12">
-                      <label class="form-label small fw-bold">ইমেইল (ঐচ্ছিক)</label>
-                      <input type="email" name="email" class="form-control rounded-3" placeholder="example@mail.com" />
+                    <div class="col-12" id="lp-address-wrap">
+                      <label class="form-label small fw-bold" id="lp-address-label">পূর্ণ ঠিকানা *</label>
+                      <textarea required name="address" id="lp-address-input" rows="2" class="form-control rounded-3" placeholder="বাড়ি, রোড, এলাকা, থানা ও জেলা"></textarea>
                     </div>
-                    ${colors.length ? `
-                      <div class="col-md-6">
-                        <label class="form-label small fw-bold d-block">কালার নির্বাচন</label>
-                        <div class="d-flex flex-wrap gap-2">
-                          ${colors.map((c, i) => `<button type="button" class="lp-option-btn ${i === 0 ? 'active' : ''}" onclick="lpViewer.pickColor(this, '${escapeHtml(c)}')">${escapeHtml(c)}</button>`).join('')}
-                        </div>
-                      </div>` : ''}
-                    ${sizes.length ? `
-                      <div class="col-md-6">
-                        <label class="form-label small fw-bold d-block">সাইজ নির্বাচন</label>
-                        <div class="d-flex flex-wrap gap-2">
-                          ${sizes.map((s, i) => `<button type="button" class="lp-option-btn ${i === 0 ? 'active' : ''}" onclick="lpViewer.pickSize(this, '${escapeHtml(s)}')">${escapeHtml(s)}</button>`).join('')}
-                        </div>
-                      </div>` : ''}
-                    ${this.deliveryAreas.length ? `
-                      <div class="col-12">
-                        <label class="form-label small fw-bold d-block">ডেলিভারি এরিয়া *</label>
-                        <div class="d-grid gap-2">
-                          ${this.deliveryAreas.map((d, i) => `
-                            <div class="lp-area-option ${i === 0 ? 'active' : ''}" data-area="${escapeHtml(d.name)}" onclick="lpViewer.pickArea('${escapeHtml(d.name)}')">
-                              <span><i class="bi bi-geo-alt-fill text-success me-1"></i>${escapeHtml(d.name)}</span>
-                              <span class="${lp.freeDelivery ? 'text-success' : 'text-dark'}">${lp.freeDelivery ? 'ফ্রি' : '৳' + Number(d.fee || 0).toLocaleString()}</span>
-                            </div>`).join('')}
-                        </div>
-                      </div>` : ''}
+
+                    <!-- Dynamic Variant / Color / Size Section (ONLY for variant products) -->
+                    <div class="col-12 d-none" id="lp-variants-section"></div>
+
+                    <!-- Dynamic Delivery Area (Hidden for digital products) -->
+                    <div class="col-12" id="lp-delivery-section"></div>
+
+                    <!-- Dynamic Payment Methods (Online-only for digital products) -->
+                    <div class="col-12" id="lp-payment-section"></div>
                   </div>
                 </div>
 
@@ -735,7 +794,7 @@
 
                     <div class="alert alert-light border mt-3 mb-3 py-2 px-3 small d-flex align-items-center gap-2">
                       <i class="bi bi-shield-check text-success fs-5"></i>
-                      <span>পেমেন্ট মেথড: <strong>ক্যাশ অন ডেলিভারি</strong></span>
+                      <span>পেমেন্ট মেথড: <strong id="lp-sum-pm">Cash On Delivery</strong></span>
                     </div>
 
                     <button type="submit" id="lp-submit-btn" class="btn lp-cta-btn btn-lg w-100 py-3">
@@ -761,9 +820,158 @@
           </div>
         `;
 
-        this.updateSummary();
+        this.syncFormForSelectedProduct();
         this.bindStickyObserver();
         if (Number(lp.countdownHours) > 0) this.startCountdown(Number(lp.countdownHours));
+      },
+
+      syncFormForSelectedProduct() {
+        const lp = this.lp;
+        const chosen = this.getChosenProduct();
+        const isDig = this.isDigitalProduct(chosen);
+        const isVar = this.isVariantProduct(chosen);
+
+        // 1. Subtitle & Digital Notice
+        const sub = document.getElementById('lp-checkout-subtitle');
+        const digNotice = document.getElementById('lp-digital-notice');
+        const emailLabel = document.getElementById('lp-email-label');
+        const emailInput = document.getElementById('lp-email-input');
+        const addrWrap = document.getElementById('lp-address-wrap');
+        const addrInput = document.getElementById('lp-address-input');
+
+        if (digNotice) digNotice.classList.toggle('d-none', !isDig);
+        if (sub) {
+          sub.textContent = isDig
+            ? 'ডিজিটাল পণ্য — শুধু অনলাইন পেমেন্ট করে অর্ডার সম্পন্ন করুন'
+            : 'সঠিক তথ্য দিয়ে অর্ডার সম্পন্ন করুন';
+        }
+        if (emailLabel && emailInput) {
+          emailLabel.textContent = isDig ? 'ইমেইল * (ডিজিটাল পণ্য ডেলিভারির জন্য)' : 'ইমেইল (ঐচ্ছিক)';
+          emailInput.required = isDig;
+        }
+        if (addrWrap && addrInput) {
+          addrWrap.classList.toggle('d-none', isDig);
+          addrInput.required = !isDig;
+        }
+
+        // 2. Variants / Color / Size Section (ONLY for variant products!)
+        const varBox = document.getElementById('lp-variants-section');
+        if (varBox) {
+          if (!isVar) {
+            this.selectedVariantIndex = 0;
+            this.selectedColor = '';
+            this.selectedSize = '';
+            varBox.classList.add('d-none');
+            varBox.innerHTML = '';
+          } else {
+            const pVars = Array.isArray(chosen.variants) ? chosen.variants : [];
+            const colors = String(lp.customColors || '').split(',').map((s) => s.trim()).filter(Boolean);
+            const sizes = String(lp.customSizes || '').split(',').map((s) => s.trim()).filter(Boolean);
+            if (pVars.length && this.selectedVariantIndex >= pVars.length) this.selectedVariantIndex = 0;
+            this.selectedColor = colors.length ? (this.selectedColor && colors.includes(this.selectedColor) ? this.selectedColor : colors[0]) : '';
+            this.selectedSize = sizes.length ? (this.selectedSize && sizes.includes(this.selectedSize) ? this.selectedSize : sizes[0]) : '';
+
+            let html = '';
+            if (pVars.length) {
+              html += `
+                <div class="mb-2">
+                  <label class="form-label small fw-bold d-block">ভেরিয়েন্ট নির্বাচন *</label>
+                  <div class="d-flex flex-wrap gap-2">
+                    ${pVars.map((v, i) => {
+                      const lbl = v.label || [v.color, v.size].filter(Boolean).join(' / ') || `Option ${i + 1}`;
+                      const vp = Number(v.price || 0);
+                      return `<button type="button" class="lp-option-btn ${i === this.selectedVariantIndex ? 'active' : ''}" onclick="lpViewer.pickVariant(${i})">${escapeHtml(lbl)}${vp > 0 ? ` — ৳${vp.toLocaleString()}` : ''}</button>`;
+                    }).join('')}
+                  </div>
+                </div>`;
+            }
+            if (colors.length) {
+              html += `
+                <div class="mb-2">
+                  <label class="form-label small fw-bold d-block">কালার নির্বাচন *</label>
+                  <div class="d-flex flex-wrap gap-2">
+                    ${colors.map((c) => `<button type="button" class="lp-option-btn ${c === this.selectedColor ? 'active' : ''}" onclick="lpViewer.pickColor(this, '${escapeHtml(c)}')">${escapeHtml(c)}</button>`).join('')}
+                  </div>
+                </div>`;
+            }
+            if (sizes.length) {
+              html += `
+                <div class="mb-1">
+                  <label class="form-label small fw-bold d-block">সাইজ নির্বাচন *</label>
+                  <div class="d-flex flex-wrap gap-2">
+                    ${sizes.map((s) => `<button type="button" class="lp-option-btn ${s === this.selectedSize ? 'active' : ''}" onclick="lpViewer.pickSize(this, '${escapeHtml(s)}')">${escapeHtml(s)}</button>`).join('')}
+                  </div>
+                </div>`;
+            }
+            if (html) {
+              varBox.innerHTML = `<div class="p-3 rounded-3 border bg-light-subtle">${html}</div>`;
+              varBox.classList.remove('d-none');
+            } else {
+              varBox.classList.add('d-none');
+              varBox.innerHTML = '';
+            }
+          }
+        }
+
+        // 3. Delivery Area Section (Hidden for digital products)
+        const delBox = document.getElementById('lp-delivery-section');
+        if (delBox) {
+          if (isDig || !this.deliveryAreas.length) {
+            delBox.classList.add('d-none');
+            delBox.innerHTML = '';
+          } else {
+            delBox.classList.remove('d-none');
+            delBox.innerHTML = `
+              <label class="form-label small fw-bold d-block">ডেলিভারি এরিয়া *</label>
+              <div class="d-grid gap-2">
+                ${this.deliveryAreas.map((d) => `
+                  <div class="lp-area-option ${d.name === this.selectedAreaName ? 'active' : ''}" data-area="${escapeHtml(d.name)}" onclick="lpViewer.pickArea('${escapeHtml(d.name)}')">
+                    <span><i class="bi bi-geo-alt-fill text-success me-1"></i>${escapeHtml(d.name)}</span>
+                    <span class="${lp.freeDelivery ? 'text-success' : 'text-dark'}">${lp.freeDelivery ? 'ফ্রি' : '৳' + Number(d.fee || 0).toLocaleString()}</span>
+                  </div>`).join('')}
+              </div>`;
+          }
+        }
+
+        // 4. Payment Methods Section (Online-only for digital products!)
+        const pmBox = document.getElementById('lp-payment-section');
+        if (pmBox) {
+          const pms = this.getAvailablePaymentMethods();
+          if (!pms.some((m) => m.id === this.selectedPmId)) {
+            this.selectedPmId = pms[0] ? pms[0].id : '';
+          }
+          const selPm = this.getSelectedPm();
+          const showOnlineFields = this.isOnlinePm(selPm);
+
+          pmBox.innerHTML = `
+            <label class="form-label small fw-bold d-block">${isDig ? 'পেমেন্ট মেথড * (শুধু অনলাইন পেমেন্ট)' : 'পেমেন্ট মেথড *'}</label>
+            ${pms.length ? `
+              <div class="d-grid gap-2 mb-2">
+                ${pms.map((m) => `
+                  <div class="lp-pm-option ${m.id === this.selectedPmId ? 'active' : ''}" onclick="lpViewer.pickPayment('${escapeHtml(m.id)}')">
+                    <span><i class="bi ${m.type === 'cod' ? 'bi-cash-stack text-success' : 'bi-credit-card-2-front text-primary'} me-2"></i>${escapeHtml(m.name)}</span>
+                    ${m.id === this.selectedPmId ? '<i class="bi bi-check-circle-fill text-success"></i>' : ''}
+                  </div>`).join('')}
+              </div>
+              ${showOnlineFields && selPm ? `
+                <div class="p-3 rounded-3 border bg-light-subtle mt-2">
+                  ${selPm.details ? `<div class="small fw-semibold text-dark mb-2"><i class="bi bi-info-circle-fill text-primary me-1"></i>${escapeHtml(selPm.details)}</div>` : ''}
+                  <div class="row g-2">
+                    <div class="col-md-6">
+                      <label class="form-label small fw-bold">প্রেরকের নম্বর / একাউন্ট *</label>
+                      <input required name="paymentSender" class="form-control form-control-sm rounded-3" placeholder="01XXXXXXXXX" />
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label small fw-bold">Transaction ID (TrxID) *</label>
+                      <input required name="transactionId" class="form-control form-control-sm rounded-3" placeholder="TrxID লিখুন" />
+                    </div>
+                  </div>
+                </div>` : ''}
+            ` : `<div class="alert alert-warning small mb-0">বর্তমানে কোনো অনলাইন পেমেন্ট মেথড চালু নেই। অনুগ্রহ করে অ্যাডমিনের সাথে যোগাযোগ করুন।</div>`}
+          `;
+        }
+
+        this.updateSummary();
       },
 
       bindStickyObserver() {
@@ -776,12 +984,24 @@
         obs.observe(form);
       },
 
-      selectProduct(pid) {
+      selectProduct(pid, scrollToForm = false) {
         this.chosenProductId = pid;
+        this.selectedVariantIndex = 0;
+        this.selectedColor = '';
+        this.selectedSize = '';
         document.querySelectorAll('.lp-prod-card').forEach((card) => {
           card.classList.toggle('selected', card.getAttribute('data-pid') === pid);
         });
-        this.updateSummary();
+        this.syncFormForSelectedProduct();
+        if (scrollToForm) {
+          const form = document.getElementById('lp-order-form');
+          if (form) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      },
+
+      pickVariant(idx) {
+        this.selectedVariantIndex = idx;
+        this.syncFormForSelectedProduct();
       },
 
       pickColor(btn, val) {
@@ -806,6 +1026,11 @@
         this.updateSummary();
       },
 
+      pickPayment(pmId) {
+        this.selectedPmId = pmId;
+        this.syncFormForSelectedProduct();
+      },
+
       changeQty(delta) {
         this.qty = Math.max(1, this.qty + delta);
         const inp = document.getElementById('lp-qty-input');
@@ -819,12 +1044,14 @@
       },
 
       updateSummary() {
-        const chosen = this.selectedProds.find((x) => x.id === this.chosenProductId);
+        const chosen = this.getChosenProduct();
+        const isDig = this.isDigitalProduct(chosen);
         const unit = this.getUnitPrice();
         const subtotal = unit * this.qty;
         const delivery = this.getDeliveryFee();
         const total = subtotal + delivery;
-        const variant = [this.selectedColor, this.selectedSize].filter(Boolean).join(' / ');
+        const variant = this.getVariantLabel();
+        const selPm = this.getSelectedPm();
 
         const prodBox = document.getElementById('lp-summary-product');
         if (prodBox) {
@@ -834,7 +1061,8 @@
             <img src="${escapeHtml(img)}" alt="${escapeHtml(title)}" style="width:62px;height:62px;object-fit:contain;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:4px;" />
             <div class="flex-grow-1">
               <div class="fw-bold small lh-sm">${escapeHtml(title)}</div>
-              ${variant ? `<div class="text-muted" style="font-size:0.78rem;">${escapeHtml(variant)}</div>` : ''}
+              ${isDig ? `<span class="badge bg-primary-subtle text-primary mt-1" style="font-size:0.7rem;">ডিজিটাল পণ্য</span>` : ''}
+              ${variant ? `<div class="text-muted mt-1" style="font-size:0.78rem;">${escapeHtml(variant)}</div>` : ''}
               <div class="fw-bold text-success small mt-1">৳${unit.toLocaleString()} × ${this.qty}</div>
             </div>`;
         }
@@ -842,11 +1070,13 @@
         const subEl = document.getElementById('lp-sum-subtotal');
         const delEl = document.getElementById('lp-sum-delivery');
         const totEl = document.getElementById('lp-sum-total');
+        const pmEl = document.getElementById('lp-sum-pm');
         const stTot = document.getElementById('lp-sticky-total');
 
         if (subEl) subEl.textContent = `৳${subtotal.toLocaleString()}`;
         if (delEl) delEl.textContent = delivery === 0 ? 'ফ্রি' : `৳${delivery.toLocaleString()}`;
         if (totEl) totEl.textContent = `৳${total.toLocaleString()}`;
+        if (pmEl) pmEl.textContent = selPm ? selPm.name : 'Cash On Delivery';
         if (stTot) stTot.textContent = `৳${total.toLocaleString()}`;
       },
 
@@ -881,8 +1111,15 @@
       async submitOrder(e) {
         e.preventDefault();
         if (this.submitting) return;
-        this.submitting = true;
+        const chosen = this.getChosenProduct();
+        const isDig = this.isDigitalProduct(chosen);
+        const selPm = this.getSelectedPm();
+        if (isDig && !selPm) {
+          showToast('ডিজিটাল পণ্যের জন্য অনলাইন পেমেন্ট মেথড নির্বাচন করুন।', 'warning');
+          return;
+        }
 
+        this.submitting = true;
         const btn = document.getElementById('lp-submit-btn');
         const oldHtml = btn ? btn.innerHTML : '';
         if (btn) {
@@ -893,17 +1130,19 @@
         try {
           const f = e.target;
           const lp = this.lp;
-          const chosen = this.selectedProds.find((x) => x.id === this.chosenProductId);
           const qty = Math.max(1, Number(this.qty || 1));
           const price = this.getUnitPrice();
-          const variant = [this.selectedColor, this.selectedSize].filter(Boolean).join(' / ');
+          const variant = this.getVariantLabel();
+          const isOnline = this.isOnlinePm(selPm);
           const payload = {
             customerName: f.customerName.value.trim(),
             phone: f.phone.value.trim(),
             email: f.email.value.trim(),
-            deliveryArea: this.selectedAreaName || (this.deliveryAreas[0]?.name || ''),
-            address: f.address.value.trim(),
-            paymentMethod: 'Cash On Delivery',
+            deliveryArea: isDig ? 'Digital Delivery' : (this.selectedAreaName || (this.deliveryAreas[0]?.name || '')),
+            address: isDig ? 'Digital Delivery' : (f.address ? f.address.value.trim() : ''),
+            paymentMethod: selPm ? selPm.name : 'Cash On Delivery',
+            paymentSender: isOnline && f.paymentSender ? f.paymentSender.value.trim() : '',
+            transactionId: isOnline && f.transactionId ? f.transactionId.value.trim() : '',
             items: [{
               productId: chosen ? chosen.id : lp.id,
               name: chosen ? chosen.name : lp.title,
