@@ -13,6 +13,8 @@ const app = {
     variants: [],
     products: [],
     banners: [],
+    ads: [],
+    landingPages: [],
     popups: [],
     vouchers: [],
     reviews: [],

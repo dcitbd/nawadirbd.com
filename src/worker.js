@@ -10,10 +10,10 @@ const CACHE_ORIGIN = 'https://nawadir-bd-internal-store.pages.dev';
 
 async function sendEmailNotification(toEmail, subject, htmlContent, env) {
   if (!toEmail) return { sent: false, reason: 'No recipient email' };
-  const fromEmail = (env && env.FROM_EMAIL) ? env.FROM_EMAIL : 'no-reply@nawadirbd.workers.dev';
+  const fromEmail = (env && env.FROM_EMAIL) ? env.FROM_EMAIL : 'no-reply@nawadirbd.com';
   const fromName = (env && env.SITE_NAME) ? env.SITE_NAME : 'NAWADIR BD';
 
-  // Prefer Resend API if RESEND_API_KEY is configured in Worker environment
+  // 1. Resend API (recommended on Cloudflare Workers)
   if (env && env.RESEND_API_KEY) {
     try {
       const res = await fetch('https://api.resend.com/emails', {
@@ -33,11 +33,33 @@ async function sendEmailNotification(toEmail, subject, htmlContent, env) {
     } catch (_) {}
   }
 
-  // Fallback to MailChannels transactional API
+  // 2. Brevo (Sendinblue) API
+  if (env && env.BREVO_API_KEY) {
+    try {
+      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': env.BREVO_API_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          sender: { name: fromName, email: fromEmail },
+          to: [{ email: toEmail }],
+          subject,
+          htmlContent
+        })
+      });
+      if (res.ok) return { sent: true, status: res.status, provider: 'brevo' };
+    } catch (_) {}
+  }
+
+  // 3. MailChannels API (with optional API key)
   try {
+    const headers = { 'content-type': 'application/json' };
+    if (env && env.MAILCHANNELS_API_KEY) headers['X-Api-Key'] = env.MAILCHANNELS_API_KEY;
     const res = await fetch('https://api.mailchannels.net/tx/v1/send', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers,
       body: JSON.stringify({
         personalizations: [{ to: [{ email: toEmail }] }],
         from: { email: fromEmail, name: fromName },
@@ -486,7 +508,7 @@ async function handleApiRequest(request, env) {
   };
 
   let body = {};
-  if (method === 'POST' || method === 'PUT' || method === 'PATCH') {
+  if (method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE') {
     try {
       body = await request.json();
     } catch (_) {
@@ -954,6 +976,8 @@ async function handleApiRequest(request, env) {
       return respond({
         ok: true,
         storageEngine: engine,
+        ads: state.ads || [],
+        landingPages: state.landingPages || [],
         orders: state.orders || [],
         incompleteOrders: state.incompleteOrders || [],
         customOrders: state.customOrders || [],
@@ -1027,7 +1051,7 @@ async function handleApiRequest(request, env) {
     }
 
     if (path === 'admin/products' && method === 'DELETE') {
-      state.products = state.products.filter((x) => x.id !== body.id);
+      const delPid = body.id || url.searchParams.get('id'); state.products = state.products.filter((x) => x.id !== delPid);
       addLog(state, admin.email, `Deleted product ${body.id}`);
       await saveState(env, state);
       return respond({ ok: true });
@@ -1053,7 +1077,7 @@ async function handleApiRequest(request, env) {
           return respond({ ok: true });
         }
         if (method === 'DELETE') {
-          state[col] = state[col].filter((x) => x.id !== body.id);
+          const delCid = body.id || url.searchParams.get('id'); state[col] = state[col].filter((x) => x.id !== delCid);
           addLog(state, admin.email, `Deleted item from ${col}`);
           await saveState(env, state);
           return respond({ ok: true });
@@ -1115,7 +1139,7 @@ async function handleApiRequest(request, env) {
       return respond({ ok: true });
     }
     if (path === 'admin/orders' && method === 'DELETE') {
-      state.orders = state.orders.filter((o) => o.id !== body.id);
+      const delOid = body.id || url.searchParams.get('id'); state.orders = state.orders.filter((o) => o.id !== delOid);
       addLog(state, admin.email, `Deleted Order ${body.id}`);
       await saveState(env, state);
       return respond({ ok: true });
@@ -1154,13 +1178,13 @@ async function handleApiRequest(request, env) {
         createdAt: new Date().toISOString()
       };
       state.orders.unshift(newOrder);
-      state.incompleteOrders = (state.incompleteOrders || []).filter((o) => o.id !== body.id);
+      const delIncId = body.id || url.searchParams.get('id'); state.incompleteOrders = (state.incompleteOrders || []).filter((o) => o.id !== delIncId);
       addLog(state, admin.email, `Converted incomplete order ${inc.id} -> ${orderId}`);
       await saveState(env, state);
       return respond({ ok: true, order: newOrder });
     }
     if (path === 'admin/incompleteOrders' && method === 'DELETE') {
-      state.incompleteOrders = (state.incompleteOrders || []).filter((o) => o.id !== body.id);
+      const delIncId = body.id || url.searchParams.get('id'); state.incompleteOrders = (state.incompleteOrders || []).filter((o) => o.id !== delIncId);
       await saveState(env, state);
       return respond({ ok: true });
     }
@@ -1172,7 +1196,7 @@ async function handleApiRequest(request, env) {
       return respond({ ok: true });
     }
     if (path === 'admin/customOrders' && method === 'DELETE') {
-      state.customOrders = (state.customOrders || []).filter((o) => o.id !== body.id);
+      const delCoId = body.id || url.searchParams.get('id'); state.customOrders = (state.customOrders || []).filter((o) => o.id !== delCoId);
       await saveState(env, state);
       return respond({ ok: true });
     }
@@ -1190,7 +1214,7 @@ async function handleApiRequest(request, env) {
       return respond({ ok: true });
     }
     if (path === 'admin/customers' && method === 'DELETE') {
-      state.customers = (state.customers || []).filter((c) => c.id !== body.id);
+      const delCustId = body.id || url.searchParams.get('id'); state.customers = (state.customers || []).filter((c) => c.id !== delCustId);
       await saveState(env, state);
       return respond({ ok: true });
     }
@@ -1202,7 +1226,7 @@ async function handleApiRequest(request, env) {
       return respond({ ok: true });
     }
     if (path === 'admin/reviews' && method === 'DELETE') {
-      state.reviews = (state.reviews || []).filter((r) => r.id !== body.id);
+      const delRevId = body.id || url.searchParams.get('id'); state.reviews = (state.reviews || []).filter((r) => r.id !== delRevId);
       await saveState(env, state);
       return respond({ ok: true });
     }
