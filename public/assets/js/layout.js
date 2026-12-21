@@ -6,13 +6,6 @@
   const page = document.body ? document.body.dataset.page : '';
   const path = window.location.pathname || '/';
 
-  // Remove any legacy persistent auth keys if present
-  try {
-    localStorage.removeItem('nawadir_token');
-    localStorage.removeItem('nawadir_customer');
-    localStorage.removeItem('nawadir_admin');
-  } catch (_) {}
-
   let loaderShown = false;
   try { loaderShown = sessionStorage.getItem('nw_loader_shown') === '1'; } catch (_) {}
 

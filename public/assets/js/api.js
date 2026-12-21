@@ -6,7 +6,8 @@ const api = {
     const opts = {
       method,
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin'
+      credentials: 'same-origin',
+      cache: 'no-store'
     };
     if (body !== null) opts.body = JSON.stringify(body);
     const res = await fetch('/api/' + endpoint.replace(/^\/+/, ''), opts);

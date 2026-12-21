@@ -367,8 +367,9 @@ async function loadState(env) {
       const seed = getInitialSeedState(env);
       await env.NAWADIR_DB.prepare('INSERT INTO kv_store (key, value, updated_at) VALUES (?, ?, ?)').bind(STORE_KEY, JSON.stringify(seed), new Date().toISOString()).run();
       return { state: seed, engine: 'Cloudflare D1' };
-    } catch (_) {
-      // Fallback to Edge Cache if D1 is misconfigured
+    } catch (err) {
+      console.error('Cloudflare D1 load error:', err);
+      throw err;
     }
   }
 
@@ -398,10 +399,9 @@ async function saveState(env, state) {
     return;
   }
   if (env && env.NAWADIR_DB) {
-    try {
-      await env.NAWADIR_DB.prepare('INSERT OR REPLACE INTO kv_store (key, value, updated_at) VALUES (?, ?, ?)').bind(STORE_KEY, JSON.stringify(state), new Date().toISOString()).run();
-      return;
-    } catch (_) {}
+    await env.NAWADIR_DB.prepare('CREATE TABLE IF NOT EXISTS kv_store (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)').run();
+    await env.NAWADIR_DB.prepare('INSERT OR REPLACE INTO kv_store (key, value, updated_at) VALUES (?, ?, ?)').bind(STORE_KEY, JSON.stringify(state), new Date().toISOString()).run();
+    return;
   }
   globalThis.__NAWADIR_MEM__ = state;
   try {
