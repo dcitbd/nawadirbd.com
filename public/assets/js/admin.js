@@ -13,6 +13,7 @@ const adminPanel = {
   },
   overviewLoaded: false,
   currentTab: 'dashboard',
+  sidebarMini: (() => { try { return sessionStorage.getItem('nw_admin_sidebar_mini') === '1'; } catch(_) { return false; } })(),
   editingProductId: null,
   editingIds: {},
   expandedProducts: {},
@@ -168,8 +169,21 @@ const adminPanel = {
       </nav>`;
   },
 
+  toggleSidebarMode() {
+    this.sidebarMini = !this.sidebarMini;
+    try { sessionStorage.setItem('nw_admin_sidebar_mini', this.sidebarMini ? '1' : '0'); } catch (_) {}
+    const ws = document.querySelector('.nw-admin-workspace');
+    if (ws) ws.classList.toggle('sidebar-mini', this.sidebarMini);
+  },
+
   async render(tab = 'dashboard', forceRefresh = false) {
     this.currentTab = tab;
+    try {
+      const targetUrl = '/admin.html?tab=' + encodeURIComponent(tab);
+      if (window.location.pathname.endsWith('/admin.html') && (window.location.pathname + window.location.search) !== targetUrl) {
+        window.history.replaceState({ tab }, '', targetUrl);
+      }
+    } catch (_) {}
     const root = document.getElementById('app-root');
     if (!root) return;
     if (!app.data.admin) {
@@ -198,7 +212,7 @@ const adminPanel = {
     const adminName = (app.data.admin && (app.data.admin.name || app.data.admin.email)) || 'Admin';
 
     root.innerHTML = `
-      <div class="nw-admin-workspace">
+      <div class="nw-admin-workspace ${this.sidebarMini ? 'sidebar-mini' : ''}">
         <aside class="nw-admin-sidebar d-none d-lg-flex flex-column no-print">
           ${this.buildSidebarNav(tab, res, false)}
         </aside>
@@ -206,6 +220,9 @@ const adminPanel = {
         <div class="nw-admin-main">
           <header class="nw-admin-topbar no-print">
             <div class="d-flex align-items-center gap-2 min-w-0">
+              <button type="button" class="btn btn-outline-secondary btn-sm d-none d-lg-inline-flex align-items-center" onclick="adminPanel.toggleSidebarMode()" title="সাইডবার আইকন / ফুল মোড">
+                <i class="bi ${this.sidebarMini ? 'bi-layout-sidebar-inset' : 'bi-layout-sidebar'}"></i>
+              </button>
               <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminMobileDrawer" aria-label="Menu">
                 <i class="bi bi-list fs-5"></i>
               </button>
@@ -250,7 +267,7 @@ const adminPanel = {
 
   navItem(id, icon, label, isDrawer = false) {
     const dismissAttr = isDrawer ? 'data-bs-dismiss="offcanvas"' : '';
-    return `<a class="nav-link ${this.currentTab === id ? 'active' : ''}" ${dismissAttr} onclick="adminPanel.render('${id}')"><span><i class="bi ${icon} me-2"></i>${label}</span></a>`;
+    return `<a href="/admin.html?tab=${encodeURIComponent(id)}" class="nav-link ${this.currentTab === id ? 'active' : ''}" ${dismissAttr} title="${escapeHtml(String(label).replace(/<[^>]+>/g, ''))}" onclick="event.preventDefault(); adminPanel.render('${id}');"><span><i class="bi ${icon} me-2"></i><span class="nw-nav-label">${label}</span></span></a>`;
   },
 
   viewLogin() {
@@ -1649,8 +1666,9 @@ const adminPanel = {
               <div class="col-md-6"><label class="form-label small fw-bold">Mobile *</label><input required name="phone" class="form-control form-control-sm" /></div>
               <div class="col-md-6">
                 <label class="form-label small fw-bold">Delivery Area</label>
-                <select name="deliveryArea" class="form-select form-select-sm" onchange="adminPanel.orderBuilder.deliveryFee=Number(this.selectedOptions[0].dataset.fee||90); document.getElementById('ob-grand').textContent='৳'+Math.max(0,${subtotal}-adminPanel.orderBuilder.discount+adminPanel.orderBuilder.deliveryFee).toLocaleString();">
+                <select name="deliveryArea" class="form-select form-select-sm" onchange="adminPanel.orderBuilder.deliveryFee=Number(this.selectedOptions[0].dataset.fee); document.getElementById('ob-grand').textContent='৳'+Math.max(0,${subtotal}-adminPanel.orderBuilder.discount+adminPanel.orderBuilder.deliveryFee).toLocaleString();">
                   ${(app.data.deliveryAreas || []).map((d) => `<option value="${escapeHtml(d.name)}" data-fee="${d.fee}">${escapeHtml(d.name)} (৳${d.fee})</option>`).join('')}
+                  ${(app.data.deliveryAreas || []).some((d) => String(d.name || '').toLowerCase() === 'cash receive from office') ? '' : '<option value="Cash Receive From Office" data-fee="0">Cash Receive From Office (৳0)</option>'}
                 </select>
               </div>
               <div class="col-md-6">

@@ -1,13 +1,17 @@
-const CACHE_NAME = 'nawadir-bd-v2';
+const CACHE_NAME = 'nawadir-bd-v3';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
+  '/manifest.webmanifest',
   '/assets/css/style.css',
   '/assets/js/layout.js',
   '/assets/js/api.js',
   '/assets/js/store-data.js',
   '/assets/js/app.js',
-  '/assets/img/logo.jpg'
+  '/assets/img/logo.jpg',
+  '/assets/img/icon-192.png',
+  '/assets/img/icon-512.png',
+  '/assets/img/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {

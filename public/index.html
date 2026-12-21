@@ -77,7 +77,7 @@
       background-position: center;
     }
     .hm-hero-slide::before {
-      content: "NAWADIR BD";
+      content: ""; display: none;
       position: absolute;
       right: -24px;
       bottom: -16px;
@@ -189,6 +189,11 @@
       animation: floatBadge 3s ease-in-out infinite;
     }
   </style>
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="NAWADIR BD" />
 </head>
 <body data-page="static-home">
   <main id="home-page-root" class="container my-3 my-md-4">
@@ -414,6 +419,7 @@
                 </div>
               </div>`;
           }).join('');
+          if (window.bootstrap) { const hEl = document.getElementById('homeHeroCarousel'); if (hEl) { const prev = bootstrap.Carousel.getInstance(hEl); if (prev) prev.dispose(); new bootstrap.Carousel(hEl, { ride: 'carousel', interval: 4000 }); } }
           if (heroIndicators) {
             heroIndicators.innerHTML = activeBanners.map((_, idx) =>
               `<button type="button" data-bs-target="#homeHeroCarousel" data-bs-slide-to="${idx}" class="${idx === 0 ? 'active' : ''}" aria-label="Slide ${idx + 1}"></button>`
@@ -455,7 +461,7 @@
           if (activeAds.length > 0) {
             adsWrap.style.display = '';
             const grid = document.querySelector('.hm-banner-grid');
-            if (grid) grid.style.gridTemplateColumns = '';
+            if (grid) { grid.classList.remove('no-ads'); grid.style.gridTemplateColumns = ''; }
             if (activeAds.length === 1) {
               adsWrap.style.gridTemplateRows = '1fr';
               adsWrap.innerHTML = buildAdSlot(activeAds, 'hm-ad-slot-1', 3500);
@@ -467,14 +473,14 @@
               if (window.bootstrap) {
                 ['hm-ad-slot-top', 'hm-ad-slot-bottom'].forEach((id) => {
                   const el = document.getElementById(id);
-                  if (el) new bootstrap.Carousel(el, { ride: 'carousel', pause: 'hover' });
+                  if (el) { const prev = bootstrap.Carousel.getInstance(el); if (prev) prev.dispose(); new bootstrap.Carousel(el, { ride: 'carousel', pause: 'hover' }); }
                 });
               }
             }
           } else {
             adsWrap.style.display = 'none';
             const grid = document.querySelector('.hm-banner-grid');
-            if (grid) grid.style.gridTemplateColumns = '1fr';
+            if (grid) { grid.classList.add('no-ads'); grid.style.gridTemplateColumns = '1fr'; }
           }
         }
 
@@ -541,26 +547,6 @@
 
         // Countdown & Popup Ad (supports Admin popup size & active !== false)
         app.startDealCountdown();
-        if (!this.popupShown) {
-          this.popupShown = true;
-          setTimeout(() => {
-            const activePop = (app.data.popups || []).find((p) => p.active !== false);
-            const modalEl = document.getElementById('popupAdModal');
-            if (activePop && modalEl) {
-              const dialog = modalEl.querySelector('.modal-dialog');
-              if (dialog) {
-                dialog.classList.remove('modal-sm', 'modal-lg', 'modal-xl');
-                if (['sm', 'lg', 'xl'].includes(activePop.size)) dialog.classList.add('modal-' + activePop.size);
-              }
-              document.getElementById('popup-ad-title').textContent = activePop.title;
-              document.getElementById('popup-ad-body').innerHTML = `
-                <p class="mb-3">${escapeHtml(activePop.body)}</p>
-                ${activePop.code ? `<div class="p-2 bg-light border border-dashed rounded-3 fw-bold fs-5 text-success mb-3">${escapeHtml(activePop.code)}</div>` : ''}
-                <a href="/products.html" class="btn nw-btn-orange px-4">${escapeHtml(activePop.ctaText || 'Shop Now')}</a>`;
-              new bootstrap.Modal(modalEl).show();
-            }
-          }, 1100);
-        }
       }
     };
 

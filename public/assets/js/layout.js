@@ -27,7 +27,7 @@
   const toastHtml = `
     <div class="toast-container position-fixed top-0 end-0 p-3 no-print" style="z-index: 1090;" id="toast-container"></div>`;
 
-  if (page === 'admin') {
+  if (page === 'admin' || page === 'landing') {
     document.body.insertAdjacentHTML('afterbegin', loaderHtml);
     document.body.insertAdjacentHTML('beforeend', toastHtml);
     return;
@@ -166,7 +166,6 @@
         <hr class="my-4" />
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
           <span>© 2026 NAWADIR BD. All rights reserved.</span>
-          <span id="storage-engine-badge" class="badge bg-success-subtle text-success border border-success-subtle">Cloudflare Edge Storage</span>
         </div>
       </div>
     </footer>
@@ -210,6 +209,9 @@
           <a class="list-group-item list-group-item-action ${isActive('/customer.html') ? 'active' : ''}" href="/customer.html"><i class="bi bi-person me-2"></i>Customer Panel</a>
           <a class="list-group-item list-group-item-action ${isActive('/contact.html') ? 'active' : ''}" href="/contact.html"><i class="bi bi-headset me-2"></i>Contact &amp; Custom Order</a>
           <a class="list-group-item list-group-item-action ${isActive('/terms.html') ? 'active' : ''}" href="/terms.html"><i class="bi bi-file-text me-2"></i>Terms &amp; Conditions</a>
+          <button type="button" id="pwa-install-btn-mobile" class="list-group-item list-group-item-action text-success fw-semibold" onclick="app.installPWA()">
+            <i class="bi bi-phone me-2"></i>Install App (অ্যাপ ইনস্টল)
+          </button>
         </div>
       </div>
     </div>
@@ -241,6 +243,10 @@
     <div class="nw-floating-controls no-print">
       <button class="nw-fab nw-fab-scroll" onclick="window.scrollTo({top:0, behavior:'smooth'})" title="Scroll Up"><i class="bi bi-arrow-up"></i></button>
       <button class="nw-fab nw-fab-scroll" onclick="window.scrollTo({top:document.body.scrollHeight, behavior:'smooth'})" title="Scroll Down"><i class="bi bi-arrow-down"></i></button>
+      <button type="button" class="nw-fab nw-fab-cart position-relative" data-bs-toggle="offcanvas" data-bs-target="#cartSidebar" title="Quick My Cart">
+        <i class="bi bi-cart3"></i>
+        <span id="fab-cart-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:0.65rem;">0</span>
+      </button>
       <a href="/support.html" class="nw-fab nw-fab-support text-decoration-none" title="Live Support Chat"><i class="bi bi-chat-dots-fill"></i></a>
       <a id="fab-whatsapp-link" href="https://wa.me/8801794053799" target="_blank" class="nw-fab nw-fab-whatsapp text-decoration-none" title="WhatsApp Support"><i class="bi bi-whatsapp"></i></a>
     </div>

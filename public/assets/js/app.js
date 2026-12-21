@@ -1,10 +1,10 @@
 /**
  * NAWADIR BD - Multi-Page Storefront & Customer Panel Controller
- * 100% Dynamic via Cloudflare Storage (/api/*) - Zero localStorage!
+ * 100% Dynamic via Backend API (/api/*)
  */
 const app = {
   data: {
-    storageEngine: 'Cloudflare Edge Storage',
+    storageEngine: '',
     siteSettings: {},
     paymentMethods: [],
     deliveryAreas: [],
@@ -72,21 +72,51 @@ const app = {
 
   registerPWA() {
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const toggleInstallBtns = (show) => {
+      const desktopBtn = document.getElementById('pwa-install-btn');
+      const mobileBtn = document.getElementById('pwa-install-btn-mobile');
+      if (desktopBtn) desktopBtn.classList.toggle('d-none', !show);
+      if (mobileBtn) mobileBtn.classList.toggle('d-none', !show);
+    };
+    if (isStandalone) {
+      toggleInstallBtns(false);
+    }
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       this.deferredPrompt = e;
-      const btn = document.getElementById('pwa-install-btn');
-      if (btn) btn.classList.remove('d-none');
+      if (!isStandalone) toggleInstallBtns(true);
+    });
+    window.addEventListener('appinstalled', () => {
+      this.deferredPrompt = null;
+      toggleInstallBtns(false);
+      if (typeof showToast === 'function') {
+        showToast('NAWADIR BD অ্যাপ সফলভাবে ইনস্টল হয়েছে!', 'success');
+      }
     });
   },
 
-  async installPWA(target = 'app') {
+  async installPWA() {
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isStandalone) {
+      showToast('অ্যাপটি ইতিমধ্যে আপনার ডিভাইসে ইনস্টল করা আছে।', 'info');
+      return;
+    }
     if (this.deferredPrompt) {
       this.deferredPrompt.prompt();
-      await this.deferredPrompt.userChoice;
-      this.deferredPrompt = null;
+      const { outcome } = await this.deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        this.deferredPrompt = null;
+        document.getElementById('pwa-install-btn')?.classList.add('d-none');
+        document.getElementById('pwa-install-btn-mobile')?.classList.add('d-none');
+      }
     } else {
-      showToast(`To install NAWADIR BD ${target} app: open browser menu and click "Add to Home Screen" or "Install App".`, 'info');
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      if (isIOS) {
+        showToast('iPhone/iPad-এ ইনস্টল করতে Safari-এর Share বাটনে ট্যাপ করে "Add to Home Screen" সিলেক্ট করুন।', 'info');
+      } else {
+        showToast('অ্যাপটি ইনস্টল করতে ব্রাউজারের মেনু (⋮) থেকে "Install App" বা "Add to Home screen" সিলেক্ট করুন।', 'info');
+      }
     }
   },
 
@@ -95,8 +125,6 @@ const app = {
     if (res && res.ok) {
       Object.assign(this.data, res);
       this.updateHeaderWidgets();
-      const badge = document.getElementById('storage-engine-badge');
-      if (badge) badge.textContent = res.storageEngine || 'Cloudflare Edge Storage';
     }
   },
 
@@ -106,6 +134,8 @@ const app = {
     const cb = document.getElementById('cart-badge');
     const fb = document.getElementById('fav-badge');
     if (cb) cb.textContent = cartCount;
+    const fcb = document.getElementById('fab-cart-badge');
+    if (fcb) fcb.textContent = cartCount;
     if (fb) fb.textContent = favCount;
 
     const catSel = document.getElementById('global-search-cat');

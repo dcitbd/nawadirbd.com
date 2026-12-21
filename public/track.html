@@ -86,6 +86,11 @@
       100% { box-shadow: 0 0 0 0 rgba(255, 107, 0, 0); }
     }
   </style>
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="NAWADIR BD" />
 </head>
 <body data-page="static-track">
   <main class="container my-4 fade-in-up">
@@ -165,7 +170,7 @@
 
     async function fetchTrackData(query) {
       const box = document.getElementById('smart-track-results');
-      box.innerHTML = `<div class="track-card text-center py-5"><div class="spinner-border text-success mb-2"></div><div class="small text-muted">Cloudflare Storage থেকে অর্ডার খোঁজা হচ্ছে...</div></div>`;
+      box.innerHTML = `<div class="track-card text-center py-5"><div class="spinner-border text-success mb-2"></div><div class="small text-muted">অর্ডার খোঁজা হচ্ছে...</div></div>`;
       const res = await api.get('orders/track?q=' + encodeURIComponent(query));
 
       if (!res.ok || !res.orders || res.orders.length === 0) {

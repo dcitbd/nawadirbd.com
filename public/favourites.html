@@ -324,6 +324,11 @@
       .fav-hero-card { background: #0D7A3E !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="NAWADIR BD" />
 </head>
 <body data-page="static-favourites">
   <main id="favourites-page-root" class="container my-3 my-md-4">
@@ -338,7 +343,7 @@
             </div>
             <div>
               <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fw-semibold mb-1">
-                <i class="bi bi-cloud-check-fill me-1"></i>Cloudflare Synced Wishlist
+                <i class="bi bi-cloud-check-fill me-1"></i>Saved Wishlist
               </span>
               <h1 class="h3 fw-bold mb-0">আপনার পছন্দের তালিকা (Saved Favourites)</h1>
             </div>
@@ -928,7 +933,7 @@
       }
     };
 
-    // Hook into app.renderCurrentPage so Cloudflare bootstrap & toggleFavourite automatically refresh this page
+    // Hook into app.renderCurrentPage so bootstrap & toggleFavourite automatically refresh this page
     (function bindFavLifecycle() {
       const origRender = app.renderCurrentPage.bind(app);
       app.renderCurrentPage = function () {

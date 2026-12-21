@@ -808,3 +808,137 @@ body {
   justify-content: center;
   background: linear-gradient(90deg, rgba(15,23,42,0.58) 0%, rgba(15,23,42,0.12) 100%);
 }
+
+
+/* ===== Exact Reference Alignment for Banner + 2 Side Ads ===== */
+.hm-banner-grid {
+  display: grid !important;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 992px) {
+  .hm-banner-grid {
+    grid-template-columns: minmax(0, 2.35fr) minmax(0, 1fr) !important;
+    height: 350px;
+    align-items: stretch;
+  }
+  .hm-banner-grid.no-ads {
+    grid-template-columns: 1fr !important;
+  }
+}
+.hm-banner-grid #homeHeroCarousel,
+.hm-banner-grid #homeHeroCarousel .carousel-inner,
+.hm-banner-grid #homeHeroCarousel .carousel-item,
+.hm-banner-grid #homeHeroCarousel .hm-hero-slide {
+  height: 100%;
+  min-height: 220px;
+}
+.hm-side-ads-col {
+  display: grid !important;
+  grid-template-rows: 1fr 1fr;
+  gap: 12px;
+  height: 100%;
+  min-height: 0 !important;
+}
+.hm-side-ads-col > .carousel,
+.hm-side-ads-col > .carousel .carousel-inner,
+.hm-side-ads-col > .carousel .carousel-item {
+  height: 100%;
+  min-height: 140px;
+}
+.hm-side-ad-card {
+  position: relative !important;
+  display: block !important;
+  width: 100%;
+  height: 100%;
+  min-height: 140px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #f1f5f9;
+  text-decoration: none;
+}
+.hm-side-ad-card img {
+  position: absolute !important;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block;
+}
+
+
+/* ===== Quick My Cart Floating Button ===== */
+.nw-fab-cart {
+  background: linear-gradient(135deg, #ff6b00, #ea580c);
+  color: #fff;
+  border: none;
+}
+.nw-fab-cart:hover {
+  color: #fff;
+  transform: scale(1.06);
+}
+
+/* ===== Admin Sidebar Icon Mode vs Full Mode ===== */
+.nw-admin-workspace.sidebar-mini .nw-admin-sidebar {
+  width: 72px !important;
+  min-width: 72px !important;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+}
+.nw-admin-workspace.sidebar-mini .nw-admin-sidebar .nw-nav-label,
+.nw-admin-workspace.sidebar-mini .nw-admin-sidebar .small,
+.nw-admin-workspace.sidebar-mini .nw-admin-sidebar .bi-chevron-down,
+.nw-admin-workspace.sidebar-mini .nw-admin-sidebar .bi-chevron-right,
+.nw-admin-workspace.sidebar-mini .nw-admin-sidebar h6,
+.nw-admin-workspace.sidebar-mini .nw-admin-sidebar .badge,
+.nw-admin-workspace.sidebar-mini .nw-admin-sidebar .nw-admin-brand-text {
+  display: none !important;
+}
+.nw-admin-workspace.sidebar-mini .nw-admin-sidebar .nav-link {
+  justify-content: center !important;
+  padding: 10px 6px !important;
+  text-align: center;
+}
+.nw-admin-workspace.sidebar-mini .nw-admin-sidebar .nav-link i {
+  margin-right: 0 !important;
+  font-size: 1.2rem;
+}
+
+/* ===== Mobile Responsiveness & Safe-Area Polish ===== */
+html, body {
+  overflow-x: clip;
+}
+@media (max-width: 991.98px) {
+  .nw-mobile-bottom-nav {
+    height: calc(54px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  body {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+  .hm-side-ads-col {
+    grid-template-columns: 1fr 1fr !important;
+    grid-template-rows: auto !important;
+    gap: 10px;
+  }
+  .hm-side-ads-col > .carousel,
+  .hm-side-ads-col > .carousel .carousel-inner,
+  .hm-side-ads-col > .carousel .carousel-item,
+  .hm-side-ad-card {
+    min-height: 112px !important;
+  }
+}
+@media (max-width: 767.98px) {
+  .nw-floating-controls {
+    right: 10px;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    gap: 5px;
+  }
+  .nw-floating-controls .nw-fab-scroll:nth-child(2) {
+    display: none;
+  }
+  .nw-mega-menu {
+    min-width: 0 !important;
+    max-width: calc(100vw - 24px);
+  }
+}
