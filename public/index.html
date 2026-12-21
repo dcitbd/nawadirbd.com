@@ -421,26 +421,56 @@
           }
         }
 
-        // Right 2 Stacked Dynamic Ads (from Admin Panel -> Ads, ZERO sample text)
+        // Right 2 Stacked Dynamic Ads with Auto-Slide when >2 ads exist (ZERO sample text)
         const adsWrap = document.getElementById('hm-side-ads');
         if (adsWrap) {
-          const activeAds = (app.data.ads || []).filter((a) => a.active !== false).slice(0, 2);
-          if (activeAds.length) {
-            adsWrap.innerHTML = activeAds.map((ad) => {
-              const href = ad.link ? escapeHtml(ad.link) : '#';
-              const targetAttr = ad.link && ad.link.startsWith('http') ? 'target="_blank" rel="noopener"' : '';
-              const hasOverlayText = ad.title || ad.subtitle || ad.badge;
-              return `
-                <a href="${href}" ${targetAttr} class="hm-side-ad-card" style="${ad.bg ? `background:${ad.bg};` : ''}">
-                  ${ad.image ? `<img src="${ad.image}" alt="${escapeHtml(ad.title || '')}" loading="lazy" />` : ''}
-                  ${hasOverlayText ? `
-                    <div class="hm-side-ad-overlay">
-                      ${ad.badge ? `<span class="badge bg-warning text-dark align-self-start mb-1">${escapeHtml(ad.badge)}</span>` : ''}
-                      ${ad.title ? `<div class="fw-bold fs-6 lh-sm">${escapeHtml(ad.title)}</div>` : ''}
-                      ${ad.subtitle ? `<small class="opacity-90 mt-1">${escapeHtml(ad.subtitle)}</small>` : ''}
-                    </div>` : ''}
-                </a>`;
-            }).join('');
+          const activeAds = (app.data.ads || []).filter((a) => a.active !== false);
+          const buildAdCard = (ad) => {
+            const href = ad.link ? escapeHtml(ad.link) : '#';
+            const targetAttr = ad.link && ad.link.startsWith('http') ? 'target="_blank" rel="noopener"' : '';
+            const hasOverlayText = ad.title || ad.subtitle || ad.badge;
+            return `
+              <a href="${href}" ${targetAttr} class="hm-side-ad-card h-100" style="${ad.bg ? `background:${ad.bg};` : ''}">
+                ${ad.image ? `<img src="${ad.image}" alt="${escapeHtml(ad.title || '')}" loading="lazy" />` : ''}
+                ${hasOverlayText ? `
+                  <div class="hm-side-ad-overlay">
+                    ${ad.badge ? `<span class="badge bg-warning text-dark align-self-start mb-1">${escapeHtml(ad.badge)}</span>` : ''}
+                    ${ad.title ? `<div class="fw-bold fs-6 lh-sm">${escapeHtml(ad.title)}</div>` : ''}
+                    ${ad.subtitle ? `<small class="opacity-90 mt-1">${escapeHtml(ad.subtitle)}</small>` : ''}
+                  </div>` : ''}
+              </a>`;
+          };
+
+          const buildAdSlot = (items, slotId, intervalMs) => {
+            if (!items.length) return '';
+            if (items.length === 1) return buildAdCard(items[0]);
+            return `
+              <div id="${slotId}" class="carousel slide h-100 rounded-4 overflow-hidden" data-bs-ride="carousel" data-bs-interval="${intervalMs}">
+                <div class="carousel-inner h-100">
+                  ${items.map((ad, i) => `<div class="carousel-item ${i === 0 ? 'active' : ''} h-100">${buildAdCard(ad)}</div>`).join('')}
+                </div>
+              </div>`;
+          };
+
+          if (activeAds.length > 0) {
+            adsWrap.style.display = '';
+            const grid = document.querySelector('.hm-banner-grid');
+            if (grid) grid.style.gridTemplateColumns = '';
+            if (activeAds.length === 1) {
+              adsWrap.style.gridTemplateRows = '1fr';
+              adsWrap.innerHTML = buildAdSlot(activeAds, 'hm-ad-slot-1', 3500);
+            } else {
+              adsWrap.style.gridTemplateRows = '1fr 1fr';
+              const topAds = activeAds.filter((_, idx) => idx % 2 === 0);
+              const bottomAds = activeAds.filter((_, idx) => idx % 2 === 1);
+              adsWrap.innerHTML = buildAdSlot(topAds, 'hm-ad-slot-top', 3200) + buildAdSlot(bottomAds, 'hm-ad-slot-bottom', 4100);
+              if (window.bootstrap) {
+                ['hm-ad-slot-top', 'hm-ad-slot-bottom'].forEach((id) => {
+                  const el = document.getElementById(id);
+                  if (el) new bootstrap.Carousel(el, { ride: 'carousel', pause: 'hover' });
+                });
+              }
+            }
           } else {
             adsWrap.style.display = 'none';
             const grid = document.querySelector('.hm-banner-grid');

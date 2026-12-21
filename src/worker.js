@@ -674,7 +674,7 @@ async function handleApiRequest(request, env) {
       return respond({
         ok: false,
         mailSent: false,
-        error: 'ইমেইল সার্ভার কনফিগার করা নেই বলে কোড পাঠানো যায়নি। অনুগ্রহ করে অ্যাডমিনের সাথে যোগাযোগ করুন (RESEND_API_KEY সেট করুন)।'
+        error: 'এই মুহূর্তে ইমেইল পাঠানো যায়নি। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন অথবা সাপোর্টে যোগাযোগ করুন।'
       }, 503);
     }
     return respond({

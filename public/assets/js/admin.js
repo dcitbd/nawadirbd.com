@@ -2291,11 +2291,10 @@ const adminPanel = {
     if (res && res.ok) { this.render(backTab); showToast('Deleted!'); }
   },
 
-  // ==================== ADS MANAGEMENT (AFTER BANNERS) ====================
+  // ==================== ADS MANAGEMENT (POPUP MODAL FORM) ====================
   tabAds() {
     const all = app.data.ads || [];
     const f = this.filters.ads;
-    const editItem = this.editingIds.ads ? all.find((x) => x.id === this.editingIds.ads) : null;
     const pills = [
       { id: 'all', label: 'All Ads', count: all.length },
       { id: 'active', label: 'Active', count: all.filter((x) => x.active !== false).length },
@@ -2309,41 +2308,16 @@ const adminPanel = {
     return `
       <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <h5 class="fw-bold mb-0"><i class="bi bi-badge-ad text-success me-2"></i>Ads Management (Homepage Side Ads)</h5>
+        <button class="btn nw-btn-orange btn-sm fw-bold px-3" onclick="adminPanel.openAdModal(null)">
+          <i class="bi bi-plus-circle me-1"></i>Add New Ad
+        </button>
       </div>
       ${this.renderFilterPills('ads', pills, 'ads')}
-      <form class="p-3 bg-light border rounded-4 mb-4" onsubmit="adminPanel.saveAd(event)">
-        <div class="row g-2">
-          <div class="col-md-4"><label class="form-label small fw-bold mb-1">Ad শিরোনাম (Title)</label><input name="title" class="form-control form-control-sm" value="${escapeHtml(editItem?.title || '')}" /></div>
-          <div class="col-md-4"><label class="form-label small fw-bold mb-1">সাব-টাইটেল (Subtitle)</label><input name="subtitle" class="form-control form-control-sm" value="${escapeHtml(editItem?.subtitle || '')}" /></div>
-          <div class="col-md-4"><label class="form-label small fw-bold mb-1">ব্যাজ টেক্সট (Badge)</label><input name="badge" class="form-control form-control-sm" value="${escapeHtml(editItem?.badge || '')}" /></div>
-          <div class="col-md-4"><label class="form-label small fw-bold mb-1">লিংক (Target URL)</label><input name="link" class="form-control form-control-sm" value="${escapeHtml(editItem?.link || '')}" /></div>
-          <div class="col-md-4">
-            <label class="form-label small fw-bold mb-1">ছবির লিংক (Image URL)</label>
-            <input id="ad-img-url" name="image" class="form-control form-control-sm" value="${escapeHtml(editItem?.image || '')}" />
-          </div>
-          <div class="col-md-4">
-            <label class="form-label small fw-bold mb-1">অথবা ছবি আপলোড</label>
-            <input type="file" accept="image/*" class="form-control form-control-sm" onchange="adminPanel.readFileToInput(event, 'ad-img-url')" />
-          </div>
-          <div class="col-md-4"><label class="form-label small fw-bold mb-1">ব্যাকগ্রাউন্ড কালার / গ্রেডিয়েন্ট</label><input name="bg" class="form-control form-control-sm" value="${escapeHtml(editItem?.bg || '')}" /></div>
-          <div class="col-md-4">
-            <label class="form-label small fw-bold mb-1">স্ট্যাটাস</label>
-            <select name="active" class="form-select form-select-sm">
-              <option value="true" ${editItem?.active !== false ? 'selected' : ''}>Active</option>
-              <option value="false" ${editItem?.active === false ? 'selected' : ''}>Inactive</option>
-            </select>
-          </div>
-          <div class="col-md-4 d-flex align-items-end gap-2">
-            <button type="submit" class="btn nw-btn-green btn-sm flex-grow-1 fw-bold">${editItem ? 'Update Ad' : 'Add Ad'}</button>
-            ${editItem ? `<button type="button" class="btn btn-outline-secondary btn-sm" onclick="adminPanel.editingIds.ads=null;adminPanel.render('ads')">Cancel</button>` : ''}
-          </div>
-        </div>
-      </form>
       <div class="row g-3">
         ${list.length ? list.map((ad) => `
           <div class="col-md-6 col-lg-4">
-            <div class="border rounded-4 bg-white overflow-hidden h-100 d-flex flex-column">
-              ${ad.image ? `<img src="${escapeHtml(ad.image)}" alt="" style="width:100%;height:140px;object-fit:cover;" />` : `<div style="height:100px;background:${escapeHtml(ad.bg || '#f1f5f9')};" class="d-flex align-items-center justify-content-center text-muted small">No Image</div>`}
+            <div class="border rounded-4 bg-white overflow-hidden h-100 d-flex flex-column shadow-sm">
+              ${ad.image ? `<img src="${escapeHtml(ad.image)}" alt="" style="width:100%;height:145px;object-fit:cover;" />` : `<div style="height:105px;background:${escapeHtml(ad.bg || '#f1f5f9')};" class="d-flex align-items-center justify-content-center text-muted small">No Image</div>`}
               <div class="p-3 flex-grow-1">
                 <div class="d-flex justify-content-between align-items-start gap-2">
                   <strong class="small">${escapeHtml(ad.title || 'Untitled Ad')}</strong>
@@ -2353,12 +2327,62 @@ const adminPanel = {
                 ${ad.link ? `<div class="small text-truncate text-primary mt-1">${escapeHtml(ad.link)}</div>` : ''}
               </div>
               <div class="p-2 border-top d-flex gap-1 justify-content-end bg-light">
-                <button class="btn btn-xs btn-outline-primary" onclick="adminPanel.editingIds.ads='${ad.id}';adminPanel.render('ads')"><i class="bi bi-pencil"></i> Edit</button>
+                <button class="btn btn-xs btn-outline-primary" onclick="adminPanel.openAdModal('${ad.id}')"><i class="bi bi-pencil"></i> Edit</button>
                 <button class="btn btn-xs btn-outline-danger" onclick="adminPanel.deleteCol('ads','${ad.id}','ads')"><i class="bi bi-trash"></i> Delete</button>
               </div>
             </div>
-          </div>`).join('') : `<div class="col-12 text-center text-muted py-4">কোনো Ad যোগ করা হয়নি।</div>`}
+          </div>`).join('') : `<div class="col-12 text-center text-muted py-5 border rounded-4 bg-white">কোনো Ad যোগ করা হয়নি। উপরের <strong>Add New Ad</strong> বাটনে ক্লিক করুন।</div>`}
+      </div>
+
+      <!-- Ad Create/Edit Popup Modal -->
+      <div class="modal fade" id="adFormModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+          <form class="modal-content border-0 rounded-4 overflow-hidden shadow-lg" onsubmit="adminPanel.saveAd(event)">
+            <div class="modal-header bg-success text-white">
+              <h5 class="modal-title fw-bold" id="ad-modal-title">Add New Ad</h5>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <div class="row g-3">
+                <div class="col-md-6"><label class="form-label small fw-bold mb-1">Ad শিরোনাম (Title)</label><input id="ad-inp-title" name="title" class="form-control form-control-sm" /></div>
+                <div class="col-md-6"><label class="form-label small fw-bold mb-1">সাব-টাইটেল (Subtitle)</label><input id="ad-inp-subtitle" name="subtitle" class="form-control form-control-sm" /></div>
+                <div class="col-md-6"><label class="form-label small fw-bold mb-1">ব্যাজ টেক্সট (Badge)</label><input id="ad-inp-badge" name="badge" class="form-control form-control-sm" /></div>
+                <div class="col-md-6"><label class="form-label small fw-bold mb-1">লিংক (Target URL)</label><input id="ad-inp-link" name="link" class="form-control form-control-sm" /></div>
+                <div class="col-md-6"><label class="form-label small fw-bold mb-1">ছবির লিংক (Image URL)</label><input id="ad-img-url" name="image" class="form-control form-control-sm" /></div>
+                <div class="col-md-6"><label class="form-label small fw-bold mb-1">অথবা ছবি আপলোড</label><input type="file" accept="image/*" class="form-control form-control-sm" onchange="adminPanel.readFileToInput(event, 'ad-img-url')" /></div>
+                <div class="col-md-6"><label class="form-label small fw-bold mb-1">ব্যাকগ্রাউন্ড কালার / গ্রেডিয়েন্ট</label><input id="ad-inp-bg" name="bg" class="form-control form-control-sm" /></div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold mb-1">স্ট্যাটাস</label>
+                  <select id="ad-inp-active" name="active" class="form-select form-select-sm">
+                    <option value="true">Active</option>
+                    <option value="false">Inactive</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer bg-light">
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn nw-btn-green btn-sm fw-bold px-4" id="ad-modal-submit">Save Ad</button>
+            </div>
+          </form>
+        </div>
       </div>`;
+  },
+
+  openAdModal(id) {
+    this.editingIds.ads = id || null;
+    const item = id ? (app.data.ads || []).find((x) => x.id === id) : null;
+    document.getElementById('ad-modal-title').textContent = item ? 'Edit Ad' : 'Add New Ad';
+    document.getElementById('ad-modal-submit').textContent = item ? 'Update Ad' : 'Save Ad';
+    document.getElementById('ad-inp-title').value = item?.title || '';
+    document.getElementById('ad-inp-subtitle').value = item?.subtitle || '';
+    document.getElementById('ad-inp-badge').value = item?.badge || '';
+    document.getElementById('ad-inp-link').value = item?.link || '';
+    document.getElementById('ad-img-url').value = item?.image || '';
+    document.getElementById('ad-inp-bg').value = item?.bg || '';
+    document.getElementById('ad-inp-active').value = item?.active === false ? 'false' : 'true';
+    const modalEl = document.getElementById('adFormModal');
+    if (modalEl && window.bootstrap) new bootstrap.Modal(modalEl).show();
   },
 
   readFileToInput(e, inputId) {
@@ -2387,6 +2411,9 @@ const adminPanel = {
     };
     const res = this.editingIds.ads ? await api.put('admin/ads', payload) : await api.post('admin/ads', payload);
     if (res && res.ok) {
+      const modalEl = document.getElementById('adFormModal');
+      const inst = modalEl && window.bootstrap ? bootstrap.Modal.getInstance(modalEl) : null;
+      if (inst) inst.hide();
       this.editingIds.ads = null;
       await app.refreshBootstrap();
       this.render('ads');
@@ -2394,19 +2421,10 @@ const adminPanel = {
     } else showToast((res && res.error) || 'Failed to save Ad', 'danger');
   },
 
-  // ==================== LANDING PAGES MANAGEMENT (ALL 28 FIELDS) ====================
+  // ==================== LANDING PAGES MANAGEMENT (SCROLLABLE POPUP MODAL, ALL 28 FIELDS) ====================
   tabLandingPages() {
     const all = app.data.landingPages || [];
     const f = this.filters.landingPages;
-    const editItem = this.lpEditingId ? all.find((x) => x.id === this.lpEditingId) : null;
-
-    if (editItem && !this._lpFormInitialized) {
-      this.lpDraftGallery = Array.isArray(editItem.gallery) ? [...editItem.gallery] : [];
-      this.lpDraftSelectedProducts = Array.isArray(editItem.selectedProducts) ? [...editItem.selectedProducts] : [];
-      this.lpDraftHeroImage = editItem.heroImage || '';
-      this._lpFormInitialized = true;
-    }
-
     const pills = [
       { id: 'all', label: 'All', count: all.length },
       { id: 'active', label: 'Active', count: all.filter((x) => x.status !== 'Draft').length },
@@ -2423,125 +2441,20 @@ const adminPanel = {
       list = list.filter((x) => String(x.title || '').toLowerCase().includes(q) || String(x.slug || '').toLowerCase().includes(q));
     }
 
-    const allProds = app.data.products || [];
-    const filteredProds = this.lpProductSearch
-      ? allProds.filter((p) => String(p.name || '').toLowerCase().includes(this.lpProductSearch.toLowerCase()) || String(p.sku || '').toLowerCase().includes(this.lpProductSearch.toLowerCase()))
-      : allProds.slice(0, 12);
-
     return `
       <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <h5 class="fw-bold mb-0"><i class="bi bi-window-sidebar text-success me-2"></i>Landing Pages Management</h5>
-        <div class="btn-group btn-group-sm">
-          <button class="btn ${this.lpViewMode === 'card' ? 'btn-success' : 'btn-outline-secondary'}" onclick="adminPanel.lpViewMode='card';adminPanel.render('landing-pages')"><i class="bi bi-grid-3x3-gap"></i> Card</button>
-          <button class="btn ${this.lpViewMode === 'list' ? 'btn-success' : 'btn-outline-secondary'}" onclick="adminPanel.lpViewMode='list';adminPanel.render('landing-pages')"><i class="bi bi-list-ul"></i> List</button>
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+          <div class="btn-group btn-group-sm">
+            <button class="btn ${this.lpViewMode === 'card' ? 'btn-success' : 'btn-outline-secondary'}" onclick="adminPanel.lpViewMode='card';adminPanel.render('landing-pages')"><i class="bi bi-grid-3x3-gap"></i> Card</button>
+            <button class="btn ${this.lpViewMode === 'list' ? 'btn-success' : 'btn-outline-secondary'}" onclick="adminPanel.lpViewMode='list';adminPanel.render('landing-pages')"><i class="bi bi-list-ul"></i> List</button>
+          </div>
+          <button class="btn nw-btn-orange btn-sm fw-bold px-3" onclick="adminPanel.openLpModal(null)">
+            <i class="bi bi-plus-circle me-1"></i>Create Landing Page
+          </button>
         </div>
       </div>
       ${this.renderFilterPills('landingPages', pills, 'landing-pages')}
-
-      <form class="p-3 p-md-4 bg-light border rounded-4 mb-4" onsubmit="adminPanel.saveLandingPage(event)">
-        <h6 class="fw-bold text-success mb-3">${editItem ? 'Edit Landing Page' : 'Create New Landing Page'}</h6>
-        <div class="row g-3">
-          <div class="col-md-4"><label class="form-label small fw-bold">ক্যাম্পেইন শিরোনাম (Title) *</label><input required name="title" class="form-control form-control-sm" value="${escapeHtml(editItem?.title || '')}" /></div>
-          <div class="col-md-4"><label class="form-label small fw-bold">ল্যান্ডিং পেজ স্লাগ (URL Slug) *</label><input required name="slug" class="form-control form-control-sm" value="${escapeHtml(editItem?.slug || '')}" /></div>
-          <div class="col-md-4"><label class="form-label small fw-bold">সাব-হেডলাইন (Subtitle)</label><input name="subtitle" class="form-control form-control-sm" value="${escapeHtml(editItem?.subtitle || '')}" /></div>
-
-          <div class="col-md-3"><label class="form-label small fw-bold">অফার ব্যাজ টেক্সট (Offer Badge)</label><input name="offerBadge" class="form-control form-control-sm" value="${escapeHtml(editItem?.offerBadge || '')}" /></div>
-          <div class="col-md-3"><label class="form-label small fw-bold">রেগুলার মূল্য (Regular Price)</label><input type="number" name="regularPrice" class="form-control form-control-sm" value="${escapeHtml(editItem?.regularPrice || '')}" /></div>
-          <div class="col-md-3"><label class="form-label small fw-bold">অফার মূল্য (Offer Price)</label><input type="number" name="offerPrice" class="form-control form-control-sm" value="${escapeHtml(editItem?.offerPrice || '')}" /></div>
-          <div class="col-md-3"><label class="form-label small fw-bold">কাউন্টডাউন টাইমার (ঘণ্টা)</label><input type="number" name="countdownHours" class="form-control form-control-sm" value="${escapeHtml(editItem?.countdownHours || '')}" /></div>
-
-          <div class="col-md-4"><label class="form-label small fw-bold">অর্ডার বাটন টেক্সট (CTA Button)</label><input name="ctaButton" class="form-control form-control-sm" value="${escapeHtml(editItem?.ctaButton || '')}" /></div>
-          <div class="col-md-4"><label class="form-label small fw-bold">উপরের প্রমো নোটিশ বার (Top Promo Bar Text)</label><input name="topPromoBar" class="form-control form-control-sm" value="${escapeHtml(editItem?.topPromoBar || '')}" /></div>
-          <div class="col-md-4"><label class="form-label small fw-bold">ফ্রি গিফট বা বিশেষ অফার নোট (Gift / Special Note)</label><input name="giftNote" class="form-control form-control-sm" value="${escapeHtml(editItem?.giftNote || '')}" /></div>
-
-          <div class="col-md-4"><label class="form-label small fw-bold">কাস্টম কালার অপশন (comma separated)</label><input name="customColors" class="form-control form-control-sm" value="${escapeHtml(editItem?.customColors || '')}" /></div>
-          <div class="col-md-4"><label class="form-label small fw-bold">কাস্টম সাইজ অপশন (comma separated)</label><input name="customSizes" class="form-control form-control-sm" value="${escapeHtml(editItem?.customSizes || '')}" /></div>
-          <div class="col-md-4"><label class="form-label small fw-bold">ডিরেক্ট হটলাইন নম্বর (Hotline Number)</label><input name="hotline" class="form-control form-control-sm" value="${escapeHtml(editItem?.hotline || '')}" /></div>
-
-          <div class="col-md-4">
-            <label class="form-label small fw-bold">কালার থিম (Color Theme)</label>
-            <select name="colorTheme" class="form-select form-select-sm">
-              <option value="green" ${editItem?.colorTheme === 'green' ? 'selected' : ''}>Emerald Green</option>
-              <option value="orange" ${editItem?.colorTheme === 'orange' ? 'selected' : ''}>Orange Fire</option>
-              <option value="blue" ${editItem?.colorTheme === 'blue' ? 'selected' : ''}>Royal Blue</option>
-              <option value="dark" ${editItem?.colorTheme === 'dark' ? 'selected' : ''}>Dark Slate</option>
-            </select>
-          </div>
-          <div class="col-md-4">
-            <label class="form-label small fw-bold">স্ট্যাটাস (Status)</label>
-            <select name="status" class="form-select form-select-sm">
-              <option value="Active" ${editItem?.status !== 'Draft' ? 'selected' : ''}>Active</option>
-              <option value="Draft" ${editItem?.status === 'Draft' ? 'selected' : ''}>Draft</option>
-            </select>
-          </div>
-          <div class="col-md-4 d-flex align-items-end">
-            <div class="form-check form-switch mb-1">
-              <input class="form-check-input" type="checkbox" name="freeDelivery" id="lp-free-del" ${editItem?.freeDelivery ? 'checked' : ''} />
-              <label class="form-check-label small fw-bold" for="lp-free-del">ফ্রি ডেলিভারি (Free Delivery)</label>
-            </div>
-          </div>
-
-          <div class="col-md-6">
-            <label class="form-label small fw-bold">পণ্য সার্চ (Product Search)</label>
-            <input type="text" class="form-control form-control-sm mb-2" value="${escapeHtml(this.lpProductSearch)}" oninput="adminPanel.lpProductSearch=this.value;adminPanel.render('landing-pages')" />
-            <div class="border rounded-3 bg-white p-2" style="max-height:130px;overflow-y:auto;">
-              ${filteredProds.map((p) => `
-                <div class="d-flex justify-content-between align-items-center small py-1 border-bottom">
-                  <span class="text-truncate">${escapeHtml(p.name)}</span>
-                  <button type="button" class="btn btn-xs ${this.lpDraftSelectedProducts.includes(p.id) ? 'btn-success' : 'btn-outline-success'}" onclick="adminPanel.toggleLpProduct('${p.id}')">${this.lpDraftSelectedProducts.includes(p.id) ? 'Selected' : 'Add'}</button>
-                </div>`).join('')}
-            </div>
-          </div>
-          <div class="col-md-6">
-            <label class="form-label small fw-bold">নির্বাচিত পণ্যসমূহ (Selected Products: ${this.lpDraftSelectedProducts.length})</label>
-            <div class="border rounded-3 bg-white p-2 d-flex flex-wrap gap-1" style="min-height:60px;">
-              ${this.lpDraftSelectedProducts.map((id) => {
-                const p = allProds.find((x) => x.id === id);
-                return `<span class="badge bg-success-subtle text-success border">${escapeHtml(p ? p.name : id)} <button type="button" class="btn-close ms-1" style="font-size:0.55rem;" onclick="adminPanel.toggleLpProduct('${id}')"></button></span>`;
-              }).join('')}
-            </div>
-          </div>
-
-          <div class="col-md-6">
-            <label class="form-label small fw-bold">মেইন হিরো ব্যানার ছবি (Hero Banner Image URL)</label>
-            <input id="lp-hero-img-inp" name="heroImage" class="form-control form-control-sm" value="${escapeHtml(this.lpDraftHeroImage || editItem?.heroImage || '')}" />
-          </div>
-          <div class="col-md-6">
-            <label class="form-label small fw-bold">অথবা হিরো ব্যানার আপলোড</label>
-            <input type="file" accept="image/*" class="form-control form-control-sm" onchange="adminPanel.readFileToInput(event, 'lp-hero-img-inp')" />
-          </div>
-
-          <div class="col-12 border-top pt-3">
-            <label class="form-label small fw-bold">অতিরিক্ত ফটো গ্যালারি (Additional Photo Gallery)</label>
-            <div class="row g-2 align-items-end mb-2">
-              <div class="col-md-4"><label class="form-label small mb-0">ছবির লিঙ্ক (Image URL)</label><input id="lp-gal-url" class="form-control form-control-sm" /></div>
-              <div class="col-md-3"><label class="form-label small mb-0">অথবা আপলোড</label><input type="file" accept="image/*" class="form-control form-control-sm" onchange="adminPanel.readFileToInput(event, 'lp-gal-url')" /></div>
-              <div class="col-md-3"><label class="form-label small mb-0">ছবির ক্যাপশন (Image Caption)</label><input id="lp-gal-cap" class="form-control form-control-sm" /></div>
-              <div class="col-md-2"><button type="button" class="btn btn-outline-success btn-sm w-100" onclick="adminPanel.addLpGalleryItem()">+ Add Photo</button></div>
-            </div>
-            <div class="d-flex flex-wrap gap-2">
-              ${this.lpDraftGallery.map((g, i) => `
-                <div class="border rounded-3 p-1 bg-white d-flex align-items-center gap-2 small">
-                  <img src="${escapeHtml(g.url)}" style="width:40px;height:40px;object-fit:cover;border-radius:6px;" />
-                  <span>${escapeHtml(g.caption || '')}</span>
-                  <button type="button" class="btn-close" style="font-size:0.65rem;" onclick="adminPanel.lpDraftGallery.splice(${i},1);adminPanel.render('landing-pages')"></button>
-                </div>`).join('')}
-            </div>
-          </div>
-
-          <div class="col-md-6"><label class="form-label small fw-bold">YouTube ভিডিও লিঙ্ক (Product / Review Video URL)</label><input name="youtubeUrl" class="form-control form-control-sm" value="${escapeHtml(editItem?.youtubeUrl || '')}" /></div>
-          <div class="col-md-6"><label class="form-label small fw-bold">ভিডিও শিরোনাম (Video Title)</label><input name="videoTitle" class="form-control form-control-sm" value="${escapeHtml(editItem?.videoTitle || '')}" /></div>
-
-          <div class="col-md-4"><label class="form-label small fw-bold">বিস্তারিত বিবরণ (Detailed Description)</label><textarea name="description" rows="3" class="form-control form-control-sm">${escapeHtml(editItem?.description || '')}</textarea></div>
-          <div class="col-md-4"><label class="form-label small fw-bold">পণ্যের স্পেসিফিকেশন (Product Specifications)</label><textarea name="specifications" rows="3" class="form-control form-control-sm">${escapeHtml(editItem?.specifications || '')}</textarea></div>
-          <div class="col-md-4"><label class="form-label small fw-bold">বিশেষ সুবিধাসমূহ / কেন আমাদের থেকে কিনবেন</label><textarea name="benefits" rows="3" class="form-control form-control-sm">${escapeHtml(editItem?.benefits || '')}</textarea></div>
-
-          <div class="col-12 d-flex gap-2">
-            <button type="submit" class="btn nw-btn-orange px-4 fw-bold">${editItem ? 'Update Landing Page' : 'Create Landing Page'}</button>
-            ${editItem ? `<button type="button" class="btn btn-outline-secondary" onclick="adminPanel.cancelLpEdit()">Cancel</button>` : ''}
-          </div>
-        </div>
-      </form>
 
       ${this.lpViewMode === 'card' ? `
         <div class="row g-3">
@@ -2561,12 +2474,12 @@ const adminPanel = {
                   <button class="btn btn-xs btn-outline-success" onclick="adminPanel.quickViewLp('${lp.id}')"><i class="bi bi-eye"></i> Quick View</button>
                   <div class="d-flex gap-1">
                     <a href="/landing.html?slug=${encodeURIComponent(lp.slug)}" target="_blank" class="btn btn-xs btn-outline-dark"><i class="bi bi-box-arrow-up-right"></i></a>
-                    <button class="btn btn-xs btn-outline-primary" onclick="adminPanel.editLp('${lp.id}')"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-xs btn-outline-primary" onclick="adminPanel.openLpModal('${lp.id}')"><i class="bi bi-pencil"></i></button>
                     <button class="btn btn-xs btn-outline-danger" onclick="adminPanel.deleteCol('landingPages','${lp.id}','landing-pages')"><i class="bi bi-trash"></i></button>
                   </div>
                 </div>
               </div>
-            </div>`).join('') : `<div class="col-12 text-center text-muted py-4">কোনো ল্যান্ডিং পেজ তৈরি করা হয়নি।</div>`}
+            </div>`).join('') : `<div class="col-12 text-center text-muted py-5 border rounded-4 bg-white">কোনো ল্যান্ডিং পেজ তৈরি করা হয়নি। উপরের <strong>Create Landing Page</strong> বাটনে ক্লিক করুন।</div>`}
         </div>
       ` : `
         <div class="table-responsive bg-white rounded-4 border">
@@ -2582,51 +2495,208 @@ const adminPanel = {
                   <td class="text-end">
                     <button class="btn btn-xs btn-outline-success" onclick="adminPanel.quickViewLp('${lp.id}')"><i class="bi bi-eye"></i></button>
                     <a href="/landing.html?slug=${encodeURIComponent(lp.slug)}" target="_blank" class="btn btn-xs btn-outline-dark"><i class="bi bi-box-arrow-up-right"></i></a>
-                    <button class="btn btn-xs btn-outline-primary" onclick="adminPanel.editLp('${lp.id}')"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-xs btn-outline-primary" onclick="adminPanel.openLpModal('${lp.id}')"><i class="bi bi-pencil"></i></button>
                     <button class="btn btn-xs btn-outline-danger" onclick="adminPanel.deleteCol('landingPages','${lp.id}','landing-pages')"><i class="bi bi-trash"></i></button>
                   </td>
                 </tr>`).join('') : `<tr><td colspan="5" class="text-center text-muted py-4">কোনো ল্যান্ডিং পেজ তৈরি করা হয়নি।</td></tr>`}
             </tbody>
           </table>
         </div>
-      `}`;
+      `}
+
+      <!-- Scrollable Landing Page Create/Edit Popup Modal -->
+      <div class="modal fade" id="lpFormModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+          <form class="modal-content border-0 rounded-4 overflow-hidden shadow-lg" onsubmit="adminPanel.saveLandingPage(event)">
+            <div class="modal-header bg-success text-white">
+              <h5 class="modal-title fw-bold" id="lp-modal-title">Create New Landing Page</h5>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" style="max-height:76vh;overflow-y:auto;">
+              <div class="row g-3">
+                <div class="col-md-4"><label class="form-label small fw-bold">ক্যাম্পেইন শিরোনাম (Title) *</label><input required id="lp-title" name="title" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small fw-bold">ল্যান্ডিং পেজ স্লাগ (URL Slug) *</label><input required id="lp-slug" name="slug" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small fw-bold">সাব-হেডলাইন (Subtitle)</label><input id="lp-subtitle" name="subtitle" class="form-control form-control-sm" /></div>
+
+                <div class="col-md-3"><label class="form-label small fw-bold">অফার ব্যাজ টেক্সট (Offer Badge)</label><input id="lp-offerBadge" name="offerBadge" class="form-control form-control-sm" /></div>
+                <div class="col-md-3"><label class="form-label small fw-bold">রেগুলার মূল্য (Regular Price)</label><input type="number" id="lp-regularPrice" name="regularPrice" class="form-control form-control-sm" /></div>
+                <div class="col-md-3"><label class="form-label small fw-bold">অফার মূল্য (Offer Price)</label><input type="number" id="lp-offerPrice" name="offerPrice" class="form-control form-control-sm" /></div>
+                <div class="col-md-3"><label class="form-label small fw-bold">কাউন্টডাউন টাইমার (ঘণ্টা)</label><input type="number" id="lp-countdownHours" name="countdownHours" class="form-control form-control-sm" /></div>
+
+                <div class="col-md-4"><label class="form-label small fw-bold">অর্ডার বাটন টেক্সট (CTA Button)</label><input id="lp-ctaButton" name="ctaButton" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small fw-bold">উপরের প্রমো নোটিশ বার (Top Promo Bar Text)</label><input id="lp-topPromoBar" name="topPromoBar" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small fw-bold">ফ্রি গিফট বা বিশেষ অফার নোট (Gift / Special Note)</label><input id="lp-giftNote" name="giftNote" class="form-control form-control-sm" /></div>
+
+                <div class="col-md-4"><label class="form-label small fw-bold">কাস্টম কালার অপশন (Custom Color Options)</label><input id="lp-customColors" name="customColors" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small fw-bold">কাস্টম সাইজ অপশন (Custom Size Options)</label><input id="lp-customSizes" name="customSizes" class="form-control form-control-sm" /></div>
+                <div class="col-md-4"><label class="form-label small fw-bold">ডিরেক্ট হটলাইন নম্বর (Hotline Number)</label><input id="lp-hotline" name="hotline" class="form-control form-control-sm" /></div>
+
+                <div class="col-md-4">
+                  <label class="form-label small fw-bold">কালার থিম (Color Theme)</label>
+                  <select id="lp-colorTheme" name="colorTheme" class="form-select form-select-sm">
+                    <option value="green">Emerald Green</option>
+                    <option value="orange">Orange Fire</option>
+                    <option value="blue">Royal Blue</option>
+                    <option value="dark">Dark Slate</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small fw-bold">স্ট্যাটাস (Status)</label>
+                  <select id="lp-status" name="status" class="form-select form-select-sm">
+                    <option value="Active">Active</option>
+                    <option value="Draft">Draft</option>
+                  </select>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                  <div class="form-check form-switch mb-1">
+                    <input class="form-check-input" type="checkbox" name="freeDelivery" id="lp-free-del" />
+                    <label class="form-check-label small fw-bold" for="lp-free-del">ফ্রি ডেলিভারি (Free Delivery)</label>
+                  </div>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold">পণ্য সার্চ (Product Search)</label>
+                  <input type="text" id="lp-prod-search-inp" class="form-control form-control-sm mb-2" oninput="adminPanel.renderLpProductPickers(this.value)" />
+                  <div id="lp-prod-list" class="border rounded-3 bg-white p-2" style="max-height:130px;overflow-y:auto;"></div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold">নির্বাচিত পণ্যসমূহ (Selected Products)</label>
+                  <div id="lp-selected-prods" class="border rounded-3 bg-white p-2 d-flex flex-wrap gap-1" style="min-height:60px;"></div>
+                </div>
+
+                <div class="col-md-6"><label class="form-label small fw-bold">মেইন হিরো ব্যানার ছবি (Hero Banner Image URL)</label><input id="lp-hero-img-inp" name="heroImage" class="form-control form-control-sm" /></div>
+                <div class="col-md-6"><label class="form-label small fw-bold">অথবা হিরো ব্যানার আপলোড</label><input type="file" accept="image/*" class="form-control form-control-sm" onchange="adminPanel.readFileToInput(event, 'lp-hero-img-inp')" /></div>
+
+                <div class="col-12 border-top pt-3">
+                  <label class="form-label small fw-bold">অতিরিক্ত ফটো গ্যালারি (Additional Photo Gallery)</label>
+                  <div class="row g-2 align-items-end mb-2">
+                    <div class="col-md-4"><label class="form-label small mb-0">ছবির লিঙ্ক (Image URL)</label><input id="lp-gal-url" class="form-control form-control-sm" /></div>
+                    <div class="col-md-3"><label class="form-label small mb-0">অথবা আপলোড</label><input type="file" accept="image/*" class="form-control form-control-sm" onchange="adminPanel.readFileToInput(event, 'lp-gal-url')" /></div>
+                    <div class="col-md-3"><label class="form-label small mb-0">ছবির ক্যাপশন (Image Caption)</label><input id="lp-gal-cap" class="form-control form-control-sm" /></div>
+                    <div class="col-md-2"><button type="button" class="btn btn-outline-success btn-sm w-100" onclick="adminPanel.addLpGalleryItem()">+ Add Photo</button></div>
+                  </div>
+                  <div id="lp-gal-list" class="d-flex flex-wrap gap-2"></div>
+                </div>
+
+                <div class="col-md-6"><label class="form-label small fw-bold">YouTube ভিডিও লিঙ্ক (Product / Review Video)</label><input id="lp-youtubeUrl" name="youtubeUrl" class="form-control form-control-sm" /></div>
+                <div class="col-md-6"><label class="form-label small fw-bold">ভিডিও শিরোনাম (Video Title)</label><input id="lp-videoTitle" name="videoTitle" class="form-control form-control-sm" /></div>
+
+                <div class="col-md-4"><label class="form-label small fw-bold">বিস্তারিত বিবরণ (Detailed Description)</label><textarea id="lp-description" name="description" rows="3" class="form-control form-control-sm"></textarea></div>
+                <div class="col-md-4"><label class="form-label small fw-bold">পণ্যের স্পেসিফিকেশন (Product Specifications)</label><textarea id="lp-specifications" name="specifications" rows="3" class="form-control form-control-sm"></textarea></div>
+                <div class="col-md-4"><label class="form-label small fw-bold">বিশেষ সুবিধাসমূহ / কেন আমাদের থেকে কিনবেন</label><textarea id="lp-benefits" name="benefits" rows="3" class="form-control form-control-sm"></textarea></div>
+              </div>
+            </div>
+            <div class="modal-footer bg-light">
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn nw-btn-orange btn-sm fw-bold px-4" id="lp-modal-submit">Create Landing Page</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Landing Page Quick View Modal -->
+      <div class="modal fade" id="lpQuickViewModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+          <div class="modal-content border-0 rounded-4 overflow-hidden shadow-lg">
+            <div class="modal-header bg-dark text-white">
+              <h5 class="modal-title fw-bold" id="lp-qv-title">Quick View</h5>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="lp-qv-body"></div>
+          </div>
+        </div>
+      </div>`;
+  },
+
+  openLpModal(id) {
+    this.lpEditingId = id || null;
+    const item = id ? (app.data.landingPages || []).find((x) => x.id === id) : null;
+    this.lpDraftGallery = item && Array.isArray(item.gallery) ? [...item.gallery] : [];
+    this.lpDraftSelectedProducts = item && Array.isArray(item.selectedProducts) ? [...item.selectedProducts] : [];
+    document.getElementById('lp-modal-title').textContent = item ? 'Edit Landing Page' : 'Create New Landing Page';
+    document.getElementById('lp-modal-submit').textContent = item ? 'Update Landing Page' : 'Create Landing Page';
+    const fields = ['title','slug','subtitle','offerBadge','regularPrice','offerPrice','countdownHours','ctaButton','topPromoBar','giftNote','customColors','customSizes','hotline','youtubeUrl','videoTitle','description','specifications','benefits'];
+    fields.forEach((k) => { const el = document.getElementById('lp-' + k); if (el) el.value = item && item[k] !== undefined && item[k] !== null ? item[k] : ''; });
+    document.getElementById('lp-colorTheme').value = item?.colorTheme || 'green';
+    document.getElementById('lp-status').value = item?.status || 'Active';
+    document.getElementById('lp-free-del').checked = !!item?.freeDelivery;
+    document.getElementById('lp-hero-img-inp').value = item?.heroImage || '';
+    document.getElementById('lp-prod-search-inp').value = '';
+    this.renderLpProductPickers('');
+    this.renderLpGalleryDraft();
+    const modalEl = document.getElementById('lpFormModal');
+    if (modalEl && window.bootstrap) new bootstrap.Modal(modalEl).show();
+  },
+
+  renderLpProductPickers(query) {
+    const allProds = app.data.products || [];
+    const q = String(query || '').toLowerCase();
+    const filtered = q ? allProds.filter((p) => String(p.name || '').toLowerCase().includes(q) || String(p.sku || '').toLowerCase().includes(q)) : allProds.slice(0, 15);
+    const listEl = document.getElementById('lp-prod-list');
+    if (listEl) {
+      listEl.innerHTML = filtered.map((p) => `
+        <div class="d-flex justify-content-between align-items-center small py-1 border-bottom">
+          <span class="text-truncate">${escapeHtml(p.name)}</span>
+          <button type="button" class="btn btn-xs ${this.lpDraftSelectedProducts.includes(p.id) ? 'btn-success' : 'btn-outline-success'}" onclick="adminPanel.toggleLpProduct('${p.id}')">${this.lpDraftSelectedProducts.includes(p.id) ? 'Selected' : 'Add'}</button>
+        </div>`).join('');
+    }
+    const selEl = document.getElementById('lp-selected-prods');
+    if (selEl) {
+      selEl.innerHTML = this.lpDraftSelectedProducts.map((id) => {
+        const p = allProds.find((x) => x.id === id);
+        return `<span class="badge bg-success-subtle text-success border">${escapeHtml(p ? p.name : id)} <button type="button" class="btn-close ms-1" style="font-size:0.55rem;" onclick="adminPanel.toggleLpProduct('${id}')"></button></span>`;
+      }).join('');
+    }
+  },
+
+  renderLpGalleryDraft() {
+    const el = document.getElementById('lp-gal-list');
+    if (!el) return;
+    el.innerHTML = this.lpDraftGallery.map((g, i) => `
+      <div class="border rounded-3 p-1 bg-white d-flex align-items-center gap-2 small">
+        <img src="${escapeHtml(g.url)}" style="width:40px;height:40px;object-fit:cover;border-radius:6px;" />
+        <span>${escapeHtml(g.caption || '')}</span>
+        <button type="button" class="btn-close" style="font-size:0.65rem;" onclick="adminPanel.lpDraftGallery.splice(${i},1);adminPanel.renderLpGalleryDraft()"></button>
+      </div>`).join('');
   },
 
   toggleLpProduct(id) {
     const idx = this.lpDraftSelectedProducts.indexOf(id);
     if (idx > -1) this.lpDraftSelectedProducts.splice(idx, 1);
     else this.lpDraftSelectedProducts.push(id);
-    this.render('landing-pages');
+    const q = document.getElementById('lp-prod-search-inp')?.value || '';
+    this.renderLpProductPickers(q);
   },
 
   addLpGalleryItem() {
-    const url = document.getElementById('lp-gal-url')?.value.trim();
-    const caption = document.getElementById('lp-gal-cap')?.value.trim();
+    const urlEl = document.getElementById('lp-gal-url');
+    const capEl = document.getElementById('lp-gal-cap');
+    const url = urlEl?.value.trim();
     if (!url) return showToast('ছবির লিংক বা আপলোড দিন', 'warning');
-    this.lpDraftGallery.push({ url, caption: caption || '' });
-    this.render('landing-pages');
-  },
-
-  editLp(id) {
-    this.lpEditingId = id;
-    this._lpFormInitialized = false;
-    this.render('landing-pages');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  },
-
-  cancelLpEdit() {
-    this.lpEditingId = null;
-    this._lpFormInitialized = false;
-    this.lpDraftGallery = [];
-    this.lpDraftSelectedProducts = [];
-    this.lpDraftHeroImage = '';
-    this.render('landing-pages');
+    this.lpDraftGallery.push({ url, caption: capEl?.value.trim() || '' });
+    if (urlEl) urlEl.value = '';
+    if (capEl) capEl.value = '';
+    this.renderLpGalleryDraft();
   },
 
   quickViewLp(id) {
     const lp = (app.data.landingPages || []).find((x) => x.id === id);
     if (!lp) return;
-    alert(`${lp.title}\nSlug: /landing.html?slug=${lp.slug}\nPrice: ৳${lp.offerPrice || lp.regularPrice || 0}\nStatus: ${lp.status || 'Active'}`);
+    document.getElementById('lp-qv-title').textContent = lp.title || 'Quick View';
+    document.getElementById('lp-qv-body').innerHTML = `
+      <div class="row g-3">
+        ${lp.heroImage ? `<div class="col-md-5"><img src="${escapeHtml(lp.heroImage)}" class="img-fluid rounded-3" /></div>` : ''}
+        <div class="${lp.heroImage ? 'col-md-7' : 'col-12'}">
+          <div class="mb-2"><span class="badge ${lp.status !== 'Draft' ? 'bg-success' : 'bg-secondary'}">${escapeHtml(lp.status || 'Active')}</span> ${lp.freeDelivery ? '<span class="badge bg-info text-dark">Free Delivery</span>' : ''}</div>
+          ${lp.subtitle ? `<p class="text-muted small mb-2">${escapeHtml(lp.subtitle)}</p>` : ''}
+          <div class="fs-5 fw-bold text-success mb-2">${lp.offerPrice ? '৳' + Number(lp.offerPrice).toLocaleString() : ''} ${lp.regularPrice ? `<small class="text-muted text-decoration-line-through ms-1">৳${Number(lp.regularPrice).toLocaleString()}</small>` : ''}</div>
+          <div class="small mb-2"><strong>URL:</strong> <code>/landing.html?slug=${escapeHtml(lp.slug)}</code></div>
+          ${lp.hotline ? `<div class="small mb-2"><strong>Hotline:</strong> ${escapeHtml(lp.hotline)}</div>` : ''}
+          <a href="/landing.html?slug=${encodeURIComponent(lp.slug)}" target="_blank" class="btn nw-btn-green btn-sm mt-2"><i class="bi bi-box-arrow-up-right me-1"></i>Open Live Page</a>
+        </div>
+      </div>`;
+    const modalEl = document.getElementById('lpQuickViewModal');
+    if (modalEl && window.bootstrap) new bootstrap.Modal(modalEl).show();
   },
 
   async saveLandingPage(e) {
@@ -2662,7 +2732,10 @@ const adminPanel = {
     };
     const res = this.lpEditingId ? await api.put('admin/landingPages', payload) : await api.post('admin/landingPages', payload);
     if (res && res.ok) {
-      this.cancelLpEdit();
+      const modalEl = document.getElementById('lpFormModal');
+      const inst = modalEl && window.bootstrap ? bootstrap.Modal.getInstance(modalEl) : null;
+      if (inst) inst.hide();
+      this.lpEditingId = null;
       await app.refreshBootstrap();
       this.render('landing-pages');
       showToast('Landing Page saved!');

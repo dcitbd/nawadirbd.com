@@ -170,8 +170,10 @@ const app = {
         { key: 'messenger', icon: 'bi-messenger', bg: '#0084FF', title: 'Messenger' },
         { key: 'pinterest', icon: 'bi-pinterest', bg: '#BD081C', title: 'Pinterest' }
       ];
-      socialWrap.innerHTML = items.filter((it) => sl[it.key] && String(sl[it.key]).trim()).map((it) => {
-        let href = String(sl[it.key]).trim();
+      const effectiveSl = { ...sl };
+      if (!effectiveSl.whatsapp && st.whatsapp1) effectiveSl.whatsapp = st.whatsapp1;
+      socialWrap.innerHTML = items.filter((it) => effectiveSl[it.key] && String(effectiveSl[it.key]).trim()).map((it) => {
+        let href = String(effectiveSl[it.key]).trim();
         if (it.isWa && !href.startsWith('http')) href = 'https://wa.me/' + href.replace(/\D/g, '');
         return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener" class="nw-social-btn" style="background:${it.bg};" title="${it.title}"><i class="bi ${it.icon}"></i></a>`;
       }).join('');
@@ -339,13 +341,11 @@ const app = {
                 <span class="fw-bold fs-5 text-success">৳${Number(p.price).toLocaleString()}</span>
                 ${p.oldPrice > p.price ? `<small class="text-muted text-decoration-line-through">৳${Number(p.oldPrice).toLocaleString()}</small>` : ''}
               </div>
-              <div class="d-flex gap-1 mb-2">
+              <div class="d-flex gap-1">
                 <button class="btn nw-btn-orange btn-sm flex-grow-1" onclick="app.buyNow('${p.id}', '${defVar}')">Buy Now</button>
                 <button class="btn nw-btn-green btn-sm px-2" onclick="app.addToCart('${p.id}', '${defVar}')" title="Add to Cart"><i class="bi bi-cart-plus fs-6"></i></button>
               </div>
-              <a href="${buildWhatsAppBuyUrl(p, this.data.siteSettings)}" target="_blank" rel="noopener" class="btn btn-wa-buy btn-sm w-100">
-                <i class="bi bi-whatsapp me-1"></i> WhatsApp Buy
-              </a>
+
             </div>
           </div>
         </div>
@@ -1270,7 +1270,7 @@ const app = {
 
   async renderCustomerPanel(tab = 'dashboard') {
     const root = document.getElementById('app-root');
-    if (!this.data.customer) { root.innerHTML = this.viewAuth('login'); return; }
+    if (!this.data.customer) { window.location.replace('/login.html?next=' + encodeURIComponent(window.location.pathname + window.location.search)); return; }
     const ordRes = await api.get('customer/orders');
     const orders = ordRes.ok ? ordRes.orders : [];
     const totalSpent = orders.reduce((s, o) => s + Number(o.total || 0), 0);
@@ -1284,6 +1284,7 @@ const app = {
             <a class="nav-link ${tab === 'orders' ? 'active' : ''}" href="/customer.html?tab=orders"><span><i class="bi bi-bag-check me-2"></i>Orders (${orders.length})</span></a>
             <a class="nav-link" href="/cart.html"><span><i class="bi bi-cart3 me-2"></i>Cart</span></a>
             <a class="nav-link" href="/favourites.html"><span><i class="bi bi-heart me-2"></i>Favourite</span></a>
+            <a class="nav-link" href="/support.html"><span><i class="bi bi-chat-dots me-2"></i>Live Support</span></a>
             <a class="nav-link ${tab === 'settings' ? 'active' : ''}" href="/customer.html?tab=settings"><span><i class="bi bi-gear me-2"></i>Settings</span></a>
             <a class="nav-link text-danger mt-3" onclick="api.post('auth/logout').then(()=>{window.location.href='/index.html';})"><span><i class="bi bi-box-arrow-left me-2"></i>Logout</span></a>
           </nav></div></div>
