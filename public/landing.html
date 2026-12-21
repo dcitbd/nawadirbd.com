@@ -5,29 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Landing Page — NAWADIR BD</title>
   <link rel="icon" type="image/jpeg" href="/assets/img/logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <link href="/assets/css/style.css" rel="stylesheet" />
-  <style>
-    body { background: #f8fafc; }
-    .lp-promo-bar { background: #0f172a; color: #fff; text-align: center; padding: 8px 14px; font-weight: 600; font-size: 0.9rem; }
-    .lp-back-bar { padding: 12px 0; }
-    .lp-hero { border-radius: 22px; overflow: hidden; padding: 36px 28px; color: #fff; }
-    .lp-timer-box { background: rgba(255,255,255,0.16); backdrop-filter: blur(6px); border-radius: 12px; padding: 10px 14px; min-width: 68px; text-align: center; }
-    .lp-option-btn { border: 1.5px solid #cbd5e1; background: #fff; color: #0f172a; border-radius: 8px; padding: 6px 14px; font-weight: 600; cursor: pointer; }
-    .lp-option-btn.active { border-color: #0d7a3e; background: #f0fdf4; color: #0d7a3e; }
-    .lp-prod-card {
-      border: 2px solid #e2e8f0;
-      border-radius: 16px;
-      background: #fff;
-      overflow: hidden;
-      cursor: pointer;
-      transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-    }
-    .lp-prod-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15,23,42,0.08); }
-    .lp-prod-card.selected { border-color: #0d7a3e; background: #f0fdf4; box-shadow: 0 6px 18px rgba(13,122,62,0.15); }
-    .lp-prod-card img { width: 100%; height: 180px; object-fit: contain; background: #fff; padding: 10px; }
-  </style>
   <meta name="theme-color" content="#0D7A3E" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon.png" />
@@ -35,23 +18,406 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="NAWADIR BD" />
+  <style>
+    :root {
+      --lp-accent: #0d7a3e;
+      --lp-accent-soft: #ecfdf5;
+      --lp-orange: #ff6b00;
+      --lp-dark: #0f172a;
+      --lp-border: #e2e8f0;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Hind Siliguri', system-ui, -apple-system, sans-serif;
+      background: #f1f5f9;
+      color: var(--lp-dark);
+      padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    }
+    @media (min-width: 992px) { body { padding-bottom: 32px; } }
+
+    .lp-promo-bar {
+      background: linear-gradient(90deg, #0f172a, #1e293b);
+      color: #fff;
+      text-align: center;
+      padding: 9px 14px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      letter-spacing: 0.2px;
+    }
+    .lp-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+    }
+    .lp-back-btn {
+      background: #fff;
+      color: var(--lp-dark);
+      border: 1.5px solid var(--lp-border);
+      border-radius: 999px;
+      padding: 7px 18px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      transition: all 0.2s ease;
+    }
+    .lp-back-btn:hover {
+      background: var(--lp-dark);
+      border-color: var(--lp-dark);
+      color: #fff;
+    }
+
+    /* Hero */
+    .lp-hero {
+      border-radius: 24px;
+      overflow: hidden;
+      padding: 36px 28px;
+      color: #fff;
+      position: relative;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
+    }
+    .lp-hero::after {
+      content: '';
+      position: absolute;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      top: -120px;
+      right: -100px;
+      pointer-events: none;
+    }
+    .lp-hero-img-wrap {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      padding: 10px;
+      backdrop-filter: blur(4px);
+    }
+    .lp-hero-img-wrap img {
+      width: 100%;
+      max-height: 410px;
+      object-fit: cover;
+      border-radius: 14px;
+      display: block;
+    }
+    .lp-save-pill {
+      background: #facc15;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .lp-timer-box {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(6px);
+      border-radius: 12px;
+      padding: 8px 14px;
+      min-width: 68px;
+      text-align: center;
+    }
+    .lp-cta-btn {
+      background: linear-gradient(135deg, #ff7a18, #ea580c);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      font-weight: 700;
+      box-shadow: 0 8px 22px rgba(234, 88, 12, 0.35);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .lp-cta-btn:hover {
+      color: #fff;
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(234, 88, 12, 0.42);
+    }
+
+    /* Trust Strip */
+    .lp-trust-strip {
+      background: #fff;
+      border: 1px solid var(--lp-border);
+      border-radius: 16px;
+      padding: 14px 18px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+    .lp-trust-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    .lp-trust-item i {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--lp-accent-soft);
+      color: var(--lp-accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
+
+    /* Section Card */
+    .lp-section-card {
+      background: #fff;
+      border: 1px solid var(--lp-border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+    .lp-section-title {
+      font-weight: 700;
+      font-size: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    /* Product Cards */
+    .lp-prod-card {
+      border: 2px solid var(--lp-border);
+      border-radius: 16px;
+      background: #fff;
+      overflow: hidden;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    .lp-prod-card:hover {
+      border-color: #94a3b8;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08);
+    }
+    .lp-prod-card.selected {
+      border-color: var(--lp-accent);
+      background: var(--lp-accent-soft);
+      box-shadow: 0 8px 22px rgba(13, 122, 62, 0.16);
+    }
+    .lp-prod-check {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid #cbd5e1;
+      color: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      transition: all 0.2s ease;
+    }
+    .lp-prod-card.selected .lp-prod-check {
+      background: var(--lp-accent);
+      border-color: var(--lp-accent);
+      color: #fff;
+    }
+    .lp-prod-card img {
+      width: 100%;
+      height: 170px;
+      object-fit: contain;
+      background: #fff;
+      padding: 10px;
+    }
+
+    /* Gallery */
+    .lp-gallery-item {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--lp-border);
+      background: #fff;
+      cursor: zoom-in;
+      transition: transform 0.2s ease;
+    }
+    .lp-gallery-item:hover { transform: translateY(-2px); }
+    .lp-gallery-item img {
+      width: 100%;
+      height: 210px;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Benefits list */
+    .lp-benefit-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--lp-accent-soft);
+      border-radius: 12px;
+      font-weight: 500;
+    }
+    .lp-benefit-item i {
+      color: var(--lp-accent);
+      font-size: 1.15rem;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    /* Checkout */
+    .lp-checkout-card {
+      background: #fff;
+      border: 2px solid var(--lp-accent);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(13, 122, 62, 0.1);
+    }
+    .lp-checkout-header {
+      background: linear-gradient(135deg, #0d7a3e, #065f46);
+      color: #fff;
+      padding: 18px 24px;
+      text-align: center;
+    }
+    .lp-option-btn {
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      color: var(--lp-dark);
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .lp-option-btn.active {
+      border-color: var(--lp-accent);
+      background: var(--lp-accent-soft);
+      color: var(--lp-accent);
+    }
+    .lp-area-option {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1.5px solid var(--lp-border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      background: #fff;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    .lp-area-option.active {
+      border-color: var(--lp-accent);
+      background: var(--lp-accent-soft);
+    }
+    .lp-qty-group {
+      display: inline-flex;
+      align-items: center;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .lp-qty-group button {
+      border: none;
+      background: #f8fafc;
+      width: 38px;
+      height: 38px;
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--lp-dark);
+      cursor: pointer;
+    }
+    .lp-qty-group input {
+      width: 56px;
+      text-align: center;
+      border: none;
+      font-weight: 700;
+      height: 38px;
+      outline: none;
+    }
+    .lp-summary-box {
+      background: #f8fafc;
+      border: 1px solid var(--lp-border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    /* Sticky Mobile CTA */
+    .lp-sticky-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--lp-border);
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      z-index: 1030;
+      box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    .lp-sticky-bar.hidden {
+      transform: translateY(110%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    @media (max-width: 767.98px) {
+      .lp-hero { padding: 24px 18px; border-radius: 18px; }
+      .lp-section-card { padding: 16px; border-radius: 16px; }
+      .lp-prod-card img { height: 135px; }
+      .lp-gallery-item img { height: 150px; }
+    }
+  </style>
 </head>
 <body data-page="landing">
   <div id="lp-promo-mount"></div>
-  <main class="container py-3 py-md-4">
-    <div class="lp-back-bar d-flex justify-content-end">
-      <a href="/index.html" class="btn btn-dark btn-sm fw-bold rounded-pill px-4 shadow-sm">
-        <i class="bi bi-house-door-fill me-1"></i>মূল ওয়েবসাইটে যান
+
+  <main class="container py-2 py-md-3" style="max-width: 1120px;">
+    <div class="lp-topbar">
+      <div class="d-flex align-items-center gap-2">
+        <img src="/assets/img/logo.jpg" alt="NAWADIR BD" style="height:36px;width:auto;border-radius:8px;background:#fff;padding:2px;" />
+      </div>
+      <a href="/index.html" class="lp-back-btn">
+        <i class="bi bi-house-door-fill text-success"></i>মূল ওয়েবসাইটে যান
       </a>
     </div>
 
     <div id="lp-mount">
       <div class="text-center py-5 text-muted">
         <div class="spinner-border text-success mb-2"></div>
-        <div>লোড হচ্ছে...</div>
+        <div class="fw-semibold">লোড হচ্ছে...</div>
       </div>
     </div>
   </main>
+
+  <div id="lp-sticky-mount"></div>
+
+  <!-- Gallery Lightbox Modal -->
+  <div class="modal fade" id="lpLightboxModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content bg-transparent border-0">
+        <div class="text-end mb-2">
+          <button type="button" class="btn btn-light btn-sm rounded-circle shadow" data-bs-dismiss="modal" aria-label="Close">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+        <img id="lp-lightbox-img" src="" alt="" class="img-fluid rounded-4 shadow-lg w-100" style="max-height:80vh;object-fit:contain;background:#0f172a;" />
+        <div id="lp-lightbox-cap" class="text-center text-white fw-semibold mt-2"></div>
+      </div>
+    </div>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="/assets/js/layout.js"></script>
@@ -62,9 +428,13 @@
     const lpViewer = {
       lp: null,
       selectedProds: [],
+      deliveryAreas: [],
       chosenProductId: '',
       selectedColor: '',
       selectedSize: '',
+      selectedAreaName: '',
+      qty: 1,
+      submitting: false,
       timerInt: null,
 
       getYouTubeEmbed(url) {
@@ -73,18 +443,34 @@
         return m ? `https://www.youtube.com/embed/${m[1]}` : '';
       },
 
+      getUnitPrice() {
+        const chosen = this.selectedProds.find((x) => x.id === this.chosenProductId);
+        return Number(this.lp?.offerPrice || (chosen ? chosen.price : 0) || this.lp?.regularPrice || 0);
+      },
+
+      getDeliveryFee() {
+        if (this.lp?.freeDelivery) return 0;
+        const area = this.deliveryAreas.find((d) => d.name === this.selectedAreaName);
+        return area ? Number(area.fee || 0) : 0;
+      },
+
       async init() {
         await app.refreshBootstrap();
-        hideSmartLoader();
+        if (typeof hideSmartLoader === 'function') hideSmartLoader();
         const slug = new URLSearchParams(window.location.search).get('slug') || '';
         const res = await api.get(`landing-pages?slug=${encodeURIComponent(slug)}`);
         const mount = document.getElementById('lp-mount');
         if (!res || !res.ok || !res.landingPage) {
-          mount.innerHTML = `<div class="nw-card p-5 text-center"><h4>ল্যান্ডিং পেজ পাওয়া যায়নি</h4><a href="/index.html" class="btn nw-btn-green mt-3">মূল ওয়েবসাইটে যান</a></div>`;
+          mount.innerHTML = `
+            <div class="lp-section-card text-center py-5 my-4">
+              <i class="bi bi-bag-x display-3 text-muted"></i>
+              <h4 class="fw-bold mt-3">ল্যান্ডিং পেজ পাওয়া যায়নি</h4>
+              <a href="/index.html" class="btn lp-cta-btn px-4 py-2 mt-3">মূল ওয়েবসাইটে যান</a>
+            </div>`;
           return;
         }
         this.lp = res.landingPage;
-        document.title = `${this.lp.title || 'Campaign'} — NAWADIR BD`;
+        document.title = `${this.lp.title || 'Offer'} — NAWADIR BD`;
         this.render();
       },
 
@@ -107,166 +493,374 @@
         const gallery = Array.isArray(lp.gallery) ? lp.gallery.filter((g) => g && g.url) : [];
         const embedUrl = this.getYouTubeEmbed(lp.youtubeUrl);
 
-        // Match selected products by ID or slug cleanly
         const rawSel = Array.isArray(lp.selectedProducts) ? lp.selectedProducts : [];
         this.selectedProds = rawSel
           .map((id) => (app.data.products || []).find((p) => p.id === id || p.slug === id))
           .filter(Boolean);
-
         if (this.selectedProds.length) this.chosenProductId = this.selectedProds[0].id;
 
-        const deliveryAreas = (app.data.deliveryAreas || []).filter((d) => d.active !== false);
+        this.deliveryAreas = (app.data.deliveryAreas || []).filter((d) => d.active !== false);
+        this.selectedAreaName = this.deliveryAreas.length ? this.deliveryAreas[0].name : '';
+
+        const offerPrice = Number(lp.offerPrice || 0);
+        const regularPrice = Number(lp.regularPrice || 0);
+        const savings = regularPrice > offerPrice && offerPrice > 0 ? regularPrice - offerPrice : 0;
+
+        const benefitLines = String(lp.benefits || '')
+          .split('\n')
+          .map((l) => l.replace(/^[-•✓✔*]+\s*/, '').trim())
+          .filter(Boolean);
 
         document.getElementById('lp-mount').innerHTML = `
-          <section class="lp-hero mb-4 shadow-sm" style="background:${themeBg};">
-            <div class="row g-4 align-items-center">
+          <!-- Hero -->
+          <section class="lp-hero mb-3 mb-md-4" style="background:${themeBg};">
+            <div class="row g-4 align-items-center position-relative" style="z-index:1;">
               <div class="col-lg-6">
-                ${lp.offerBadge ? `<span class="badge bg-warning text-dark fs-6 mb-2">${escapeHtml(lp.offerBadge)}</span>` : ''}
-                ${lp.freeDelivery ? `<span class="badge bg-light text-success fs-6 mb-2 ms-1"><i class="bi bi-truck me-1"></i>ফ্রি ডেলিভারি</span>` : ''}
-                <h1 class="fw-bold display-6 mb-2">${escapeHtml(lp.title || '')}</h1>
-                ${lp.subtitle ? `<p class="lead opacity-90 mb-3">${escapeHtml(lp.subtitle)}</p>` : ''}
-                <div class="d-flex align-items-baseline gap-3 mb-3">
-                  ${lp.offerPrice ? `<span class="display-5 fw-bold text-warning">৳${Number(lp.offerPrice).toLocaleString()}</span>` : ''}
-                  ${lp.regularPrice ? `<span class="fs-4 text-decoration-line-through opacity-75">৳${Number(lp.regularPrice).toLocaleString()}</span>` : ''}
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                  ${lp.offerBadge ? `<span class="badge bg-warning text-dark fs-6 px-3 py-2 rounded-pill">${escapeHtml(lp.offerBadge)}</span>` : ''}
+                  ${lp.freeDelivery ? `<span class="badge bg-light text-success fs-6 px-3 py-2 rounded-pill"><i class="bi bi-truck me-1"></i>ফ্রি ডেলিভারি</span>` : ''}
                 </div>
-                ${lp.giftNote ? `<div class="alert alert-light text-dark py-2 px-3 d-inline-block mb-3 small fw-semibold"><i class="bi bi-gift-fill text-danger me-1"></i>${escapeHtml(lp.giftNote)}</div>` : ''}
-                ${Number(lp.countdownHours) > 0 ? `
-                  <div class="d-flex gap-2 mb-3" id="lp-timer">
-                    <div class="lp-timer-box"><div class="fs-4 fw-bold" id="lp-t-h">00</div><small>ঘণ্টা</small></div>
-                    <div class="lp-timer-box"><div class="fs-4 fw-bold" id="lp-t-m">00</div><small>মিনিট</small></div>
-                    <div class="lp-timer-box"><div class="fs-4 fw-bold" id="lp-t-s">00</div><small>সেকেন্ড</small></div>
+                <h1 class="fw-bold display-6 mb-2 lh-sm">${escapeHtml(lp.title || '')}</h1>
+                ${lp.subtitle ? `<p class="fs-5 opacity-90 mb-3">${escapeHtml(lp.subtitle)}</p>` : ''}
+                ${(offerPrice || regularPrice) ? `
+                  <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                    ${offerPrice ? `<span class="display-5 fw-bold text-warning lh-1">৳${offerPrice.toLocaleString()}</span>` : ''}
+                    ${regularPrice ? `<span class="fs-4 text-decoration-line-through opacity-75">৳${regularPrice.toLocaleString()}</span>` : ''}
+                    ${savings > 0 ? `<span class="lp-save-pill"><i class="bi bi-tag-fill"></i>সেভ ৳${savings.toLocaleString()}</span>` : ''}
                   </div>` : ''}
-                <div class="d-flex flex-wrap gap-2">
-                  <a href="#lp-order-form" class="btn nw-btn-orange btn-lg fw-bold px-4">${escapeHtml(lp.ctaButton || 'অর্ডার করুন')}</a>
-                  ${lp.hotline ? `<a href="tel:${escapeHtml(lp.hotline)}" class="btn btn-outline-light btn-lg fw-bold"><i class="bi bi-telephone-fill me-1"></i>${escapeHtml(lp.hotline)}</a>` : ''}
+                ${lp.giftNote ? `<div class="bg-white text-dark rounded-3 py-2 px-3 d-inline-flex align-items-center gap-2 mb-3 small fw-semibold shadow-sm"><i class="bi bi-gift-fill text-danger fs-5"></i><span>${escapeHtml(lp.giftNote)}</span></div>` : ''}
+                ${Number(lp.countdownHours) > 0 ? `
+                  <div class="mb-3">
+                    <div class="small fw-semibold opacity-90 mb-1"><i class="bi bi-alarm-fill me-1"></i>অফার শেষ হতে বাকি:</div>
+                    <div class="d-flex gap-2" id="lp-timer">
+                      <div class="lp-timer-box"><div class="fs-4 fw-bold lh-1" id="lp-t-h">00</div><small>ঘণ্টা</small></div>
+                      <div class="lp-timer-box"><div class="fs-4 fw-bold lh-1" id="lp-t-m">00</div><small>মিনিট</small></div>
+                      <div class="lp-timer-box"><div class="fs-4 fw-bold lh-1" id="lp-t-s">00</div><small>সেকেন্ড</small></div>
+                    </div>
+                  </div>` : ''}
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                  <a href="#lp-order-form" class="btn lp-cta-btn btn-lg px-4 py-2">
+                    <i class="bi bi-bag-check-fill me-1"></i>${escapeHtml(lp.ctaButton || 'অর্ডার করুন')}
+                  </a>
+                  ${lp.hotline ? `<a href="tel:${escapeHtml(lp.hotline)}" class="btn btn-outline-light btn-lg rounded-3 fw-bold px-3"><i class="bi bi-telephone-fill me-1"></i>${escapeHtml(lp.hotline)}</a>` : ''}
                 </div>
               </div>
-              <div class="col-lg-6 text-center">
-                ${lp.heroImage ? `<img src="${escapeHtml(lp.heroImage)}" alt="${escapeHtml(lp.title || '')}" class="img-fluid rounded-4 shadow-lg" style="max-height:420px;object-fit:cover;" />` : ''}
+              <div class="col-lg-6">
+                ${lp.heroImage ? `
+                  <div class="lp-hero-img-wrap">
+                    <img src="${escapeHtml(lp.heroImage)}" alt="${escapeHtml(lp.title || '')}" />
+                  </div>` : ''}
               </div>
             </div>
           </section>
 
+          <!-- Trust Strip -->
+          <section class="lp-trust-strip mb-4">
+            <div class="row g-3 justify-content-between">
+              <div class="col-6 col-md-3"><div class="lp-trust-item"><i class="bi bi-cash-coin"></i><span>ক্যাশ অন ডেলিভারি</span></div></div>
+              <div class="col-6 col-md-3"><div class="lp-trust-item"><i class="bi bi-lightning-charge-fill"></i><span>দ্রুত হোম ডেলিভারি</span></div></div>
+              <div class="col-6 col-md-3"><div class="lp-trust-item"><i class="bi bi-patch-check-fill"></i><span>মানসম্মত পণ্য</span></div></div>
+              <div class="col-6 col-md-3"><div class="lp-trust-item"><i class="bi bi-arrow-repeat"></i><span>সহজ রিটার্ন সুবিধা</span></div></div>
+            </div>
+          </section>
+
+          <!-- Selected Products -->
           ${this.selectedProds.length ? `
-            <section class="mb-4">
-              <h4 class="fw-bold mb-3"><i class="bi bi-bag-check-fill text-success me-2"></i>অফারভুক্ত পণ্যসমূহ</h4>
+            <section class="lp-section-card mb-4">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <h2 class="lp-section-title mb-0"><i class="bi bi-box-seam-fill text-success"></i>অফারভুক্ত পণ্য নির্বাচন করুন</h2>
+                <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">${this.selectedProds.length}টি পণ্য</span>
+              </div>
               <div class="row g-3" id="lp-products-grid">
-                ${this.selectedProds.map((p, idx) => `
+                ${this.selectedProds.map((p, idx) => {
+                  const pPrice = Number(lp.offerPrice || p.price || 0);
+                  const pOld = Number(p.oldPrice || lp.regularPrice || 0);
+                  return `
                   <div class="col-6 col-md-4 col-lg-3">
                     <div class="lp-prod-card h-100 d-flex flex-column ${idx === 0 ? 'selected' : ''}" data-pid="${escapeHtml(p.id)}" onclick="lpViewer.selectProduct('${escapeHtml(p.id)}')">
+                      <span class="lp-prod-check"><i class="bi bi-check-lg"></i></span>
                       <img src="${escapeHtml(p.image || (p.images && p.images[0]) || '/assets/img/logo.jpg')}" alt="${escapeHtml(p.name || '')}" loading="lazy" />
                       <div class="p-3 d-flex flex-column flex-grow-1">
-                        <h6 class="fw-bold mb-1">${escapeHtml(p.name || '')}</h6>
-                        ${p.sku ? `<small class="text-muted mb-2">SKU: ${escapeHtml(p.sku)}</small>` : ''}
-                        <div class="mt-auto d-flex align-items-baseline gap-2 mb-2">
-                          <span class="fw-bold fs-5 text-success">৳${Number(lp.offerPrice || p.price || 0).toLocaleString()}</span>
-                          ${Number(p.oldPrice || lp.regularPrice || 0) > Number(lp.offerPrice || p.price || 0) ? `<small class="text-muted text-decoration-line-through">৳${Number(p.oldPrice || lp.regularPrice).toLocaleString()}</small>` : ''}
+                        <div class="fw-bold small mb-1">${escapeHtml(p.name || '')}</div>
+                        ${p.sku ? `<div class="text-muted" style="font-size:0.75rem;">SKU: ${escapeHtml(p.sku)}</div>` : ''}
+                        <div class="mt-auto pt-2 d-flex align-items-baseline gap-2">
+                          <span class="fw-bold fs-5 text-success">৳${pPrice.toLocaleString()}</span>
+                          ${pOld > pPrice ? `<small class="text-muted text-decoration-line-through">৳${pOld.toLocaleString()}</small>` : ''}
                         </div>
-                        <button type="button" class="btn btn-sm ${idx === 0 ? 'nw-btn-green' : 'btn-outline-success'} w-100 fw-semibold lp-pick-btn">
-                          ${idx === 0 ? '<i class="bi bi-check-circle-fill me-1"></i>নির্বাচিত' : 'সিলেক্ট করুন'}
-                        </button>
                       </div>
                     </div>
+                  </div>`;
+                }).join('')}
+              </div>
+            </section>` : ''}
+
+          <!-- Benefits -->
+          ${benefitLines.length ? `
+            <section class="lp-section-card mb-4">
+              <h2 class="lp-section-title text-success"><i class="bi bi-stars"></i>বিশেষ সুবিধাসমূহ</h2>
+              <div class="row g-2">
+                ${benefitLines.map((line) => `
+                  <div class="col-md-6">
+                    <div class="lp-benefit-item"><i class="bi bi-check-circle-fill"></i><span>${escapeHtml(line)}</span></div>
                   </div>`).join('')}
               </div>
             </section>` : ''}
 
+          <!-- Gallery -->
           ${gallery.length ? `
-            <section class="mb-4">
+            <section class="lp-section-card mb-4">
+              <h2 class="lp-section-title"><i class="bi bi-images text-success"></i>পণ্যের ছবি</h2>
               <div class="row g-3">
                 ${gallery.map((g) => `
                   <div class="col-6 col-md-4">
-                    <div class="nw-card p-2 h-100">
-                      <img src="${escapeHtml(g.url)}" alt="${escapeHtml(g.caption || '')}" class="w-100 rounded-3" style="height:220px;object-fit:cover;" loading="lazy" />
-                      ${g.caption ? `<div class="small text-center fw-semibold mt-2">${escapeHtml(g.caption)}</div>` : ''}
+                    <div class="lp-gallery-item h-100" onclick="lpViewer.openLightbox('${escapeHtml(g.url)}', '${escapeHtml(g.caption || '')}')">
+                      <img src="${escapeHtml(g.url)}" alt="${escapeHtml(g.caption || '')}" loading="lazy" />
+                      ${g.caption ? `<div class="small text-center fw-semibold p-2">${escapeHtml(g.caption)}</div>` : ''}
                     </div>
                   </div>`).join('')}
               </div>
             </section>` : ''}
 
+          <!-- Video -->
           ${embedUrl ? `
-            <section class="nw-card p-3 p-md-4 mb-4">
-              ${lp.videoTitle ? `<h4 class="fw-bold mb-3">${escapeHtml(lp.videoTitle)}</h4>` : ''}
-              <div class="ratio ratio-16x9 rounded-4 overflow-hidden">
+            <section class="lp-section-card mb-4">
+              <h2 class="lp-section-title"><i class="bi bi-play-circle-fill text-danger"></i>${escapeHtml(lp.videoTitle || 'ভিডিও রিভিউ')}</h2>
+              <div class="ratio ratio-16x9 rounded-4 overflow-hidden shadow-sm">
                 <iframe src="${embedUrl}" title="${escapeHtml(lp.videoTitle || 'Video')}" allowfullscreen loading="lazy"></iframe>
               </div>
             </section>` : ''}
 
-          <div class="row g-4 mb-4">
-            ${lp.description ? `<div class="col-lg-6"><div class="nw-card p-4 h-100"><h5 class="fw-bold mb-3">বিস্তারিত বিবরণ</h5><div style="white-space:pre-line;">${escapeHtml(lp.description)}</div></div></div>` : ''}
-            ${lp.specifications ? `<div class="col-lg-6"><div class="nw-card p-4 h-100"><h5 class="fw-bold mb-3">স্পেসিফিকেশন</h5><div style="white-space:pre-line;">${escapeHtml(lp.specifications)}</div></div></div>` : ''}
-          </div>
+          <!-- Description & Specifications -->
+          ${(lp.description || lp.specifications) ? `
+            <div class="row g-4 mb-4">
+              ${lp.description ? `
+                <div class="${lp.specifications ? 'col-lg-6' : 'col-12'}">
+                  <div class="lp-section-card h-100">
+                    <h2 class="lp-section-title"><i class="bi bi-file-text-fill text-success"></i>বিস্তারিত বিবরণ</h2>
+                    <div style="white-space:pre-line;line-height:1.75;">${escapeHtml(lp.description)}</div>
+                  </div>
+                </div>` : ''}
+              ${lp.specifications ? `
+                <div class="${lp.description ? 'col-lg-6' : 'col-12'}">
+                  <div class="lp-section-card h-100">
+                    <h2 class="lp-section-title"><i class="bi bi-sliders text-success"></i>স্পেসিফিকেশন</h2>
+                    <div style="white-space:pre-line;line-height:1.75;">${escapeHtml(lp.specifications)}</div>
+                  </div>
+                </div>` : ''}
+            </div>` : ''}
 
-          ${lp.benefits ? `<section class="nw-card p-4 mb-4"><h5 class="fw-bold text-success mb-3">বিশেষ সুবিধাসমূহ</h5><div style="white-space:pre-line;">${escapeHtml(lp.benefits)}</div></section>` : ''}
-
-          <section id="lp-order-form" class="nw-card p-4 border-success border-2 shadow-sm mb-4">
-            <h4 class="fw-bold mb-3 text-center">${escapeHtml(lp.ctaButton || 'অর্ডার কনফার্ম করুন')}</h4>
-            <div id="lp-chosen-summary" class="alert alert-success-subtle border border-success-subtle py-2 px-3 small fw-semibold mb-3 ${this.selectedProds.length ? '' : 'd-none'}"></div>
-            <form onsubmit="lpViewer.submitOrder(event)">
-              <div class="row g-3">
-                <div class="col-md-6"><label class="form-label small fw-bold">আপনার নাম *</label><input required name="customerName" class="form-control" /></div>
-                <div class="col-md-6"><label class="form-label small fw-bold">মোবাইল নম্বর *</label><input required name="phone" class="form-control" /></div>
-                <div class="col-md-6"><label class="form-label small fw-bold">ইমেইল</label><input type="email" name="email" class="form-control" /></div>
-                <div class="col-md-6">
-                  <label class="form-label small fw-bold">ডেলিভারি এরিয়া *</label>
-                  <select name="deliveryArea" class="form-select">
-                    ${deliveryAreas.map((d) => `<option value="${escapeHtml(d.name)}">${escapeHtml(d.name)} (${lp.freeDelivery ? 'ফ্রি' : '৳' + d.fee})</option>`).join('')}
-                  </select>
+          <!-- 2-Column High-Converting Checkout Form -->
+          <section id="lp-order-form" class="lp-checkout-card mb-4">
+            <div class="lp-checkout-header">
+              <h3 class="fw-bold mb-1">${escapeHtml(lp.ctaButton || 'অর্ডার কনফার্ম করতে নিচের ফর্মটি পূরণ করুন')}</h3>
+              <div class="small opacity-90">ক্যাশ অন ডেলিভারি — পণ্য হাতে পেয়ে মূল্য পরিশোধ করুন</div>
+            </div>
+            <form onsubmit="lpViewer.submitOrder(event)" class="p-3 p-md-4">
+              <div class="row g-4">
+                <div class="col-lg-7">
+                  <div class="row g-3">
+                    <div class="col-md-6">
+                      <label class="form-label small fw-bold">আপনার নাম *</label>
+                      <input required name="customerName" class="form-control form-control-lg rounded-3" placeholder="পূর্ণ নাম লিখুন" />
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label small fw-bold">মোবাইল নম্বর *</label>
+                      <input required name="phone" type="tel" class="form-control form-control-lg rounded-3" placeholder="01XXXXXXXXX" />
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label small fw-bold">পূর্ণ ঠিকানা *</label>
+                      <textarea required name="address" rows="2" class="form-control rounded-3" placeholder="বাড়ি, রোড, এলাকা, থানা ও জেলা"></textarea>
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label small fw-bold">ইমেইল (ঐচ্ছিক)</label>
+                      <input type="email" name="email" class="form-control rounded-3" placeholder="example@mail.com" />
+                    </div>
+                    ${colors.length ? `
+                      <div class="col-md-6">
+                        <label class="form-label small fw-bold d-block">কালার নির্বাচন</label>
+                        <div class="d-flex flex-wrap gap-2">
+                          ${colors.map((c, i) => `<button type="button" class="lp-option-btn ${i === 0 ? 'active' : ''}" onclick="lpViewer.pickColor(this, '${escapeHtml(c)}')">${escapeHtml(c)}</button>`).join('')}
+                        </div>
+                      </div>` : ''}
+                    ${sizes.length ? `
+                      <div class="col-md-6">
+                        <label class="form-label small fw-bold d-block">সাইজ নির্বাচন</label>
+                        <div class="d-flex flex-wrap gap-2">
+                          ${sizes.map((s, i) => `<button type="button" class="lp-option-btn ${i === 0 ? 'active' : ''}" onclick="lpViewer.pickSize(this, '${escapeHtml(s)}')">${escapeHtml(s)}</button>`).join('')}
+                        </div>
+                      </div>` : ''}
+                    ${this.deliveryAreas.length ? `
+                      <div class="col-12">
+                        <label class="form-label small fw-bold d-block">ডেলিভারি এরিয়া *</label>
+                        <div class="d-grid gap-2">
+                          ${this.deliveryAreas.map((d, i) => `
+                            <div class="lp-area-option ${i === 0 ? 'active' : ''}" data-area="${escapeHtml(d.name)}" onclick="lpViewer.pickArea('${escapeHtml(d.name)}')">
+                              <span><i class="bi bi-geo-alt-fill text-success me-1"></i>${escapeHtml(d.name)}</span>
+                              <span class="${lp.freeDelivery ? 'text-success' : 'text-dark'}">${lp.freeDelivery ? 'ফ্রি' : '৳' + Number(d.fee || 0).toLocaleString()}</span>
+                            </div>`).join('')}
+                        </div>
+                      </div>` : ''}
+                  </div>
                 </div>
-                <div class="col-12"><label class="form-label small fw-bold">পূর্ণ ঠিকানা *</label><textarea required name="address" rows="2" class="form-control"></textarea></div>
-                ${colors.length ? `<div class="col-md-6"><label class="form-label small fw-bold d-block">কালার নির্বাচন</label><div class="d-flex flex-wrap gap-2">${colors.map((c, i) => `<button type="button" class="lp-option-btn ${i === 0 ? 'active' : ''}" onclick="lpViewer.pickColor(this, '${escapeHtml(c)}')">${escapeHtml(c)}</button>`).join('')}</div></div>` : ''}
-                ${sizes.length ? `<div class="col-md-6"><label class="form-label small fw-bold d-block">সাইজ নির্বাচন</label><div class="d-flex flex-wrap gap-2">${sizes.map((s, i) => `<button type="button" class="lp-option-btn ${i === 0 ? 'active' : ''}" onclick="lpViewer.pickSize(this, '${escapeHtml(s)}')">${escapeHtml(s)}</button>`).join('')}</div></div>` : ''}
-                <div class="col-md-4"><label class="form-label small fw-bold">পরিমাণ</label><input type="number" name="qty" min="1" value="1" class="form-control" /></div>
-                <div class="col-12 text-center mt-3">
-                  <button type="submit" class="btn nw-btn-orange btn-lg fw-bold px-5">${escapeHtml(lp.ctaButton || 'অর্ডার করুন')}</button>
+
+                <!-- Sticky Order Summary -->
+                <div class="col-lg-5">
+                  <div class="lp-summary-box position-sticky" style="top:16px;">
+                    <h5 class="fw-bold mb-3 pb-2 border-bottom">অর্ডার সামারি</h5>
+                    <div id="lp-summary-product" class="d-flex align-items-center gap-3 mb-3"></div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                      <span class="fw-semibold small">পরিমাণ</span>
+                      <div class="lp-qty-group">
+                        <button type="button" onclick="lpViewer.changeQty(-1)">−</button>
+                        <input id="lp-qty-input" type="number" name="qty" min="1" value="1" oninput="lpViewer.setQty(this.value)" />
+                        <button type="button" onclick="lpViewer.changeQty(1)">+</button>
+                      </div>
+                    </div>
+
+                    <div class="border-top pt-3 d-grid gap-2 small">
+                      <div class="d-flex justify-content-between">
+                        <span class="text-muted">সাবটোটাল</span>
+                        <span class="fw-semibold" id="lp-sum-subtotal">৳0</span>
+                      </div>
+                      <div class="d-flex justify-content-between">
+                        <span class="text-muted">ডেলিভারি চার্জ</span>
+                        <span class="fw-semibold" id="lp-sum-delivery">৳0</span>
+                      </div>
+                      <div class="d-flex justify-content-between fs-5 fw-bold border-top pt-2 mt-1">
+                        <span>সর্বমোট</span>
+                        <span class="text-success" id="lp-sum-total">৳0</span>
+                      </div>
+                    </div>
+
+                    <div class="alert alert-light border mt-3 mb-3 py-2 px-3 small d-flex align-items-center gap-2">
+                      <i class="bi bi-shield-check text-success fs-5"></i>
+                      <span>পেমেন্ট মেথড: <strong>ক্যাশ অন ডেলিভারি</strong></span>
+                    </div>
+
+                    <button type="submit" id="lp-submit-btn" class="btn lp-cta-btn btn-lg w-100 py-3">
+                      <i class="bi bi-check2-circle me-1"></i>${escapeHtml(lp.ctaButton || 'অর্ডার কনফার্ম করুন')}
+                    </button>
+                  </div>
                 </div>
               </div>
             </form>
-          </section>`;
+          </section>
+        `;
 
-        this.updateChosenSummary();
+        // Sticky mobile CTA bar
+        document.getElementById('lp-sticky-mount').innerHTML = `
+          <div class="lp-sticky-bar d-lg-none" id="lp-sticky-bar">
+            <div>
+              <div class="text-muted" style="font-size:0.75rem;">সর্বমোট মূল্য</div>
+              <div class="fw-bold fs-5 text-success lh-1" id="lp-sticky-total">৳0</div>
+            </div>
+            <a href="#lp-order-form" class="btn lp-cta-btn px-4 py-2">
+              <i class="bi bi-bag-check-fill me-1"></i>${escapeHtml(lp.ctaButton || 'অর্ডার করুন')}
+            </a>
+          </div>
+        `;
+
+        this.updateSummary();
+        this.bindStickyObserver();
         if (Number(lp.countdownHours) > 0) this.startCountdown(Number(lp.countdownHours));
+      },
+
+      bindStickyObserver() {
+        const bar = document.getElementById('lp-sticky-bar');
+        const form = document.getElementById('lp-order-form');
+        if (!bar || !form || !('IntersectionObserver' in window)) return;
+        const obs = new IntersectionObserver((entries) => {
+          entries.forEach((en) => bar.classList.toggle('hidden', en.isIntersecting));
+        }, { threshold: 0.15 });
+        obs.observe(form);
       },
 
       selectProduct(pid) {
         this.chosenProductId = pid;
         document.querySelectorAll('.lp-prod-card').forEach((card) => {
-          const isMatch = card.getAttribute('data-pid') === pid;
-          card.classList.toggle('selected', isMatch);
-          const btn = card.querySelector('.lp-pick-btn');
-          if (btn) {
-            btn.className = `btn btn-sm ${isMatch ? 'nw-btn-green' : 'btn-outline-success'} w-100 fw-semibold lp-pick-btn`;
-            btn.innerHTML = isMatch ? '<i class="bi bi-check-circle-fill me-1"></i>নির্বাচিত' : 'সিলেক্ট করুন';
-          }
+          card.classList.toggle('selected', card.getAttribute('data-pid') === pid);
         });
-        this.updateChosenSummary();
-        const form = document.getElementById('lp-order-form');
-        if (form) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      },
-
-      updateChosenSummary() {
-        const box = document.getElementById('lp-chosen-summary');
-        if (!box) return;
-        const p = this.selectedProds.find((x) => x.id === this.chosenProductId);
-        if (!p) { box.classList.add('d-none'); return; }
-        const price = Number(this.lp.offerPrice || p.price || 0);
-        box.classList.remove('d-none');
-        box.innerHTML = `<i class="bi bi-check2-circle text-success me-1"></i>নির্বাচিত পণ্য: <strong>${escapeHtml(p.name)}</strong> — ৳${price.toLocaleString()}`;
+        this.updateSummary();
       },
 
       pickColor(btn, val) {
         this.selectedColor = val;
         btn.parentElement.querySelectorAll('.lp-option-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
+        this.updateSummary();
       },
 
       pickSize(btn, val) {
         this.selectedSize = val;
         btn.parentElement.querySelectorAll('.lp-option-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
+        this.updateSummary();
+      },
+
+      pickArea(name) {
+        this.selectedAreaName = name;
+        document.querySelectorAll('.lp-area-option').forEach((el) => {
+          el.classList.toggle('active', el.getAttribute('data-area') === name);
+        });
+        this.updateSummary();
+      },
+
+      changeQty(delta) {
+        this.qty = Math.max(1, this.qty + delta);
+        const inp = document.getElementById('lp-qty-input');
+        if (inp) inp.value = this.qty;
+        this.updateSummary();
+      },
+
+      setQty(val) {
+        this.qty = Math.max(1, Number(val || 1));
+        this.updateSummary();
+      },
+
+      updateSummary() {
+        const chosen = this.selectedProds.find((x) => x.id === this.chosenProductId);
+        const unit = this.getUnitPrice();
+        const subtotal = unit * this.qty;
+        const delivery = this.getDeliveryFee();
+        const total = subtotal + delivery;
+        const variant = [this.selectedColor, this.selectedSize].filter(Boolean).join(' / ');
+
+        const prodBox = document.getElementById('lp-summary-product');
+        if (prodBox) {
+          const img = (chosen && (chosen.image || (chosen.images && chosen.images[0]))) || this.lp.heroImage || '/assets/img/logo.jpg';
+          const title = (chosen && chosen.name) || this.lp.title || '';
+          prodBox.innerHTML = `
+            <img src="${escapeHtml(img)}" alt="${escapeHtml(title)}" style="width:62px;height:62px;object-fit:contain;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:4px;" />
+            <div class="flex-grow-1">
+              <div class="fw-bold small lh-sm">${escapeHtml(title)}</div>
+              ${variant ? `<div class="text-muted" style="font-size:0.78rem;">${escapeHtml(variant)}</div>` : ''}
+              <div class="fw-bold text-success small mt-1">৳${unit.toLocaleString()} × ${this.qty}</div>
+            </div>`;
+        }
+
+        const subEl = document.getElementById('lp-sum-subtotal');
+        const delEl = document.getElementById('lp-sum-delivery');
+        const totEl = document.getElementById('lp-sum-total');
+        const stTot = document.getElementById('lp-sticky-total');
+
+        if (subEl) subEl.textContent = `৳${subtotal.toLocaleString()}`;
+        if (delEl) delEl.textContent = delivery === 0 ? 'ফ্রি' : `৳${delivery.toLocaleString()}`;
+        if (totEl) totEl.textContent = `৳${total.toLocaleString()}`;
+        if (stTot) stTot.textContent = `৳${total.toLocaleString()}`;
+      },
+
+      openLightbox(url, caption) {
+        const img = document.getElementById('lp-lightbox-img');
+        const cap = document.getElementById('lp-lightbox-cap');
+        if (img) img.src = url;
+        if (cap) cap.textContent = caption || '';
+        const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('lpLightboxModal'));
+        modal.show();
       },
 
       startCountdown(hours) {
+        if (this.timerInt) clearInterval(this.timerInt);
         const end = Date.now() + hours * 3600000;
         const tick = () => {
           const diff = Math.max(0, end - Date.now());
@@ -286,32 +880,52 @@
 
       async submitOrder(e) {
         e.preventDefault();
-        const f = e.target;
-        const lp = this.lp;
-        const chosen = this.selectedProds.find((x) => x.id === this.chosenProductId);
-        const qty = Math.max(1, Number(f.qty.value || 1));
-        const price = Number(lp.offerPrice || (chosen ? chosen.price : 0) || lp.regularPrice || 0);
-        const variant = [this.selectedColor, this.selectedSize].filter(Boolean).join(' / ');
-        const payload = {
-          customerName: f.customerName.value.trim(),
-          phone: f.phone.value.trim(),
-          email: f.email.value.trim(),
-          deliveryArea: f.deliveryArea.value,
-          address: f.address.value.trim(),
-          paymentMethod: 'Cash On Delivery',
-          items: [{
-            productId: chosen ? chosen.id : lp.id,
-            name: chosen ? chosen.name : lp.title,
-            variant,
-            price,
-            qty
-          }]
-        };
-        const res = await api.post('orders/create', payload);
-        if (res && res.ok) {
-          window.location.href = `/order-success.html?order=${encodeURIComponent(res.order.id)}`;
-        } else {
+        if (this.submitting) return;
+        this.submitting = true;
+
+        const btn = document.getElementById('lp-submit-btn');
+        const oldHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>অর্ডার প্রসেস হচ্ছে...`;
+        }
+
+        try {
+          const f = e.target;
+          const lp = this.lp;
+          const chosen = this.selectedProds.find((x) => x.id === this.chosenProductId);
+          const qty = Math.max(1, Number(this.qty || 1));
+          const price = this.getUnitPrice();
+          const variant = [this.selectedColor, this.selectedSize].filter(Boolean).join(' / ');
+          const payload = {
+            customerName: f.customerName.value.trim(),
+            phone: f.phone.value.trim(),
+            email: f.email.value.trim(),
+            deliveryArea: this.selectedAreaName || (this.deliveryAreas[0]?.name || ''),
+            address: f.address.value.trim(),
+            paymentMethod: 'Cash On Delivery',
+            items: [{
+              productId: chosen ? chosen.id : lp.id,
+              name: chosen ? chosen.name : lp.title,
+              variant,
+              price,
+              qty
+            }]
+          };
+          const res = await api.post('orders/create', payload);
+          if (res && res.ok) {
+            window.location.href = `/order-success.html?order=${encodeURIComponent(res.order.id)}`;
+            return;
+          }
           showToast((res && res.error) || 'অর্ডার সম্পন্ন হয়নি', 'danger');
+        } catch (err) {
+          showToast('অর্ডার পাঠাতে সমস্যা হয়েছে, আবার চেষ্টা করুন।', 'danger');
+        } finally {
+          this.submitting = false;
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = oldHtml;
+          }
         }
       }
     };
