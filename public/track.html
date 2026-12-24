@@ -120,8 +120,8 @@
           <div class="row g-2">
             <div class="col-6"><div class="nw-digital-stat p-3 text-center"><div class="stat-num">২৪ ঘ.</div><small>কুমিল্লা ও ঢাকা এক্সপ্রেস</small></div></div>
             <div class="col-6"><div class="nw-digital-stat p-3 text-center"><div class="stat-num">৬৪</div><small>জেলায় হোম ডেলিভারি</small></div></div>
-            <div class="col-6"><div class="nw-digital-stat p-3 text-center"><div class="stat-num">৯০৳</div><small>কুমিল্লা / ঢাকা চার্জ</small></div></div>
-            <div class="col-6"><div class="nw-digital-stat p-3 text-center"><div class="stat-num">১২০৳</div><small>সারাদেশ ডেলিভারি</small></div></div>
+            <div class="col-6"><div class="nw-digital-stat p-3 text-center"><div class="stat-num">২৪/৭</div><small>লাইভ ট্র্যাকিং সুবিধা</small></div></div>
+            <div class="col-6"><div class="nw-digital-stat p-3 text-center"><div class="stat-num">১০০%</div><small>নিরাপদ প্যাকেজিং</small></div></div>
           </div>
         </div>
       </div>
@@ -141,10 +141,9 @@
       <div class="row align-items-center g-3">
         <div class="col-md-8">
           <h5 class="fw-bold mb-1"><i class="bi bi-headset text-success me-2"></i>ডেলিভারি সংক্রান্ত কোনো সাহায্য প্রয়োজন?</h5>
-          <p class="small text-muted mb-0">আমাদের কুমিল্লা (Paduar Bazar) ও ঢাকা (Gulistan) শাখার সাপোর্ট টিম প্রতিদিন আপনার সেবায় প্রস্তুত।</p>
+          <p class="small text-muted mb-0">আমাদের <span data-bind="branch1">Paduar Bazar, Cumilla</span> ও <span data-bind="branch2">Gulistan, Dhaka</span> শাখার সাপোর্ট টিম প্রতিদিন আপনার সেবায় প্রস্তুত।</p>
         </div>
         <div class="col-md-4 text-md-end">
-          <a href="https://wa.me/8801794053799" target="_blank" class="btn nw-btn-green btn-sm me-2"><i class="bi bi-whatsapp me-1"></i>WhatsApp সাপোর্ট</a>
           <a href="/contact.html" class="btn btn-outline-dark btn-sm">যোগাযোগ পেজ</a>
         </div>
       </div>
@@ -206,7 +205,6 @@
               </div>
               <div class="d-flex gap-2">
                 <span class="badge bg-light text-muted border px-2 py-1">শুধু দেখার জন্য</span>
-                <a href="https://wa.me/8801794053799?text=${encodeURIComponent('অর্ডার ট্র্যাকিং সাহায্য: ' + o.id)}" target="_blank" class="btn btn-sm nw-btn-green"><i class="bi bi-whatsapp me-1"></i>সাহায্য</a>
               </div>
             </div>
 
@@ -242,7 +240,6 @@
                   <div class="text-muted mb-1">পেমেন্ট তথ্য</div>
                   <div class="fw-bold">${escapeHtml(o.paymentMethod)}</div>
                   <div>স্ট্যাটাস: <span class="badge bg-info text-dark">${escapeHtml(o.paymentStatus)}</span></div>
-                  <div class="mt-1">ডেলিভারি চার্জ: ৳${o.deliveryFee}</div>
                 </div>
               </div>
               <div class="col-md-4">

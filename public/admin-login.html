@@ -247,7 +247,7 @@
           <div class="adm-login-watermark"></div>
           <div class="adm-login-inner">
             <div class="text-center mb-4">
-              <img src="/assets/img/logo.jpg" alt="NAWADIR BD" class="rounded-4 border border-2 border-success shadow-sm mb-3" style="width: 72px; height: 72px; object-fit: cover;" />
+              <img src="/assets/img/logo.jpg" alt="NAWADIR BD" class="nw-logo-clean mb-3" style="width: 72px; height: auto; object-fit: contain; border: none; box-shadow: none;" />
               <h3 class="fw-bold text-success mb-1">Admin Panel Login</h3>
               <p class="text-muted small mb-0">আপনার অ্যাডমিন ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করুন</p>
             </div>
@@ -331,7 +331,7 @@
 
       renderShowcase() {
         if (app.data && app.data.admin) {
-          window.location.href = '/admin.html';
+          try { sessionStorage.setItem('nw_admin_tab_active', '1'); } catch (_) {} window.location.href = '/admin.html';
           return;
         }
         const products = Array.isArray(app.data.products) ? app.data.products : [];

@@ -12,8 +12,8 @@
   const loaderHtml = `
     <div id="smart-loader" class="${loaderShown ? 'hidden' : ''}">
       <div class="loader-ring mb-2"></div>
-      <img src="/assets/img/logo.jpg" alt="NAWADIR BD" style="width:88px;height:auto;border-radius:10px;background:#fff;padding:4px;" class="mb-2" />
-      <h5 class="fw-bold mb-1">NAWADIR <span style="color:#FF6B00;">BD</span></h5>
+      <img src="/assets/img/logo.jpg" alt="NAWADIR BD" class="nw-logo-clean mb-2" style="width:88px;height:auto;border:none;background:transparent;padding:0;box-shadow:none;" />
+      <h5 class="fw-bold mb-1" id="loader-brand-title">NAWADIR <span style="color:#FF6B00;">BD</span></h5>
       <small class="text-light opacity-75">Loading store...</small>
     </div>`;
 
@@ -40,10 +40,10 @@
               <i class="bi bi-list"></i>
             </button>
             <a href="/index.html" class="d-flex align-items-center gap-2 text-decoration-none nw-logo-wrap">
-              <img src="/assets/img/logo.jpg" alt="NAWADIR BD Logo" style="width:60px;height:40px;object-fit:contain;background:#fff;border-radius:6px;padding:2px;" />
+              <img src="/assets/img/logo.jpg" alt="NAWADIR BD Logo" class="nw-logo-clean" style="width:auto;height:42px;max-width:66px;object-fit:contain;border:none;background:transparent;padding:0;box-shadow:none;" />
               <div>
-                <div class="nw-brand-title">NAWADIR <span>BD</span></div>
-                <div class="nw-slogan d-none d-md-block">Your Trusted Destination for Quality Products.</div>
+                <div class="nw-brand-title" id="header-brand-title">NAWADIR <span>BD</span></div>
+                <div class="nw-slogan d-none d-md-block" id="header-slogan">Your Trusted Destination for Quality Products.</div>
               </div>
             </a>
           </div>
@@ -99,7 +99,7 @@
             <li class="nav-item"><a class="nav-link ${isActive('/terms.html') ? 'active' : ''}" href="/terms.html">Terms</a></li>
           </ul>
           <div class="d-flex align-items-center gap-3 small text-muted">
-            <span><i class="bi bi-geo-alt-fill text-danger"></i> Cumilla & Dhaka (90৳) | BD (120৳)</span>
+            <span><i class="bi bi-geo-alt-fill text-danger"></i> All Bangladesh Delivery</span>
             <button id="pwa-install-btn" class="btn btn-xs btn-dark py-0 px-2 rounded-pill d-none" onclick="app.installPWA()">
               <i class="bi bi-download me-1"></i> Install App
             </button>
@@ -114,14 +114,14 @@
         <div class="row g-4">
           <div class="col-lg-4">
             <div class="d-flex align-items-center gap-2 mb-2 nw-logo-wrap">
-              <img src="/assets/img/logo.jpg" alt="NAWADIR BD" loading="lazy" style="width:68px;height:46px;object-fit:contain;background:#fff;border-radius:6px;padding:2px;" />
+              <img src="/assets/img/logo.jpg" alt="NAWADIR BD" loading="lazy" class="nw-logo-clean" style="width:auto;height:48px;max-width:74px;object-fit:contain;border:none;background:transparent;padding:0;box-shadow:none;" />
               <div>
-                <h5 class="fw-bold mb-0 text-success">NAWADIR <span style="color:#FF6B00;">BD</span></h5>
-                <small class="text-muted">Your Trusted Destination for Quality Products.</small>
+                <h5 class="fw-bold mb-0 text-success" id="footer-brand-title">NAWADIR <span style="color:#FF6B00;">BD</span></h5>
+                <small class="text-muted" id="footer-slogan">Your Trusted Destination for Quality Products.</small>
               </div>
             </div>
-            <p class="small text-muted mb-2"><i class="bi bi-geo-alt text-success me-1"></i><strong>Branch 1:</strong> Paduar Bazar, Cumilla, Bangladesh</p>
-            <p class="small text-muted mb-2"><i class="bi bi-geo-alt text-success me-1"></i><strong>Branch 2:</strong> Gulistan, Dhaka, Bangladesh</p>
+            <p class="small text-muted mb-2"><i class="bi bi-geo-alt text-success me-1"></i><strong>Branch 1:</strong> <span id="footer-branch1">Paduar Bazar, Cumilla, Bangladesh</span></p>
+            <p class="small text-muted mb-2"><i class="bi bi-geo-alt text-success me-1"></i><strong>Branch 2:</strong> <span id="footer-branch2">Gulistan, Dhaka, Bangladesh</span></p>
             <p class="small text-muted mb-1"><i class="bi bi-whatsapp text-success me-1"></i> <span id="footer-phone">+8801794053799 / +8801928899572</span></p>
             <p class="small text-muted mb-3"><i class="bi bi-envelope text-danger me-1"></i> <span id="footer-email">abdullahsaymon2@gmail.com</span></p>
             <div id="footer-social-links" class="d-flex flex-wrap gap-2"></div>
@@ -158,7 +158,7 @@
         </div>
         <hr class="my-4" />
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
-          <span>© 2026 NAWADIR BD. All rights reserved.</span>
+          <span id="footer-copyright">© 2026 NAWADIR BD. All rights reserved.</span>
         </div>
       </div>
     </footer>
@@ -185,8 +185,8 @@
     <div class="offcanvas offcanvas-start no-print nw-mobile-drawer" tabindex="-1" id="mobileMenuDrawer">
       <div class="offcanvas-header bg-success text-white py-3">
         <div class="d-flex align-items-center gap-2">
-          <img src="/assets/img/logo.jpg" alt="NAWADIR BD" style="width:40px;height:28px;border-radius:6px;object-fit:contain;background:#fff;padding:2px;" />
-          <h6 class="offcanvas-title fw-bold mb-0">NAWADIR BD Menu</h6>
+          <img src="/assets/img/logo.jpg" alt="NAWADIR BD" class="nw-logo-clean" style="width:auto;height:30px;max-width:44px;object-fit:contain;border:none;background:transparent;padding:0;box-shadow:none;" />
+          <h6 class="offcanvas-title fw-bold mb-0" id="drawer-brand-title">NAWADIR BD Menu</h6>
         </div>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
       </div>
@@ -241,7 +241,6 @@
         <span id="fab-cart-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:0.65rem;">0</span>
       </button>
       <a href="/support.html" class="nw-fab nw-fab-support text-decoration-none" title="Live Support Chat"><i class="bi bi-chat-dots-fill"></i></a>
-      <a id="fab-whatsapp-link" href="https://wa.me/8801794053799" target="_blank" class="nw-fab nw-fab-whatsapp text-decoration-none" title="WhatsApp Support"><i class="bi bi-whatsapp"></i></a>
     </div>
 
     <nav class="nw-mobile-bottom-nav d-lg-none no-print">

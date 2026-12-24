@@ -337,6 +337,10 @@ function getInitialSeedState(env) {
       { id: 'wrk_1', name: 'Md. Saimon Hasan', role: 'Branch Manager', branch: 'Gulistan, Dhaka', phone: '+8801794053799', active: true },
       { id: 'wrk_2', name: 'Ashraful Islam Ashik', role: 'Operations & Delivery', branch: 'Paduar Bazar, Cumilla', phone: '+8801928899572', active: true }
     ],
+    expenses: [],
+    blockedNumbers: [],
+    blockedIps: [],
+    oldBlocks: [],
     workHistory: [
       { id: 'wh_1', workerName: 'Ashraful Islam Ashik', task: 'Packed & dispatched Order #NW-2026-1001', branch: 'Cumilla', status: 'Completed', timestamp: new Date(Date.now() - 86400000).toISOString() },
       { id: 'wh_2', workerName: 'Md. Saimon Hasan', task: 'Verified Bkash payment for Dhaka orders', branch: 'Dhaka', status: 'Completed', timestamp: new Date(Date.now() - 14400000).toISOString() }
@@ -749,6 +753,13 @@ async function handleApiRequest(request, env) {
     if (!customerName || !phone || !address || !Array.isArray(items) || items.length === 0) {
       return respond({ ok: false, error: 'Required checkout fields missing' }, 400);
     }
+    const clientIp = (request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || '').split(',')[0].trim();
+    const normPhone = String(phone || '').replace(/\D/g, '');
+    const isPhoneBlocked = (state.blockedNumbers || []).some((b) => b.active !== false && normPhone && String(b.phone || '').replace(/\D/g, '') === normPhone);
+    const isIpBlocked = clientIp && (state.blockedIps || []).some((b) => b.active !== false && String(b.ip || '').trim() === clientIp);
+    if (isPhoneBlocked || isIpBlocked) {
+      return respond({ ok: false, error: 'দুঃখিত, এই নম্বর বা ডিভাইস থেকে অর্ডার গ্রহণ করা যাচ্ছে না।' }, 403);
+    }
     const hasDigitalItem = items.some((it) => {
       const p = (state.products || []).find((pr) => pr.id === it.productId);
       return p && p.type === 'digital';
@@ -792,6 +803,7 @@ async function handleApiRequest(request, env) {
       subtotal,
       discount,
       total,
+      clientIp: clientIp || '',
       createdAt: new Date().toISOString()
     };
 
@@ -986,6 +998,10 @@ async function handleApiRequest(request, env) {
         admins: state.admins || [],
         workers: state.workers || [],
         workHistory: state.workHistory || [],
+        expenses: state.expenses || [],
+        blockedNumbers: state.blockedNumbers || [],
+        blockedIps: state.blockedIps || [],
+        oldBlocks: state.oldBlocks || [],
         logs: state.logs || []
       });
     }
@@ -1058,7 +1074,7 @@ async function handleApiRequest(request, env) {
     }
 
     // Generic Collection CRUD (categories, brands, variants, banners, popups, vouchers, deliveryAreas, paymentMethods, admins, workers, workHistory)
-    const collections = ['categories', 'brands', 'variants', 'banners', 'ads', 'landingPages', 'popups', 'vouchers', 'deliveryAreas', 'paymentMethods', 'admins', 'workers', 'workHistory'];
+    const collections = ['categories', 'brands', 'variants', 'banners', 'ads', 'landingPages', 'popups', 'vouchers', 'deliveryAreas', 'paymentMethods', 'admins', 'workers', 'workHistory', 'expenses', 'blockedNumbers', 'blockedIps', 'oldBlocks'];
     for (const col of collections) {
       if (path === `admin/${col}`) {
         state[col] = state[col] || [];
@@ -1232,7 +1248,15 @@ async function handleApiRequest(request, env) {
     }
 
     if (path === 'admin/settings' && method === 'PUT') {
-      state.siteSettings = { ...state.siteSettings, ...body };
+      const mergedSocial = { ...(state.siteSettings?.socialLinks || {}), ...(body.socialLinks || {}) };
+      const mergedName = (body.name || body.siteName || state.siteSettings?.name || 'NAWADIR BD').trim();
+      state.siteSettings = {
+        ...(state.siteSettings || {}),
+        ...body,
+        name: mergedName,
+        siteName: mergedName,
+        socialLinks: mergedSocial
+      };
       addLog(state, admin.email, 'Updated site settings');
       await saveState(env, state);
       return respond({ ok: true, siteSettings: state.siteSettings });

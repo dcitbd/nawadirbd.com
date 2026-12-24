@@ -9,7 +9,7 @@
 const adminPanel = {
   overview: {
     ads: [], landingPages: [], orders: [], incompleteOrders: [], customOrders: [], customers: [],
-    reviews: [], admins: [], workers: [], workHistory: [], logs: []
+    reviews: [], admins: [], workers: [], workHistory: [], expenses: [], blockedNumbers: [], blockedIps: [], oldBlocks: [], logs: []
   },
   overviewLoaded: false,
   currentTab: 'dashboard',
@@ -81,16 +81,24 @@ const adminPanel = {
       'delivery-settings': 'Delivery Area & Fee',
       'coupon-settings': 'Offers & Coupons',
       'profile': 'Profile Update',
+      'expenses': 'Expense Management',
+      'number-block': 'Number Block',
+      'fraud-check': 'Fraud Check',
+      'ip-block': 'IP Block',
+      'old-block-list': 'Old Block List',
       'logs': 'System Logs'
     };
     return map[tab] || 'Dashboard';
   },
 
   buildSidebarNav(tab, res, isDrawer = false) {
-    const prodTabs = ['products', 'add-product', 'brands', 'categories', 'variants', 'banners', 'ads', 'landing-pages', 'popups'];
-    const orderTabs = ['orders', 'add-order', 'incomplete-orders', 'custom-orders', 'add-custom-order', 'customers', 'reviews'];
+    const prodTabs = ['products', 'add-product', 'brands', 'categories', 'variants'];
+    const orderTabs = ['orders', 'add-order', 'incomplete-orders', 'custom-orders', 'add-custom-order', 'customers'];
+    const marketingTabs = ['banners', 'ads', 'landing-pages', 'popups', 'coupon-settings'];
+    const supportTabs = ['reviews', 'live-support'];
+    const blockTabs = ['number-block', 'fraud-check', 'ip-block', 'old-block-list'];
     const teamTabs = ['admins', 'workers', 'work-history'];
-    const settingTabs = ['site-settings', 'payment-settings', 'delivery-settings', 'coupon-settings', 'profile', 'logs'];
+    const settingTabs = ['site-settings', 'payment-settings', 'delivery-settings', 'profile', 'logs'];
     const pfx = isDrawer ? 'mob-' : 'desk-';
     const pendingReviews = (res.reviews || []).filter((r) => !r.approved).length;
     const pendingOrders = (res.orders || []).filter((o) => o.status === 'Pending').length;
@@ -98,7 +106,7 @@ const adminPanel = {
     return `
       <div class="nw-admin-brand">
         <div class="d-flex align-items-center gap-2">
-          <img src="/assets/img/logo.jpg" alt="NAWADIR" class="nw-admin-logo" />
+          <img src="/assets/img/logo.jpg" alt="NAWADIR" class="nw-admin-logo nw-logo-clean" />
           <div>
             <div class="fw-bold text-white lh-1">NAWADIR <span style="color:#FF6B00;">ADMIN</span></div>
             <small class="text-success" style="font-size:0.7rem;">${escapeHtml(res.storageEngine || 'Cloudflare Storage')}</small>
@@ -115,15 +123,11 @@ const adminPanel = {
           <i class="bi bi-chevron-down small"></i>
         </button>
         <div class="collapse ${prodTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="${pfx}grp-products">
-          ${this.navItem('products', 'bi-list-ul', 'Products List', isDrawer)}
+          ${this.navItem('products', 'bi-list-ul', 'Product', isDrawer)}
           ${this.navItem('add-product', 'bi-plus-circle', 'Add / Edit Product', isDrawer)}
           ${this.navItem('brands', 'bi-award', 'Brand Management', isDrawer)}
           ${this.navItem('categories', 'bi-diagram-3', 'Category Management', isDrawer)}
           ${this.navItem('variants', 'bi-sliders', 'Variant Management', isDrawer)}
-          ${this.navItem('banners', 'bi-images', 'Banner Management', isDrawer)}
-          ${this.navItem('ads', 'bi-badge-ad', 'Ads Management', isDrawer)}
-          ${this.navItem('landing-pages', 'bi-window-sidebar', 'Landing Pages', isDrawer)}
-          ${this.navItem('popups', 'bi-window-stack', 'Popup Management', isDrawer)}
         </div>
 
         <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#${pfx}grp-orders" aria-expanded="${orderTabs.includes(tab)}">
@@ -136,8 +140,38 @@ const adminPanel = {
           ${this.navItem('incomplete-orders', 'bi-hourglass-split', 'Incomplete Orders', isDrawer)}
           ${this.navItem('custom-orders', 'bi-stars', 'Custom Orders List', isDrawer)}
           ${this.navItem('customers', 'bi-people', 'Customers List', isDrawer)}
+        </div>
+
+        <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#${pfx}grp-marketing" aria-expanded="${marketingTabs.includes(tab)}">
+          <span><i class="bi bi-megaphone me-2 text-warning"></i>Marketing &amp; Design</span>
+          <i class="bi bi-chevron-down small"></i>
+        </button>
+        <div class="collapse ${marketingTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="${pfx}grp-marketing">
+          ${this.navItem('banners', 'bi-images', 'Banner Management', isDrawer)}
+          ${this.navItem('ads', 'bi-badge-ad', 'Ads Management', isDrawer)}
+          ${this.navItem('landing-pages', 'bi-window-sidebar', 'Landing Pages', isDrawer)}
+          ${this.navItem('popups', 'bi-window-stack', 'Popup Management', isDrawer)}
+          ${this.navItem('coupon-settings', 'bi-ticket-perforated', 'Offers &amp; Coupons', isDrawer)}
+        </div>
+
+        <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#${pfx}grp-support" aria-expanded="${supportTabs.includes(tab)}">
+          <span><i class="bi bi-headset me-2 text-success"></i>Customer Support</span>
+          <i class="bi bi-chevron-down small"></i>
+        </button>
+        <div class="collapse ${supportTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="${pfx}grp-support">
           ${this.navItem('reviews', 'bi-chat-quote', `Reviews${pendingReviews ? ` <span class="badge bg-warning text-dark ms-1">${pendingReviews}</span>` : ''}`, isDrawer)}
           ${this.navItem('live-support', 'bi-chat-dots-fill', 'Live Support', isDrawer)}
+        </div>
+
+        <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#${pfx}grp-blocking" aria-expanded="${blockTabs.includes(tab)}">
+          <span><i class="bi bi-shield-x me-2 text-danger"></i>Blocking</span>
+          <i class="bi bi-chevron-down small"></i>
+        </button>
+        <div class="collapse ${blockTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="${pfx}grp-blocking">
+          ${this.navItem('number-block', 'bi-telephone-x', 'Number Block', isDrawer)}
+          ${this.navItem('fraud-check', 'bi-shield-exclamation', 'Fraud Check', isDrawer)}
+          ${this.navItem('ip-block', 'bi-router', 'IP Block', isDrawer)}
+          ${this.navItem('old-block-list', 'bi-archive', 'Old Block List', isDrawer)}
         </div>
 
         ${this.navItem('reports', 'bi-file-earmark-bar-graph', 'Report Center', isDrawer)}
@@ -160,7 +194,6 @@ const adminPanel = {
           ${this.navItem('site-settings', 'bi-globe', 'Site Settings', isDrawer)}
           ${this.navItem('payment-settings', 'bi-credit-card', 'Payment Methods', isDrawer)}
           ${this.navItem('delivery-settings', 'bi-truck', 'Delivery Area &amp; Fee', isDrawer)}
-          ${this.navItem('coupon-settings', 'bi-ticket-perforated', 'Offers &amp; Coupons', isDrawer)}
           ${this.navItem('profile', 'bi-person-gear', 'Profile Update', isDrawer)}
           ${this.navItem('logs', 'bi-terminal', 'System Logs', isDrawer)}
         </div>
@@ -274,7 +307,7 @@ const adminPanel = {
     return `
       <div class="nw-card p-4 p-md-5 mx-auto" style="max-width:440px;">
         <div class="text-center mb-4">
-          <img src="/assets/img/logo.jpg" style="width:68px;height:68px;border-radius:14px;" class="mb-2" />
+          <img src="/assets/img/logo.jpg" class="nw-logo-clean mb-2" style="width:68px;height:auto;border:none;background:transparent;padding:0;box-shadow:none;" />
           <h4 class="fw-bold text-success mb-0">Admin Panel Login</h4>
           <small class="text-muted">NAWADIR BD Management Portal</small>
         </div>
@@ -291,6 +324,7 @@ const adminPanel = {
     const f = e.target;
     const res = await api.post('admin/login', { email: f.email.value, password: f.password.value });
     if (res && res.ok) {
+      try { sessionStorage.setItem('nw_admin_tab_active', '1'); } catch (_) {}
       await app.refreshBootstrap();
       if (window.location.pathname.includes('admin-login')) {
         window.location.href = '/admin.html';
@@ -303,6 +337,7 @@ const adminPanel = {
   },
 
   async logout() {
+    try { sessionStorage.removeItem('nw_admin_tab_active'); } catch (_) {}
     await api.post('admin/logout');
     app.data.admin = null;
     this.overviewLoaded = false;
@@ -338,9 +373,39 @@ const adminPanel = {
       case 'delivery-settings': return this.tabDeliverySettings();
       case 'coupon-settings': return this.tabCoupons();
       case 'profile': return this.tabProfile();
+      case 'expenses': return this.tabExpenses();
+      case 'number-block': return this.tabBlocking('number');
+      case 'fraud-check': return this.tabFraudCheck();
+      case 'ip-block': return this.tabBlocking('ip');
+      case 'old-block-list': return this.tabBlocking('old');
       case 'logs': return this.tabLogs();
       default: return this.tabDashboard();
     }
+  },
+
+  copyText(text, label = 'Copied') {
+    const val = String(text || '');
+    if (!val) { showToast('Nothing to copy', 'warning'); return; }
+    const done = () => showToast(`${label}: ${val}`, 'info');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(val).then(done).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = val; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (_) {}
+        ta.remove();
+      });
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = val; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (_) {}
+      ta.remove();
+    }
+  },
+
+  copyBtn(value, label = 'Copied') {
+    const safe = escapeHtml(String(value || '')).replace(/'/g, '&#39;');
+    const safeLbl = escapeHtml(label).replace(/'/g, '&#39;');
+    return `<button type="button" class="nw-copy-btn" title="Copy ${safeLbl}" onclick="event.stopPropagation(); adminPanel.copyText(this.dataset.copyVal, '${safeLbl}')" data-copy-val="${safe}"><i class="bi bi-copy"></i></button>`;
   },
 
   slugify(str) {
@@ -362,6 +427,11 @@ const adminPanel = {
   setFilterPill(key, pill, tab) {
     if (!this.filters[key]) this.filters[key] = { search: '', pill: 'all' };
     this.filters[key].pill = pill;
+    if (String(pill).toLowerCase() === 'all') {
+      this.filters[key].search = '';
+      this.render(tab, key === 'orders');
+      return;
+    }
     this.render(tab);
   },
 
@@ -378,26 +448,69 @@ const adminPanel = {
     const customers = this.overview.customers || [];
     const incomplete = this.overview.incompleteOrders || [];
     const customOrders = this.overview.customOrders || [];
+    const expenses = this.overview.expenses || [];
+    const admins = this.overview.admins || [];
+    const workers = this.overview.workers || [];
 
     const totalRev = orders.reduce((s, o) => s + Number(o.total || 0), 0);
     const paidRev = orders.filter((o) => String(o.paymentStatus || '').toLowerCase() === 'paid').reduce((s, o) => s + Number(o.total || 0), 0);
-    const pendingOrd = orders.filter((o) => o.status === 'Pending').length;
+    const pendingOrd = orders.filter((o) => String(o.status || '').toLowerCase() === 'pending').length;
+    const pendingProcess = orders.filter((o) => ['pending process', 'processing', 'confirmed'].includes(String(o.status || '').toLowerCase())).length;
+    const returnedOrd = orders.filter((o) => ['returned', 'return'].includes(String(o.status || '').toLowerCase())).length;
+    const totalExpense = expenses.reduce((s, ex) => s + Number(ex.amount || 0), 0);
+    const totalUsers = customers.length + admins.length + workers.length;
     const lowStock = products.filter((p) => p.type !== 'digital' && Number(p.stock || 0) <= 5);
+
+    const statusLabels = ['Pending', 'Pending Process', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Returned', 'Cancelled'];
+    const statusColors = ['#f59e0b', '#0ea5e9', '#3b82f6', '#6366f1', '#8b5cf6', '#10b981', '#ec4899', '#ef4444'];
+    const statusData = statusLabels.map((lbl, i) => ({
+      label: lbl,
+      count: orders.filter((o) => String(o.status || '').trim().toLowerCase() === lbl.toLowerCase()).length,
+      color: statusColors[i]
+    }));
+    const maxCount = Math.max(1, ...statusData.map((d) => d.count));
+    const chartW = 760, chartH = 220, padL = 40, padR = 20, padT = 24, padB = 46;
+    const plotW = chartW - padL - padR;
+    const plotH = chartH - padT - padB;
+    const barGap = 14;
+    const barW = Math.max(24, Math.floor((plotW - barGap * (statusData.length - 1)) / statusData.length));
+
+    const chartBarsSvg = statusData.map((d, i) => {
+      const x = padL + i * (barW + barGap);
+      const h = Math.round((d.count / maxCount) * plotH);
+      const y = padT + plotH - h;
+      const shortLbl = d.label.length > 10 ? d.label.slice(0, 9) + '…' : d.label;
+      return `
+        <g>
+          <rect x="${x}" y="${y}" width="${barW}" height="${Math.max(4, h)}" rx="6" fill="${d.color}" opacity="0.9"></rect>
+          <text x="${x + barW / 2}" y="${Math.max(14, y - 6)}" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">${d.count}</text>
+          <text x="${x + barW / 2}" y="${chartH - 18}" text-anchor="middle" font-size="10.5" fill="#475569">${shortLbl}</text>
+        </g>`;
+    }).join('');
+
+    const revMax = Math.max(1, totalRev, paidRev, totalExpense);
+    const revBars = [
+      { label: 'Total Revenue', val: totalRev, color: '#0D7A3E' },
+      { label: 'Paid Revenue', val: paidRev, color: '#10B981' },
+      { label: 'Total Expense', val: totalExpense, color: '#EF4444' },
+      { label: 'Net Balance', val: Math.max(0, totalRev - totalExpense), color: '#FF6B00' }
+    ];
 
     return `
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
           <h4 class="fw-bold mb-0"><i class="bi bi-speedometer2 text-success me-2"></i>Digital Admin Dashboard</h4>
-          <small class="text-muted">NAWADIR BD লাইভ স্টোর ও অর্ডার সামারি</small>
+          <small class="text-muted">${escapeHtml((app.data.siteSettings && (app.data.siteSettings.name || app.data.siteSettings.siteName)) || 'NAWADIR BD')} লাইভ স্টোর ও অর্ডার সামারি</small>
         </div>
         <div class="d-flex flex-wrap gap-2">
           <button class="btn nw-btn-orange btn-sm" onclick="adminPanel.editingProductId=null; adminPanel.productVariantsDraft=[]; adminPanel.render('add-product')"><i class="bi bi-plus-circle me-1"></i>Add Product</button>
           <button class="btn nw-btn-green btn-sm" onclick="adminPanel.render('add-order')"><i class="bi bi-bag-plus me-1"></i>Add Order</button>
+          <button class="btn btn-outline-danger btn-sm" onclick="adminPanel.render('expenses')"><i class="bi bi-wallet2 me-1"></i>Expenses</button>
           <button class="btn btn-outline-dark btn-sm" onclick="adminPanel.render('reports')"><i class="bi bi-printer me-1"></i>Reports</button>
         </div>
       </div>
 
-      <div class="row g-3 mb-4">
+      <div class="row g-3 mb-3">
         <div class="col-6 col-md-3">
           <div class="nw-admin-kpi">
             <small class="text-white-50">Total Revenue</small>
@@ -428,12 +541,43 @@ const adminPanel = {
         </div>
       </div>
 
-      <div class="row g-3">
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="nw-admin-kpi" style="background:linear-gradient(135deg,#0284C7,#0369A1); cursor:pointer;" onclick="adminPanel.filters.orders.pill='Pending Process'; adminPanel.render('orders')">
+            <small class="text-white-50">Pending Process</small>
+            <div class="fs-4 fw-bold" data-count="${pendingProcess}">0</div>
+            <small class="text-white-50">Processing &amp; Confirmed</small>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="nw-admin-kpi" style="background:linear-gradient(135deg,#BE185D,#9D174D); cursor:pointer;" onclick="adminPanel.filters.orders.pill='Returned'; adminPanel.render('orders')">
+            <small class="text-white-50">Returns Products</small>
+            <div class="fs-4 fw-bold" data-count="${returnedOrd}">0</div>
+            <small class="text-white-50">Returned Orders</small>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="nw-admin-kpi" style="background:linear-gradient(135deg,#DC2626,#991B1B); cursor:pointer;" onclick="adminPanel.render('expenses')">
+            <small class="text-white-50">Total Expense</small>
+            <div class="fs-4 fw-bold" data-count="${totalExpense}" data-prefix="৳">৳0</div>
+            <small class="text-white-50">${expenses.length} entries (Click to manage)</small>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="nw-admin-kpi" style="background:linear-gradient(135deg,#4F46E5,#3730A3); cursor:pointer;" onclick="adminPanel.render('customers')">
+            <small class="text-white-50">Total User</small>
+            <div class="fs-4 fw-bold" data-count="${totalUsers}">0</div>
+            <small class="text-white-50">Cust: ${customers.length} | Team: ${admins.length + workers.length}</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
         <div class="col-lg-7">
           <div class="border rounded-4 p-3 h-100 bg-light">
             <div class="d-flex justify-content-between align-items-center mb-2">
               <h6 class="fw-bold mb-0"><i class="bi bi-bag-check text-success me-1"></i>Recent Orders</h6>
-              <button class="btn btn-link btn-sm p-0 text-success" onclick="adminPanel.render('orders')">View All →</button>
+              <button class="btn btn-link btn-sm p-0 text-success" onclick="adminPanel.setFilterPill('orders','all','orders')">View All →</button>
             </div>
             <div class="table-responsive">
               <table class="table table-sm table-hover small mb-0 bg-white rounded-3 overflow-hidden">
@@ -441,8 +585,8 @@ const adminPanel = {
                 <tbody>
                   ${orders.slice(0, 6).map((o) => `
                     <tr>
-                      <td class="fw-bold">${escapeHtml(o.id)}</td>
-                      <td>${escapeHtml(o.customerName)}<br/><small class="text-muted">${escapeHtml(o.phone)}</small></td>
+                      <td class="fw-bold text-nowrap">${escapeHtml(o.id)}${this.copyBtn(o.id, 'Order ID')}</td>
+                      <td>${escapeHtml(o.customerName)}<br/><small class="text-muted text-nowrap">${escapeHtml(o.phone)}${this.copyBtn(o.phone, 'Phone')}</small></td>
                       <td class="fw-bold text-success">৳${Number(o.total || 0).toLocaleString()}</td>
                       <td><span class="badge ${String(o.paymentStatus).toLowerCase() === 'paid' ? 'bg-success' : 'bg-danger'}">${escapeHtml(o.paymentStatus || 'Unpaid')}</span></td>
                       <td><span class="badge bg-dark">${escapeHtml(o.status)}</span></td>
@@ -465,6 +609,43 @@ const adminPanel = {
                   <span class="fw-semibold text-truncate" style="max-width:190px;">${escapeHtml(p.name)}</span>
                   <span class="badge bg-danger">Stock: ${p.stock}</span>
                 </div>`).join('') || '<div class="text-muted small py-3 text-center">All products have healthy stock!</div>'}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dashboard Graph Chart Section -->
+      <div class="row g-3">
+        <div class="col-lg-8">
+          <div class="nw-dash-chart-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="fw-bold mb-0"><i class="bi bi-bar-chart-fill text-success me-2"></i>Orders Status Overview Graph</h6>
+              <span class="badge bg-light text-dark border">Total: ${orders.length} Orders</span>
+            </div>
+            <svg viewBox="0 0 ${chartW} ${chartH}" class="nw-dash-chart-svg" role="img" aria-label="Orders Status Graph">
+              <line x1="${padL}" y1="${padT + plotH}" x2="${chartW - padR}" y2="${padT + plotH}" stroke="#cbd5e1" stroke-width="1.5" />
+              <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#cbd5e1" stroke-width="1.5" />
+              ${chartBarsSvg}
+            </svg>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="nw-dash-chart-card h-100 d-flex flex-column justify-content-between">
+            <h6 class="fw-bold mb-3"><i class="bi bi-pie-chart-fill text-warning me-2"></i>Revenue vs Expense Chart</h6>
+            <div class="d-grid gap-3 my-auto">
+              ${revBars.map((rb) => {
+                const pct = Math.min(100, Math.round((rb.val / revMax) * 100));
+                return `
+                  <div>
+                    <div class="d-flex justify-content-between small fw-semibold mb-1">
+                      <span>${rb.label}</span>
+                      <span>৳${rb.val.toLocaleString()}</span>
+                    </div>
+                    <div class="progress" style="height:10px;border-radius:99px;background:#f1f5f9;">
+                      <div class="progress-bar" style="width:${pct}%;background:${rb.color};border-radius:99px;"></div>
+                    </div>
+                  </div>`;
+              }).join('')}
             </div>
           </div>
         </div>
@@ -1314,26 +1495,30 @@ const adminPanel = {
   tabOrders() {
     const all = this.overview.orders || [];
     const f = this.filters.orders;
+    const norm = (s) => String(s || '').trim().toLowerCase();
+    const curPill = norm(f.pill || 'all');
     const pills = [
       { id: 'all', label: 'All', count: all.length },
-      { id: 'Pending', label: 'Pending', count: all.filter((o) => o.status === 'Pending').length },
-      { id: 'Confirmed', label: 'Confirmed', count: all.filter((o) => o.status === 'Confirmed').length },
-      { id: 'Processing', label: 'Processing', count: all.filter((o) => o.status === 'Processing').length },
-      { id: 'Shipped', label: 'Shipped', count: all.filter((o) => o.status === 'Shipped').length },
-      { id: 'Delivered', label: 'Delivered', count: all.filter((o) => o.status === 'Delivered').length },
-      { id: 'Cancelled', label: 'Cancelled', count: all.filter((o) => o.status === 'Cancelled').length },
-      { id: 'Unpaid', label: 'Unpaid', count: all.filter((o) => String(o.paymentStatus).toLowerCase() !== 'paid').length },
-      { id: 'Paid', label: 'Paid', count: all.filter((o) => String(o.paymentStatus).toLowerCase() === 'paid').length }
+      { id: 'Pending', label: 'Pending', count: all.filter((o) => norm(o.status) === 'pending').length },
+      { id: 'Pending Process', label: 'Pending Process', count: all.filter((o) => norm(o.status) === 'pending process').length },
+      { id: 'Confirmed', label: 'Confirmed', count: all.filter((o) => norm(o.status) === 'confirmed').length },
+      { id: 'Processing', label: 'Processing', count: all.filter((o) => norm(o.status) === 'processing').length },
+      { id: 'Shipped', label: 'Shipped', count: all.filter((o) => norm(o.status) === 'shipped').length },
+      { id: 'Delivered', label: 'Delivered', count: all.filter((o) => norm(o.status) === 'delivered').length },
+      { id: 'Returned', label: 'Returned', count: all.filter((o) => norm(o.status) === 'returned').length },
+      { id: 'Cancelled', label: 'Cancelled', count: all.filter((o) => norm(o.status) === 'cancelled').length },
+      { id: 'Unpaid', label: 'Unpaid', count: all.filter((o) => norm(o.paymentStatus) !== 'paid').length },
+      { id: 'Paid', label: 'Paid', count: all.filter((o) => norm(o.paymentStatus) === 'paid').length }
     ];
 
     let list = [...all];
-    if (f.pill === 'Unpaid') list = list.filter((o) => String(o.paymentStatus).toLowerCase() !== 'paid');
-    else if (f.pill === 'Paid') list = list.filter((o) => String(o.paymentStatus).toLowerCase() === 'paid');
-    else if (f.pill !== 'all') list = list.filter((o) => o.status === f.pill);
+    if (curPill === 'unpaid') list = list.filter((o) => norm(o.paymentStatus) !== 'paid');
+    else if (curPill === 'paid') list = list.filter((o) => norm(o.paymentStatus) === 'paid');
+    else if (curPill && curPill !== 'all') list = list.filter((o) => norm(o.status) === curPill);
 
-    if (f.search) {
-      const q = f.search.toLowerCase();
-      list = list.filter((o) => (o.id + ' ' + o.customerName + ' ' + o.phone + ' ' + (o.txId || '')).toLowerCase().includes(q));
+    if (f.search && String(f.search).trim()) {
+      const q = String(f.search).trim().toLowerCase();
+      list = list.filter((o) => (String(o.id || '') + ' ' + String(o.customerName || '') + ' ' + String(o.phone || '') + ' ' + String(o.txId || '') + ' ' + String(o.address || '')).toLowerCase().includes(q));
     }
 
     const paidTotal = all.filter((o) => String(o.paymentStatus).toLowerCase() === 'paid').reduce((s, o) => s + Number(o.total || 0), 0);
@@ -1347,9 +1532,9 @@ const adminPanel = {
           <h5 class="fw-bold mb-0"><i class="bi bi-bag-check text-success me-2"></i>Orders List (${list.length})</h5>
           <small class="text-muted">Color-coded digital order table with Quick View, Edit, Voucher &amp; Status controls</small>
         </div>
-        <div class="d-flex gap-2">
-          <input class="form-control form-control-sm" style="width:220px;" placeholder="Search ID, Phone, TxID..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('orders', this.value, 'orders')" />
-          <button class="btn nw-btn-orange btn-sm" onclick="adminPanel.orderBuilder={search:'',items:[],discount:0,deliveryFee:90,isCustom:false}; adminPanel.render('add-order')">+ Add Order</button>
+        <div class="d-flex flex-wrap gap-2 w-100 w-md-auto justify-content-md-end" style="max-width:360px;">
+          <input id="orders-search-input" class="form-control form-control-sm" style="flex:1 1 180px;min-width:140px;" placeholder="Search ID, Phone, TxID..." value="${escapeHtml(f.search)}" oninput="adminPanel.filterOrdersLive(this.value)" />
+          <button class="btn nw-btn-orange btn-sm text-nowrap" onclick="adminPanel.orderBuilder={search:'',items:[],discount:0,deliveryFee:90,isCustom:false}; adminPanel.render('add-order')">+ Add Order</button>
         </div>
       </div>
 
@@ -1405,12 +1590,12 @@ const adminPanel = {
                 return `
                   <tr class="nw-order-row" data-status="${escapeHtml(o.status)}">
                     <td>
-                      <span class="nw-order-id-pill d-inline-block mb-1">${escapeHtml(o.id)}</span><br/>
+                      <span class="nw-order-id-pill d-inline-block mb-1">${escapeHtml(o.id)}</span>${this.copyBtn(o.id, 'Order ID')}<br/>
                       <small class="text-muted text-nowrap">${escapeHtml(dateStr)}</small>
                     </td>
                     <td style="min-width:170px;">
-                      <div class="fw-bold text-dark">${escapeHtml(o.customerName)}</div>
-                      <div class="text-primary fw-semibold">${escapeHtml(o.phone || 'N/A')}</div>
+                      <div class="fw-bold text-dark">${escapeHtml(o.customerName)}${this.copyBtn(`${o.customerName} | ${o.phone || ''} | ${o.address || ''}`, 'Customer Info')}</div>
+                      <div class="text-primary fw-semibold text-nowrap">${escapeHtml(o.phone || 'N/A')}${o.phone ? this.copyBtn(o.phone, 'Phone') : ''}</div>
                       <div class="text-muted" style="font-size:0.75rem;">${escapeHtml(o.address || '')}${o.deliveryArea ? ' • ' + escapeHtml(o.deliveryArea) : ''}</div>
                     </td>
                     <td style="min-width:185px;">
@@ -1429,7 +1614,7 @@ const adminPanel = {
                     </td>
                     <td>
                       <div class="fw-semibold text-dark">${escapeHtml(o.paymentMethod || 'COD')}</div>
-                      <div class="text-muted" style="font-size:0.75rem;">${o.txId ? `Tx: <code class="text-primary">${escapeHtml(o.txId)}</code>` : '—'}</div>
+                      <div class="text-muted text-nowrap" style="font-size:0.75rem;">${o.txId ? `Tx: <code class="text-primary">${escapeHtml(o.txId)}</code>${this.copyBtn(o.txId, 'TxID')}` : '—'}</div>
                     </td>
                     <td>
                       <span class="nw-status-badge ${this.getPayStatusClass(o.paymentStatus)} mb-1">${escapeHtml(o.paymentStatus || 'Unpaid')}</span>
@@ -1440,7 +1625,7 @@ const adminPanel = {
                     <td>
                       <span class="nw-status-badge ${this.getOrderStatusClass(o.status)} mb-1">${escapeHtml(o.status)}</span>
                       <select class="form-select form-select-sm" style="min-width:110px;font-size:0.74rem;" onchange="adminPanel.updateOrderField('${o.id}', {status: this.value, digitalApproved: ['Confirmed','Processing','Shipped','Delivered'].includes(this.value)})">
-                        ${['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map((st) => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                        ${['Pending', 'Pending Process', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Returned', 'Cancelled'].map((st) => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
                       </select>
                     </td>
                     <td>
@@ -1493,9 +1678,10 @@ const adminPanel = {
         <div class="col-md-6">
           <div class="p-3 rounded-4 bg-light border h-100 small">
             <div class="fw-bold text-success mb-1"><i class="bi bi-person-circle me-1"></i>Customer Information</div>
-            <div><strong>Name:</strong> ${escapeHtml(o.customerName)}</div>
-            <div><strong>Phone:</strong> ${escapeHtml(o.phone || 'N/A')}</div>
-            <div><strong>Address:</strong> ${escapeHtml(o.address || '')}</div>
+            <div><strong>Order ID:</strong> ${escapeHtml(o.id)}${this.copyBtn(o.id, 'Order ID')}</div>
+            <div><strong>Name:</strong> ${escapeHtml(o.customerName)}${this.copyBtn(`${o.customerName} | ${o.phone || ''} | ${o.address || ''}`, 'Customer Info')}</div>
+            <div><strong>Phone:</strong> ${escapeHtml(o.phone || 'N/A')}${o.phone ? this.copyBtn(o.phone, 'Phone') : ''}</div>
+            <div><strong>Address:</strong> ${escapeHtml(o.address || '')}${o.address ? this.copyBtn(o.address, 'Address') : ''}</div>
             <div><strong>Area:</strong> ${escapeHtml(o.deliveryArea || '')}</div>
           </div>
         </div>
@@ -1503,7 +1689,7 @@ const adminPanel = {
           <div class="p-3 rounded-4 bg-light border h-100 small">
             <div class="fw-bold text-primary mb-1"><i class="bi bi-credit-card me-1"></i>Payment &amp; Status</div>
             <div><strong>Date:</strong> ${o.createdAt ? new Date(o.createdAt).toLocaleString() : 'N/A'}</div>
-            <div><strong>Method:</strong> ${escapeHtml(o.paymentMethod || 'COD')} ${o.txId ? `(Tx: <code>${escapeHtml(o.txId)}</code>)` : ''}</div>
+            <div><strong>Method:</strong> ${escapeHtml(o.paymentMethod || 'COD')} ${o.txId ? `(Tx: <code>${escapeHtml(o.txId)}</code>${this.copyBtn(o.txId, 'TxID')})` : ''}</div>
             <div class="mt-1">
               <span class="nw-status-badge ${this.getPayStatusClass(o.paymentStatus)} me-1">${escapeHtml(o.paymentStatus || 'Unpaid')}</span>
               <span class="nw-status-badge ${this.getOrderStatusClass(o.status)}">${escapeHtml(o.status)}</span>
@@ -1563,7 +1749,7 @@ const adminPanel = {
         <div class="col-md-4">
           <label class="form-label fw-bold">Order Status</label>
           <select name="status" class="form-select form-select-sm">
-            ${['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map((st) => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+            ${['Pending', 'Pending Process', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Returned', 'Cancelled'].map((st) => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
           </select>
         </div>
         <div class="col-md-4"><label class="form-label fw-bold">Delivery Fee (৳)</label><input type="number" name="deliveryFee" class="form-control form-control-sm" value="${Number(o.deliveryFee || 0)}" /></div>
@@ -2285,6 +2471,192 @@ const adminPanel = {
       <div class="p-3 border rounded-4 bg-light small">
         <div><strong>Email:</strong> ${escapeHtml(adm.email || 'abdullahsaymon2@gmail.com')}</div>
         <div><strong>Role:</strong> ${escapeHtml(adm.role || 'Super Admin')}</div>
+      </div>`;
+  },
+
+
+  filterOrdersLive(val) {
+    this.filters.orders.search = val || '';
+    const q = String(val || '').trim().toLowerCase();
+    const rows = document.querySelectorAll('.nw-order-table tbody tr.nw-order-row');
+    let visible = 0;
+    rows.forEach((tr) => {
+      const match = !q || tr.textContent.toLowerCase().includes(q);
+      tr.style.display = match ? '' : 'none';
+      if (match) visible++;
+    });
+    const hdr = document.querySelector('.nw-admin-panel-card h5');
+    if (hdr && hdr.textContent.includes('Orders List')) {
+      hdr.innerHTML = `<i class="bi bi-bag-check text-success me-2"></i>Orders List (${visible})`;
+    }
+  },
+
+  tabExpenses() {
+    const list = this.overview.expenses || [];
+    const total = list.reduce((s, x) => s + Number(x.amount || 0), 0);
+    return `
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold mb-0"><i class="bi bi-wallet2 text-danger me-2"></i>Expense Management</h5>
+          <small class="text-muted">Total Expense: <strong class="text-danger">৳${total.toLocaleString()}</strong></small>
+        </div>
+        <button class="btn btn-outline-secondary btn-sm" onclick="adminPanel.render('dashboard')">← Back to Dashboard</button>
+      </div>
+      <form class="p-3 bg-light rounded-4 border mb-4 row g-2" onsubmit="adminPanel.saveExpense(event)">
+        <div class="col-md-4"><input required name="title" class="form-control form-control-sm" placeholder="Expense Title (e.g. Packaging, Ads)" /></div>
+        <div class="col-md-3"><input required name="category" class="form-control form-control-sm" placeholder="Category (e.g. Marketing)" /></div>
+        <div class="col-md-3"><input required type="number" step="0.01" min="0" name="amount" class="form-control form-control-sm" placeholder="Amount (৳)" /></div>
+        <div class="col-md-2"><button class="btn nw-btn-orange btn-sm w-100">+ Add</button></div>
+        <div class="col-12"><input name="note" class="form-control form-control-sm" placeholder="Optional note..." /></div>
+      </form>
+      <div class="table-responsive">
+        <table class="table table-hover small align-middle">
+          <thead class="table-light"><tr><th>Title</th><th>Category</th><th>Amount</th><th>Note</th><th>Date</th><th>Action</th></tr></thead>
+          <tbody>
+            ${list.map((ex) => `
+              <tr>
+                <td class="fw-bold">${escapeHtml(ex.title || '')}</td>
+                <td><span class="badge bg-light text-dark border">${escapeHtml(ex.category || 'General')}</span></td>
+                <td class="fw-bold text-danger">৳${Number(ex.amount || 0).toLocaleString()}</td>
+                <td class="text-muted">${escapeHtml(ex.note || '—')}</td>
+                <td>${ex.createdAt ? new Date(ex.createdAt).toLocaleDateString() : '—'}</td>
+                <td><button class="btn btn-sm btn-outline-danger py-0" onclick="adminPanel.deleteExpense('${ex.id}')"><i class="bi bi-trash"></i></button></td>
+              </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">No expenses recorded yet.</td></tr>'}
+          </tbody>
+        </table>
+      </div>`;
+  },
+
+  async saveExpense(e) {
+    e.preventDefault();
+    const f = e.target;
+    const res = await api.post('admin/expenses', {
+      title: f.title.value.trim(),
+      category: f.category.value.trim(),
+      amount: Number(f.amount.value || 0),
+      note: f.note.value.trim(),
+      createdAt: new Date().toISOString()
+    });
+    if (res && res.ok) { showToast('Expense added!'); this.render('expenses', true); }
+    else showToast((res && res.error) || 'Failed to add expense', 'danger');
+  },
+
+  async deleteExpense(id) {
+    if (!confirm('Delete this expense entry?')) return;
+    const res = await api.del('admin/expenses?id=' + encodeURIComponent(id), { id });
+    if (res && res.ok) { showToast('Expense deleted'); this.render('expenses', true); }
+  },
+
+  tabBlocking(mode = 'number') {
+    const colMap = {
+      number: { key: 'blockedNumbers', title: 'Number Block List', icon: 'bi-telephone-x', placeholder: '01XXXXXXXXX', field: 'phone', label: 'Phone Number' },
+      ip: { key: 'blockedIps', title: 'IP Block List', icon: 'bi-router', placeholder: '192.168.1.1', field: 'ip', label: 'IP Address' },
+      old: { key: 'oldBlocks', title: 'Old Block List (Archive)', icon: 'bi-archive', placeholder: 'Phone or IP', field: 'value', label: 'Blocked Entry' }
+    };
+    const cfg = colMap[mode] || colMap.number;
+    const list = this.overview[cfg.key] || [];
+    return `
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold mb-0"><i class="bi ${cfg.icon} text-danger me-2"></i>${cfg.title} (${list.length})</h5>
+          <small class="text-muted">Manage blocked entries — blocked numbers/IPs cannot place new orders</small>
+        </div>
+      </div>
+      <form class="p-3 bg-light rounded-4 border mb-4 row g-2" onsubmit="adminPanel.saveBlockEntry(event, '${cfg.key}', '${cfg.field}', '${mode}')">
+        <div class="col-md-4"><input required name="val" class="form-control form-control-sm" placeholder="${cfg.placeholder}" /></div>
+        <div class="col-md-6"><input name="reason" class="form-control form-control-sm" placeholder="Reason (optional)" /></div>
+        <div class="col-md-2"><button class="btn btn-danger btn-sm w-100"><i class="bi bi-shield-x me-1"></i>Block</button></div>
+      </form>
+      <div class="table-responsive">
+        <table class="table table-hover small align-middle">
+          <thead class="table-light"><tr><th>${cfg.label}</th><th>Reason</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            ${list.map((b) => {
+              const entryVal = b[cfg.field] || b.phone || b.ip || b.value || '';
+              return `
+                <tr>
+                  <td class="fw-bold text-nowrap">${escapeHtml(entryVal)}${this.copyBtn(entryVal, cfg.label)}</td>
+                  <td>${escapeHtml(b.reason || '—')}</td>
+                  <td>${b.createdAt ? new Date(b.createdAt).toLocaleString() : '—'}</td>
+                  <td><span class="badge ${b.active !== false ? 'bg-danger' : 'bg-secondary'}">${b.active !== false ? 'Blocked' : 'Inactive'}</span></td>
+                  <td class="text-nowrap">
+                    ${mode !== 'old' ? `<button class="btn btn-sm btn-outline-secondary py-0 me-1" onclick="adminPanel.archiveBlock('${cfg.key}', '${b.id}', '${escapeHtml(entryVal).replace(/'/g, '&#39;')}', '${escapeHtml(b.reason || '').replace(/'/g, '&#39;')}', '${mode}')">Archive</button>` : ''}
+                    <button class="btn btn-sm btn-outline-danger py-0" onclick="adminPanel.deleteBlockEntry('${cfg.key}', '${b.id}', '${mode}')"><i class="bi bi-trash"></i></button>
+                  </td>
+                </tr>`;
+            }).join('') || '<tr><td colspan="5" class="text-center text-muted py-4">No blocked entries found.</td></tr>'}
+          </tbody>
+        </table>
+      </div>`;
+  },
+
+  async saveBlockEntry(e, col, field, mode) {
+    e.preventDefault();
+    const f = e.target;
+    const payload = { [field]: f.val.value.trim(), reason: f.reason.value.trim(), active: true, createdAt: new Date().toISOString() };
+    const res = await api.post('admin/' + col, payload);
+    if (res && res.ok) { showToast('Added to block list!'); this.render(mode === 'ip' ? 'ip-block' : mode === 'old' ? 'old-block-list' : 'number-block', true); }
+  },
+
+  async archiveBlock(col, id, val, reason, mode) {
+    await api.post('admin/oldBlocks', { value: val, reason, source: col, active: false, createdAt: new Date().toISOString() });
+    await api.del('admin/' + col + '?id=' + encodeURIComponent(id), { id });
+    showToast('Moved to Old Block List');
+    this.render(mode === 'ip' ? 'ip-block' : 'number-block', true);
+  },
+
+  async deleteBlockEntry(col, id, mode) {
+    if (!confirm('Remove this block entry?')) return;
+    const res = await api.del('admin/' + col + '?id=' + encodeURIComponent(id), { id });
+    if (res && res.ok) { showToast('Removed from block list'); this.render(mode === 'ip' ? 'ip-block' : mode === 'old' ? 'old-block-list' : 'number-block', true); }
+  },
+
+  tabFraudCheck() {
+    const orders = this.overview.orders || [];
+    const byPhone = {};
+    orders.forEach((o) => {
+      const p = String(o.phone || '').trim();
+      if (!p) return;
+      if (!byPhone[p]) byPhone[p] = { phone: p, name: o.customerName, total: 0, cancelled: 0, returned: 0, delivered: 0, ip: o.clientIp || '' };
+      byPhone[p].total++;
+      const st = String(o.status || '').toLowerCase();
+      if (st === 'cancelled') byPhone[p].cancelled++;
+      if (st === 'returned') byPhone[p].returned++;
+      if (st === 'delivered') byPhone[p].delivered++;
+      if (!byPhone[p].ip && o.clientIp) byPhone[p].ip = o.clientIp;
+    });
+    const rows = Object.values(byPhone).sort((a, b) => (b.cancelled + b.returned) - (a.cancelled + a.returned) || b.total - a.total);
+    return `
+      <div class="mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-shield-exclamation text-warning me-2"></i>Fraud Check Summary</h5>
+        <small class="text-muted">Live order history &amp; risk ratio computed from all store orders</small>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover small align-middle">
+          <thead class="table-light"><tr><th>Customer</th><th>Phone</th><th>IP</th><th>Total Orders</th><th>Delivered</th><th>Cancelled</th><th>Returned</th><th>Risk</th><th>Action</th></tr></thead>
+          <tbody>
+            ${rows.map((r) => {
+              const bad = r.cancelled + r.returned;
+              const ratio = r.total ? Math.round((bad / r.total) * 100) : 0;
+              const riskCls = ratio >= 50 ? 'bg-danger' : ratio >= 25 ? 'bg-warning text-dark' : 'bg-success';
+              const riskLbl = ratio >= 50 ? 'High' : ratio >= 25 ? 'Medium' : 'Low';
+              return `
+                <tr>
+                  <td class="fw-bold">${escapeHtml(r.name || '—')}</td>
+                  <td class="text-nowrap">${escapeHtml(r.phone)}${this.copyBtn(r.phone, 'Phone')}</td>
+                  <td class="text-nowrap">${r.ip ? `<code>${escapeHtml(r.ip)}</code>${this.copyBtn(r.ip, 'IP')}` : '—'}</td>
+                  <td>${r.total}</td>
+                  <td class="text-success fw-bold">${r.delivered}</td>
+                  <td class="text-danger fw-bold">${r.cancelled}</td>
+                  <td class="text-warning fw-bold">${r.returned}</td>
+                  <td><span class="badge ${riskCls}">${riskLbl} (${ratio}%)</span></td>
+                  <td class="text-nowrap">
+                    <button class="btn btn-sm btn-outline-danger py-0" onclick="api.post('admin/blockedNumbers',{phone:'${escapeHtml(r.phone).replace(/'/g, '&#39;')}',reason:'Fraud Check (${riskLbl})',active:true,createdAt:new Date().toISOString()}).then(()=>{showToast('Number blocked'); adminPanel.render('number-block',true);})">Block</button>
+                  </td>
+                </tr>`;
+            }).join('') || '<tr><td colspan="9" class="text-center text-muted py-4">No order history to analyze yet.</td></tr>'}
+          </tbody>
+        </table>
       </div>`;
   },
 

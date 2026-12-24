@@ -385,7 +385,7 @@
           const v = p.variants.find((x) => x.label === this.selectedVariant);
           if (v) price = Number(v.price || price);
         }
-        const waNum = ((app.data.siteSettings && app.data.siteSettings.whatsapp) || '+8801794053799').replace(/[^0-9]/g, '');
+        const waNum = ((app.data.siteSettings && (app.data.siteSettings.whatsapp1 || app.data.siteSettings.whatsapp)) || '').replace(/[^0-9]/g, '');
         const msg = encodeURIComponent(
           `Hello NAWADIR BD, I want to order:\nProduct: ${p.name}\n${this.selectedVariant ? 'Variant: ' + this.selectedVariant + '\n' : ''}SKU: ${p.sku}\nQty: ${this.qty}\nUnit Price: ৳${price}\nTotal: ৳${price * this.qty}`
         );
@@ -574,7 +574,7 @@
                   </button>
                 </div>
 
-                <!-- Action Buttons: Line 1 (Buy Now | Cart Icon), Line 2 (WhatsApp) -->
+                <!-- Action Buttons -->
                 <div class="row g-2 mb-4">
                   <div class="col-9 col-sm-9">
                     <button class="btn nw-btn-orange w-100 py-2 fs-6 fw-bold pd-shimmer" onclick="app.buyNow('${p.id}', productPage.selectedVariant, productPage.qty)">
@@ -586,11 +586,6 @@
                       <i class="bi bi-cart-plus-fill"></i>
                     </button>
                   </div>
-                  <div class="col-12">
-                    <a id="pd-wa-btn" href="#" target="_blank" class="btn btn-outline-success w-100 py-2 fw-bold rounded-3">
-                      <i class="bi bi-whatsapp me-2"></i>Buy With WhatsApp (+8801794053799)
-                    </a>
-                  </div>
                 </div>
 
                 <!-- Trust & Delivery Mini Cards -->
@@ -599,7 +594,7 @@
                     <div class="pd-trust-mini">
                       <i class="bi bi-truck text-success fs-4 d-block mb-1"></i>
                       <div class="fw-bold">দ্রুত ডেলিভারি</div>
-                      <small class="text-muted">ঢাকা/কুমিল্লা ৯০৳</small>
+                      <small class="text-muted">সারা দেশে দ্রুত ডেলিভারি</small>
                     </div>
                   </div>
                   <div class="col-4">

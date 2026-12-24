@@ -123,6 +123,17 @@ const app = {
   async refreshBootstrap() {
     const res = await api.get('bootstrap');
     if (res && res.ok) {
+      // Auto-logout if browser tab/site was closed (sessionStorage is cleared per tab)
+      try {
+        if (res.customer && sessionStorage.getItem('nw_cust_tab_active') !== '1') {
+          await api.post('auth/logout');
+          res.customer = null;
+        }
+        if (res.admin && sessionStorage.getItem('nw_admin_tab_active') !== '1') {
+          await api.post('admin/logout');
+          res.admin = null;
+        }
+      } catch (_) {}
       Object.assign(this.data, res);
       this.updateHeaderWidgets();
     }
@@ -172,20 +183,66 @@ const app = {
         : '');
     }
 
-    // Footer contact & social icons (dynamic from siteSettings)
+    // Dynamic brand, branches, phone/WhatsApp, email & social links from siteSettings
     const st = this.data.siteSettings || {};
-    const fPhone = document.getElementById('footer-phone');
-    if (fPhone && (st.whatsapp1 || st.whatsapp2)) {
-      fPhone.textContent = [st.whatsapp1, st.whatsapp2].filter(Boolean).join(' / ');
-    }
-    const fEmail = document.getElementById('footer-email');
-    if (fEmail && st.email) fEmail.textContent = st.email;
-    const fabWa = document.getElementById('fab-whatsapp-link');
-    if (fabWa) {
-      const num = String(st.whatsapp1 || (st.socialLinks && st.socialLinks.whatsapp) || '8801794053799').replace(/\D/g, '');
-      fabWa.href = `https://wa.me/${num || '8801794053799'}`;
-    }
+    const brandName = (st.name || st.siteName || 'NAWADIR BD').trim();
+    const parts = brandName.split(/\s+/);
+    const brandHtml = parts.length > 1
+      ? `${escapeHtml(parts.slice(0, -1).join(' '))} <span style="color:#FF6B00;">${escapeHtml(parts[parts.length - 1])}</span>`
+      : escapeHtml(brandName);
+    const primaryPhone = String(st.whatsapp1 || st.whatsapp || '').trim();
+    const secondaryPhone = String(st.whatsapp2 || '').trim();
+    const phoneDisplay = [primaryPhone, secondaryPhone].filter(Boolean).join(' / ');
+    const b1 = String(st.branch1 || '').trim();
+    const b2 = String(st.branch2 || '').trim();
+    const emailVal = String(st.email || '').trim();
+    const sloganVal = String(st.slogan || '').trim();
 
+    ['header-brand-title', 'footer-brand-title', 'loader-brand-title'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = brandHtml;
+    });
+    const drawerBrand = document.getElementById('drawer-brand-title');
+    if (drawerBrand) drawerBrand.textContent = brandName + ' Menu';
+    ['header-slogan', 'footer-slogan'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && sloganVal) el.textContent = sloganVal;
+    });
+    const fBranch1 = document.getElementById('footer-branch1');
+    if (fBranch1 && b1) fBranch1.textContent = b1;
+    const fBranch2 = document.getElementById('footer-branch2');
+    if (fBranch2 && b2) fBranch2.textContent = b2;
+    const fPhone = document.getElementById('footer-phone');
+    if (fPhone && phoneDisplay) fPhone.textContent = phoneDisplay;
+    const fEmail = document.getElementById('footer-email');
+    if (fEmail && emailVal) fEmail.textContent = emailVal;
+    const fCopy = document.getElementById('footer-copyright');
+    if (fCopy) fCopy.textContent = `© ${new Date().getFullYear()} ${brandName}. All rights reserved.`;
+
+    // Page-level dynamic bindings (Home, Contact, Terms, Login, 404, Track)
+    const hmPhone = document.getElementById('hm-support-phone');
+    if (hmPhone && phoneDisplay) hmPhone.textContent = 'সাপোর্ট: ' + (primaryPhone || phoneDisplay);
+    document.querySelectorAll('[data-bind="brand"]').forEach((el) => { el.textContent = brandName; });
+    document.querySelectorAll('[data-bind="slogan"]').forEach((el) => { if (sloganVal) el.textContent = sloganVal; });
+    document.querySelectorAll('[data-bind="branch1"]').forEach((el) => { if (b1) el.textContent = b1; });
+    document.querySelectorAll('[data-bind="branch2"]').forEach((el) => { if (b2) el.textContent = b2; });
+    document.querySelectorAll('[data-bind="phone"]').forEach((el) => { if (phoneDisplay) el.textContent = phoneDisplay; });
+    document.querySelectorAll('[data-bind="primary-phone"]').forEach((el) => { if (primaryPhone) el.textContent = primaryPhone; });
+    document.querySelectorAll('[data-bind="email"]').forEach((el) => { if (emailVal) el.textContent = emailVal; });
+    document.querySelectorAll('[data-bind-href="tel"]').forEach((el) => {
+      if (primaryPhone) el.href = 'tel:' + primaryPhone.replace(/[^+\d]/g, '');
+    });
+    document.querySelectorAll('[data-bind-href="mailto"]').forEach((el) => {
+      if (emailVal) el.href = 'mailto:' + emailVal;
+    });
+    document.querySelectorAll('[data-bind-href="map1"]').forEach((el) => {
+      if (b1) el.href = 'https://maps.google.com/?q=' + encodeURIComponent(b1);
+    });
+    document.querySelectorAll('[data-bind-href="map2"]').forEach((el) => {
+      if (b2) el.href = 'https://maps.google.com/?q=' + encodeURIComponent(b2);
+    });
+
+    // Footer social icons (no public WhatsApp button per requirement)
     const socialWrap = document.getElementById('footer-social-links');
     if (socialWrap) {
       const sl = st.socialLinks || {};
@@ -196,17 +253,13 @@ const app = {
         { key: 'instagram', icon: 'bi-instagram', bg: 'linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)', title: 'Instagram' },
         { key: 'tiktok', icon: 'bi-tiktok', bg: '#000000', title: 'TikTok' },
         { key: 'telegram', icon: 'bi-telegram', bg: '#229ED9', title: 'Telegram' },
-        { key: 'whatsapp', icon: 'bi-whatsapp', bg: '#25D366', title: 'WhatsApp', isWa: true },
         { key: 'twitter', icon: 'bi-twitter-x', bg: '#111827', title: 'Twitter / X' },
         { key: 'linkedin', icon: 'bi-linkedin', bg: '#0A66C2', title: 'LinkedIn' },
         { key: 'messenger', icon: 'bi-messenger', bg: '#0084FF', title: 'Messenger' },
         { key: 'pinterest', icon: 'bi-pinterest', bg: '#BD081C', title: 'Pinterest' }
       ];
-      const effectiveSl = { ...sl };
-      if (!effectiveSl.whatsapp && st.whatsapp1) effectiveSl.whatsapp = st.whatsapp1;
-      socialWrap.innerHTML = items.filter((it) => effectiveSl[it.key] && String(effectiveSl[it.key]).trim()).map((it) => {
-        let href = String(effectiveSl[it.key]).trim();
-        if (it.isWa && !href.startsWith('http')) href = 'https://wa.me/' + href.replace(/\D/g, '');
+      socialWrap.innerHTML = items.filter((it) => sl[it.key] && String(sl[it.key]).trim()).map((it) => {
+        const href = String(sl[it.key]).trim();
         return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener" class="nw-social-btn" style="background:${it.bg};" title="${it.title}"><i class="bi ${it.icon}"></i></a>`;
       }).join('');
     }
@@ -327,9 +380,12 @@ const app = {
             ${item.variant ? `<span class="badge bg-light text-dark border">${escapeHtml(item.variant)}</span>` : ''}
             <div class="text-success fw-bold">৳${Number(item.price).toLocaleString()} × ${item.qty}</div>
           </div>
-          <div class="btn-group btn-group-sm">
-            <button class="btn btn-outline-secondary" onclick="app.updateCartQty(${idx}, -1)">-</button>
-            <button class="btn btn-outline-secondary" onclick="app.updateCartQty(${idx}, 1)">+</button>
+          <div class="d-flex flex-column align-items-end gap-1">
+            <button class="btn btn-sm btn-outline-danger py-0 px-2" onclick="app.removeCartItem(${idx})" title="Remove item"><i class="bi bi-trash"></i></button>
+            <div class="btn-group btn-group-sm">
+              <button class="btn btn-outline-secondary py-0 px-2" onclick="app.updateCartQty(${idx}, -1)">-</button>
+              <button class="btn btn-outline-secondary py-0 px-2" onclick="app.updateCartQty(${idx}, 1)">+</button>
+            </div>
           </div>
         </div>`;
     }).join('');
@@ -458,11 +514,10 @@ const app = {
             <div class="row g-2">
               <div class="col-sm-6"><button class="btn nw-btn-orange w-100 py-2 fw-bold" onclick="app.buyNow('${p.id}', document.getElementById('pd-variant')?.value || '', document.getElementById('pd-qty').value)">Buy Now</button></div>
               <div class="col-sm-6"><button class="btn nw-btn-green w-100 py-2 fw-bold" onclick="app.addToCart('${p.id}', document.getElementById('pd-variant')?.value || '', document.getElementById('pd-qty').value)"><i class="bi bi-cart-plus me-1"></i> Add to Cart</button></div>
-              <div class="col-12"><a href="https://wa.me/8801794053799?text=${waText}" target="_blank" class="btn btn-outline-success w-100 py-2 fw-bold"><i class="bi bi-whatsapp me-2"></i>Buy With WhatsApp (+8801794053799)</a></div>
             </div>
 
             <div class="row g-2 mt-3 small text-muted">
-              <div class="col-4"><div class="p-2 bg-light rounded-3 text-center border"><i class="bi bi-truck text-success d-block fs-5"></i>Cumilla/Dhaka ৳90</div></div>
+              <div class="col-4"><div class="p-2 bg-light rounded-3 text-center border"><i class="bi bi-truck text-success d-block fs-5"></i>Fast Delivery</div></div>
               <div class="col-4"><div class="p-2 bg-light rounded-3 text-center border"><i class="bi bi-cash-coin text-warning d-block fs-5"></i>Cash On Delivery</div></div>
               <div class="col-4"><div class="p-2 bg-light rounded-3 text-center border"><i class="bi bi-shield-check text-primary d-block fs-5"></i>100% Authentic</div></div>
             </div>
@@ -945,7 +1000,7 @@ const app = {
     return `
       <div class="nw-card p-4 p-md-5 mx-auto" id="print-invoice-area" style="max-width:780px;">
         <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
-          <div class="d-flex align-items-center gap-2"><img src="/assets/img/logo.jpg" style="width:54px;height:54px;border-radius:8px;" />
+          <div class="d-flex align-items-center gap-2"><img src="/assets/img/logo.jpg" class="nw-logo-clean" style="width:54px;height:auto;border:none;background:transparent;padding:0;box-shadow:none;" />
             <div><h4 class="fw-bold text-success mb-0">NAWADIR BD</h4><small class="text-muted">Paduar Bazar, Cumilla & Gulistan, Dhaka</small></div></div>
           <div class="text-end"><h5 class="fw-bold mb-0">INVOICE</h5><small>Order: ${escapeHtml(o.id)}</small><br/><small>${new Date(o.createdAt).toLocaleDateString()}</small></div>
         </div>
@@ -964,10 +1019,9 @@ const app = {
   viewContact() {
     return `
       <div class="row g-4">
-        <div class="col-md-5"><div class="nw-card p-4 h-100"><h4 class="fw-bold text-success mb-3">NAWADIR BD Branches</h4>
-          <p class="small"><strong>Branch 1:</strong> Paduar Bazar, Cumilla, Bangladesh</p><p class="small"><strong>Branch 2:</strong> Gulistan, Dhaka, Bangladesh</p>
-          <p class="small"><strong>WhatsApp:</strong> +8801794053799 / +8801928899572</p><p class="small"><strong>Email:</strong> abdullahsaymon2@gmail.com</p>
-          <hr /><h6 class="fw-bold">Delivery Fees</h6><ul class="small text-muted mb-0"><li>In Cumilla: ৳90</li><li>In Dhaka: ৳90</li><li>Whole Bangladesh: ৳120</li></ul>
+        <div class="col-md-5"><div class="nw-card p-4 h-100"><h4 class="fw-bold text-success mb-3">${escapeHtml((this.data.siteSettings && (this.data.siteSettings.name || this.data.siteSettings.siteName)) || 'NAWADIR BD')} Branches</h4>
+          <p class="small"><strong>Branch 1:</strong> ${escapeHtml((this.data.siteSettings && this.data.siteSettings.branch1) || 'Paduar Bazar, Cumilla, Bangladesh')}</p><p class="small"><strong>Branch 2:</strong> ${escapeHtml((this.data.siteSettings && this.data.siteSettings.branch2) || 'Gulistan, Dhaka, Bangladesh')}</p>
+          <p class="small"><strong>Phone / WhatsApp:</strong> ${escapeHtml([this.data.siteSettings?.whatsapp1, this.data.siteSettings?.whatsapp2].filter(Boolean).join(' / ') || '+8801794053799')}</p><p class="small"><strong>Email:</strong> ${escapeHtml((this.data.siteSettings && this.data.siteSettings.email) || '')}</p>
         </div></div>
         <div class="col-md-7"><div class="nw-card p-4"><h4 class="fw-bold mb-3">Contact / Custom Order Request</h4>
           <form onsubmit="app.submitCustomOrder(event)"><div class="row g-3">
@@ -1114,7 +1168,7 @@ const app = {
           </div>
           <div class="col-lg-4 text-lg-end">
             <div class="d-inline-block p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-25 text-center">
-              <img src="/assets/img/logo.jpg" style="width:58px;height:58px;border-radius:12px;" class="mb-2" />
+              <img src="/assets/img/logo.jpg" class="nw-logo-clean mb-2" style="width:58px;height:auto;border:none;background:transparent;padding:0;box-shadow:none;" />
               <div class="small fw-bold">Your Trusted Shopping Destination</div>
             </div>
           </div>
@@ -1137,42 +1191,6 @@ const app = {
           <span class="badge bg-primary px-3 py-2">Rocket</span>
           <span class="badge bg-success px-3 py-2">Bank Transfer</span>
         </div>
-        <div class="row g-3 mb-3">
-          <div class="col-md-4">
-            <div class="p-3 rounded-4 bg-light border h-100">
-              <h6 class="fw-bold text-danger mb-2"><i class="bi bi-phone me-1"></i>মোবাইল ব্যাংকিং নম্বর</h6>
-              <ul class="list-unstyled small mb-0 d-grid gap-1">
-                <li><strong>bKash:</strong> 01794053799</li>
-                <li><strong>bKash:</strong> 01928899572</li>
-                <li><strong>Nagad:</strong> 01794053799</li>
-                <li><strong>Rocket:</strong> 01794053799</li>
-              </ul>
-            </div>
-          </div>
-          <div class="col-md-4">
-            <div class="p-3 rounded-4 bg-light border h-100">
-              <h6 class="fw-bold text-success mb-2"><i class="bi bi-bank me-1"></i>ব্যাংক অ্যাকাউন্ট – ১</h6>
-              <div class="small d-grid gap-1">
-                <div><strong>Bank:</strong> Prime Bank PLC</div>
-                <div><strong>Holder:</strong> MD. SAIMON HASAN</div>
-                <div><strong>A/C No:</strong> 2901227012321</div>
-                <div><strong>Branch:</strong> Dhaka Head Office</div>
-                <div><strong>Routing:</strong> 170272689</div>
-              </div>
-            </div>
-          </div>
-          <div class="col-md-4">
-            <div class="p-3 rounded-4 bg-light border h-100">
-              <h6 class="fw-bold text-primary mb-2"><i class="bi bi-bank2 me-1"></i>ব্যাংক অ্যাকাউন্ট – ২</h6>
-              <div class="small d-grid gap-1">
-                <div><strong>Bank:</strong> Dutch-Bangla Bank</div>
-                <div><strong>Holder:</strong> Ashraful Islam Ashik</div>
-                <div><strong>A/C No:</strong> 7017336381207</div>
-                <div><strong>Channel:</strong> Agent Banking</div>
-              </div>
-            </div>
-          </div>
-        </div>
         <ul class="list-unstyled small text-secondary d-grid gap-2 mb-0">
           <li>৪.১. অনলাইন পেমেন্ট সম্পন্ন করার পর গ্রাহককে প্রয়োজন অনুযায়ী Transaction ID বা পেমেন্টের প্রমাণ প্রদান করতে হবে।</li>
           <li>৪.২. পেমেন্ট যাচাই না হওয়া পর্যন্ত সংশ্লিষ্ট অর্ডার অপেক্ষমাণ (Pending) থাকতে পারে।</li>
@@ -1186,11 +1204,6 @@ const app = {
         <div class="d-flex align-items-center gap-3 mb-3">
           <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center fw-bold" style="width:42px;height:42px;">৫</div>
           <h4 class="fw-bold mb-0"><i class="bi bi-geo-alt-fill text-success me-2"></i>ডেলিভারি চার্জ ও ডেলিভারি এলাকা</h4>
-        </div>
-        <div class="row g-3 mb-3">
-          <div class="col-md-4"><div class="nw-digital-stat p-3 text-center"><div class="stat-num" data-count="90" data-suffix="৳">0</div><div class="small">কুমিল্লা (Cumilla)</div></div></div>
-          <div class="col-md-4"><div class="nw-digital-stat p-3 text-center"><div class="stat-num" data-count="90" data-suffix="৳">0</div><div class="small">ঢাকা (Dhaka)</div></div></div>
-          <div class="col-md-4"><div class="nw-digital-stat p-3 text-center"><div class="stat-num" data-count="120" data-suffix="৳">0</div><div class="small">বাংলাদেশের অন্যান্য এলাকা</div></div></div>
         </div>
         <ul class="list-unstyled small text-secondary d-grid gap-2 mb-0">
           <li>৫.১. অর্ডার করার সময় ডেলিভারি চার্জসহ মোট প্রদেয় মূল্য দেখানো হবে।</li>
@@ -1215,15 +1228,14 @@ const app = {
         </div>
         <div class="row g-3 align-items-center">
           <div class="col-md-6 small d-grid gap-2">
-            <div><i class="bi bi-whatsapp text-success me-2"></i><strong>WhatsApp:</strong> +8801794053799 / +8801928899572</div>
-            <div><i class="bi bi-envelope text-danger me-2"></i><strong>Email:</strong> abdullahsaymon2@gmail.com</div>
-            <div><i class="bi bi-geo-alt text-success me-2"></i><strong>Branch 1:</strong> Paduar Bazar, Cumilla, Bangladesh</div>
-            <div><i class="bi bi-geo-alt text-success me-2"></i><strong>Branch 2:</strong> Gulistan, Dhaka, Bangladesh</div>
+            <div><i class="bi bi-telephone text-success me-2"></i><strong>WhatsApp:</strong> ${escapeHtml([this.data.siteSettings?.whatsapp1, this.data.siteSettings?.whatsapp2].filter(Boolean).join(' / ') || '+8801794053799')}</div>
+            <div><i class="bi bi-envelope text-danger me-2"></i><strong>Email:</strong> ${escapeHtml((this.data.siteSettings && this.data.siteSettings.email) || '')}</div>
+            <div><i class="bi bi-geo-alt text-success me-2"></i><strong>Branch 1:</strong> ${escapeHtml((this.data.siteSettings && this.data.siteSettings.branch1) || 'Paduar Bazar, Cumilla, Bangladesh')}</div>
+            <div><i class="bi bi-geo-alt text-success me-2"></i><strong>Branch 2:</strong> ${escapeHtml((this.data.siteSettings && this.data.siteSettings.branch2) || 'Gulistan, Dhaka, Bangladesh')}</div>
           </div>
           <div class="col-md-6 text-md-end">
             <div class="fw-bold text-success fs-5 mb-2">সেরা পণ্য, সেরা দাম, সেরা অভিজ্ঞতা।</div>
-            <p class="small text-muted mb-3">আপনার বিশ্বাস ও সহযোগিতার জন্য ধন্যবাদ। — <strong>NAWADIR BD – Your Trusted Shopping Destination.</strong></p>
-            <a href="https://wa.me/8801794053799" target="_blank" class="btn nw-btn-green btn-sm me-2"><i class="bi bi-whatsapp me-1"></i>WhatsApp Support</a>
+            <p class="small text-muted mb-3">আপনার বিশ্বাস ও সহযোগিতার জন্য ধন্যবাদ। — <strong>${escapeHtml((this.data.siteSettings && (this.data.siteSettings.name || this.data.siteSettings.siteName)) || 'NAWADIR BD')} – Your Trusted Shopping Destination.</strong></p>
             <a href="/contact.html" class="btn nw-btn-orange btn-sm">Contact Page</a>
           </div>
         </div>
@@ -1296,6 +1308,7 @@ const app = {
     const f = e.target;
     const payload = mode === 'login' ? { identifier: f.email.value, email: f.email.value, password: f.password.value } : { name: f.name.value, phone: f.phone.value, email: f.email.value, password: f.password.value };
     const res = await api.post(mode === 'login' ? 'auth/login' : 'auth/register', payload);
+    if (res && res.ok) { try { sessionStorage.setItem('nw_cust_tab_active', '1'); } catch (_) {} }
     if (res.ok) window.location.href = '/customer.html';
     else showToast(res.error || 'Authentication failed', 'danger');
   },
@@ -1318,7 +1331,7 @@ const app = {
             <a class="nav-link" href="/favourites.html"><span><i class="bi bi-heart me-2"></i>Favourite</span></a>
             <a class="nav-link" href="/support.html"><span><i class="bi bi-chat-dots me-2"></i>Live Support</span></a>
             <a class="nav-link ${tab === 'settings' ? 'active' : ''}" href="/customer.html?tab=settings"><span><i class="bi bi-gear me-2"></i>Settings</span></a>
-            <a class="nav-link text-danger mt-3" onclick="api.post('auth/logout').then(()=>{window.location.href='/index.html';})"><span><i class="bi bi-box-arrow-left me-2"></i>Logout</span></a>
+            <a class="nav-link text-danger mt-3" onclick="try{sessionStorage.removeItem('nw_cust_tab_active');}catch(_){} api.post('auth/logout').then(()=>{window.location.href='/index.html';})"><span><i class="bi bi-box-arrow-left me-2"></i>Logout</span></a>
           </nav></div></div>
         <div class="col-lg-9">
           ${tab === 'dashboard' ? `<div class="row g-3 mb-4">

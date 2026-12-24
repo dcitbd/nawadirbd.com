@@ -52,8 +52,9 @@ body {
   box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03);
 }
 .nw-logo-wrap img {
-  height: 48px; width: 48px; object-fit: cover; border-radius: 12px;
-  border: 2px solid var(--nw-green); box-shadow: 0 4px 12px rgba(13, 122, 62, 0.18);
+  height: 48px; width: auto; max-width: 72px; object-fit: contain;
+  border: none !important; box-shadow: none !important; outline: none !important;
+  background: transparent !important; padding: 0 !important;
 }
 .nw-brand-title { font-weight: 800; font-size: 1.35rem; letter-spacing: -0.6px; color: var(--nw-green); line-height: 1.1; }
 .nw-brand-title span { color: var(--nw-orange); }
@@ -548,7 +549,7 @@ body {
   .form-control, .form-select { font-size: 0.85rem; }
 
   .nw-topbar .container { padding-top: 6px !important; padding-bottom: 6px !important; }
-  .nw-logo-wrap img { height: 34px; width: 34px; border-radius: 9px; }
+  .nw-logo-wrap img { height: 34px; width: auto; max-width: 52px; border: none !important; box-shadow: none !important; }
   .nw-brand-title { font-size: 1.02rem; white-space: nowrap; }
   .nw-icon-btn { padding: 4px 7px; font-size: 0.68rem; border-radius: 8px; }
   .nw-icon-btn i { font-size: 1.12rem; }
@@ -617,11 +618,14 @@ body {
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 .nw-admin-logo {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  object-fit: cover;
-  border: 1.5px solid #10B981;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  background: transparent !important;
+  padding: 0 !important;
 }
 .nw-admin-nav .nav-link {
   color: #CBD5E1;
@@ -941,4 +945,67 @@ html, body {
     min-width: 0 !important;
     max-width: calc(100vw - 24px);
   }
+}
+
+/* === Borderless Logo Global Rule === */
+img[src*="logo.jpg"],
+img[src*="logo-mono.png"],
+img[src*="logo-icon.png"],
+.nw-logo-clean {
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+/* === Hide Public Floating WhatsApp === */
+.nw-fab-whatsapp { display: none !important; }
+
+/* === Admin Copy Button === */
+.nw-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.68rem;
+  line-height: 1;
+  vertical-align: middle;
+  margin-left: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.nw-copy-btn:hover {
+  background: #0D7A3E;
+  border-color: #0D7A3E;
+  color: #fff;
+}
+
+/* === Admin Dashboard Graph Chart === */
+.nw-dash-chart-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 18px;
+}
+.nw-dash-chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* === Mobile App & Small Screen Polish === */
+html, body { max-width: 100%; overflow-x: hidden; }
+.nw-admin-main { overflow-x: hidden; }
+@media (max-width: 767.98px) {
+  .nw-dash-chart-card { padding: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .nw-dash-chart-svg { min-width: 480px; }
+  .nw-copy-btn { width: 24px; height: 24px; font-size: 0.72rem; }
+  #cartSidebar { width: min(360px, 92vw); }
 }

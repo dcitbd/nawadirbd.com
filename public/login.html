@@ -260,7 +260,7 @@
 
           <div class="d-flex justify-content-between align-items-center small text-white-50 pt-3 mt-4 border-top border-white border-opacity-10 position-relative" style="z-index: 2;">
             <span><i class="bi bi-shield-check text-warning me-1"></i>১০০% নিরাপদ অ্যাকাউন্ট</span>
-            <span><i class="bi bi-whatsapp text-info me-1"></i>+8801794053799</span>
+            <span><i class="bi bi-telephone text-info me-1"></i><span data-bind="primary-phone">+8801794053799</span></span>
           </div>
         </div>
       </div>
@@ -271,7 +271,7 @@
           <div class="auth-watermark-bg"></div>
           <div class="auth-form-inner">
             <div class="text-center mb-4">
-              <img src="/assets/img/logo.jpg" alt="NAWADIR BD" class="rounded-4 border border-2 border-success shadow-sm mb-2" style="width: 64px; height: 64px; object-fit: cover;" />
+              <img src="/assets/img/logo.jpg" alt="NAWADIR BD" class="nw-logo-clean mb-2" style="width: 64px; height: auto; object-fit: contain; border: none; box-shadow: none;" />
               <h3 class="fw-bold text-success mb-1" id="auth-heading">স্বাগতম! লগইন করুন</h3>
               <p class="text-muted small mb-0" id="auth-subheading">আপনার অ্যাকাউন্টে প্রবেশ করতে ইমেইল ও পাসওয়ার্ড দিন</p>
             </div>
@@ -469,7 +469,7 @@
 
       renderShowcase() {
         if (app.data && app.data.customer) {
-          window.location.href = '/customer.html';
+          try { sessionStorage.setItem('nw_cust_tab_active', '1'); } catch (_) {} window.location.href = '/customer.html';
           return;
         }
         const carInner = document.getElementById('auth-carousel-inner');
