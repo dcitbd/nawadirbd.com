@@ -354,33 +354,37 @@ function getInitialSeedState(env) {
 }
 
 // ---------- Storage Layer (KV -> D1 -> Edge Cache + Isolate Memory) ----------
+function getPersistentBindings(env) {
+  const kv = env && (env.NAWADIR_KV || env.KV || null);
+  const db = env && (env.NAWADIR_DB || env.DB || null);
+  return { kv, db };
+}
+
 async function loadState(env) {
-  if (env && env.NAWADIR_KV) {
-    const raw = await env.NAWADIR_KV.get(STORE_KEY);
-    if (raw) return { state: JSON.parse(raw), engine: 'Cloudflare KV' };
+  const { kv, db } = getPersistentBindings(env);
+  if (kv) {
+    const raw = await kv.get(STORE_KEY);
+    if (raw) return { state: JSON.parse(raw), engine: 'Cloudflare KV', persistent: true };
     const seed = getInitialSeedState(env);
-    await env.NAWADIR_KV.put(STORE_KEY, JSON.stringify(seed));
-    return { state: seed, engine: 'Cloudflare KV' };
+    await kv.put(STORE_KEY, JSON.stringify(seed));
+    return { state: seed, engine: 'Cloudflare KV', persistent: true };
   }
 
-  if (env && env.NAWADIR_DB) {
+  if (db) {
     try {
-      await env.NAWADIR_DB.prepare('CREATE TABLE IF NOT EXISTS kv_store (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)').run();
-      const row = await env.NAWADIR_DB.prepare('SELECT value FROM kv_store WHERE key = ?').bind(STORE_KEY).first();
-      if (row && row.value) return { state: JSON.parse(row.value), engine: 'Cloudflare D1' };
+      await db.prepare('CREATE TABLE IF NOT EXISTS kv_store (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)').run();
+      const row = await db.prepare('SELECT value FROM kv_store WHERE key = ?').bind(STORE_KEY).first();
+      if (row && row.value) return { state: JSON.parse(row.value), engine: 'Cloudflare D1', persistent: true };
       const seed = getInitialSeedState(env);
-      await env.NAWADIR_DB.prepare('INSERT INTO kv_store (key, value, updated_at) VALUES (?, ?, ?)').bind(STORE_KEY, JSON.stringify(seed), new Date().toISOString()).run();
-      return { state: seed, engine: 'Cloudflare D1' };
+      await db.prepare('INSERT INTO kv_store (key, value, updated_at) VALUES (?, ?, ?)').bind(STORE_KEY, JSON.stringify(seed), new Date().toISOString()).run();
+      return { state: seed, engine: 'Cloudflare D1', persistent: true };
     } catch (err) {
       console.error('Cloudflare D1 load error:', err);
       throw err;
     }
   }
 
-  // Zero-config Cloudflare Edge Cache + Memory fallback
-  if (globalThis.__NAWADIR_MEM__) {
-    return { state: globalThis.__NAWADIR_MEM__, engine: 'Cloudflare Edge Storage' };
-  }
+  // Fallback: always check Edge Cache FIRST so isolates do not serve stale __NAWADIR_MEM__
   try {
     const cache = caches.default;
     const req = new Request(`${CACHE_ORIGIN}/${STORE_KEY}`);
@@ -388,23 +392,28 @@ async function loadState(env) {
     if (res) {
       const parsed = await res.json();
       globalThis.__NAWADIR_MEM__ = parsed;
-      return { state: parsed, engine: 'Cloudflare Edge Storage' };
+      return { state: parsed, engine: 'Temporary Edge Cache (Bind KV/D1!)', persistent: false };
     }
   } catch (_) {}
 
+  if (globalThis.__NAWADIR_MEM__) {
+    return { state: globalThis.__NAWADIR_MEM__, engine: 'Temporary Edge Memory (Bind KV/D1!)', persistent: false };
+  }
+
   const seed = getInitialSeedState(env);
   await saveState(env, seed);
-  return { state: seed, engine: 'Cloudflare Edge Storage' };
+  return { state: seed, engine: 'Temporary Edge Cache (Bind KV/D1!)', persistent: false };
 }
 
 async function saveState(env, state) {
-  if (env && env.NAWADIR_KV) {
-    await env.NAWADIR_KV.put(STORE_KEY, JSON.stringify(state));
+  const { kv, db } = getPersistentBindings(env);
+  if (kv) {
+    await kv.put(STORE_KEY, JSON.stringify(state));
     return;
   }
-  if (env && env.NAWADIR_DB) {
-    await env.NAWADIR_DB.prepare('CREATE TABLE IF NOT EXISTS kv_store (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)').run();
-    await env.NAWADIR_DB.prepare('INSERT OR REPLACE INTO kv_store (key, value, updated_at) VALUES (?, ?, ?)').bind(STORE_KEY, JSON.stringify(state), new Date().toISOString()).run();
+  if (db) {
+    await db.prepare('CREATE TABLE IF NOT EXISTS kv_store (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)').run();
+    await db.prepare('INSERT OR REPLACE INTO kv_store (key, value, updated_at) VALUES (?, ?, ?)').bind(STORE_KEY, JSON.stringify(state), new Date().toISOString()).run();
     return;
   }
   globalThis.__NAWADIR_MEM__ = state;
@@ -441,7 +450,12 @@ function jsonResponse(data, status = 200, extraHeaders = {}) {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
+      'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+      'Pragma': 'no-cache',
+      'Expires': '0',
+      'CDN-Cache-Control': 'no-store',
+      'Cloudflare-CDN-Cache-Control': 'no-store',
+      'Vary': 'Cookie',
       ...extraHeaders
     }
   });
@@ -492,7 +506,7 @@ async function handleApiRequest(request, env) {
     return new Response(null, { status: 204 });
   }
 
-  const { state, engine } = await loadState(env);
+  const { state, engine, persistent } = await loadState(env);
   const cookies = parseCookies(request);
   let sid = cookies.nawadir_sid;
   let setCookieHeaders = [];
@@ -505,7 +519,12 @@ async function handleApiRequest(request, env) {
   const respond = (data, status = 200, extra = []) => {
     const headers = new Headers({
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store'
+      'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+      'Pragma': 'no-cache',
+      'Expires': '0',
+      'CDN-Cache-Control': 'no-store',
+      'Cloudflare-CDN-Cache-Control': 'no-store',
+      'Vary': 'Cookie'
     });
     [...setCookieHeaders, ...extra].forEach((c) => headers.append('Set-Cookie', c));
     return new Response(JSON.stringify(data), { status, headers });
@@ -529,6 +548,7 @@ async function handleApiRequest(request, env) {
     return respond({
       ok: true,
       storageEngine: engine,
+      storagePersistent: Boolean(persistent),
       siteSettings: { ...(state.siteSettings || {}), socialLinks: (state.siteSettings && state.siteSettings.socialLinks) ? state.siteSettings.socialLinks : {} },
       paymentMethods: state.paymentMethods,
       deliveryAreas: state.deliveryAreas,
@@ -988,6 +1008,7 @@ async function handleApiRequest(request, env) {
       return respond({
         ok: true,
         storageEngine: engine,
+        storagePersistent: Boolean(persistent),
         ads: state.ads || [],
         landingPages: state.landingPages || [],
         orders: state.orders || [],

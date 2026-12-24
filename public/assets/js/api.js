@@ -3,14 +3,23 @@
  */
 const api = {
   async request(endpoint, method = 'GET', body = null) {
+    let url = '/api/' + endpoint.replace(/^\/+/, '');
+    if (String(method).toUpperCase() === 'GET') {
+      const sep = url.includes('?') ? '&' : '?';
+      url += `${sep}_t=${Date.now()}`;
+    }
     const opts = {
       method,
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache'
+      },
       credentials: 'same-origin',
       cache: 'no-store'
     };
     if (body !== null) opts.body = JSON.stringify(body);
-    const res = await fetch('/api/' + endpoint.replace(/^\/+/, ''), opts);
+    const res = await fetch(url, opts);
     const data = await res.json().catch(() => ({ ok: false, error: 'Invalid server response' }));
     if (!res.ok && data.ok !== false) data.ok = false;
     return data;

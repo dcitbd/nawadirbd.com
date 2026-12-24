@@ -510,6 +510,18 @@ const adminPanel = {
         </div>
       </div>
 
+      ${this.overview.storagePersistent === false ? `
+        <div class="alert alert-warning border-warning d-flex align-items-start gap-2 small mb-3 rounded-4">
+          <i class="bi bi-exclamation-triangle-fill fs-5 text-warning"></i>
+          <div>
+            <strong>সতর্কতা (Cross-Browser Sync বন্ধ আছে):</strong> Cloudflare Dashboard-এ স্থায়ী <code>NAWADIR_KV</code> (বা <code>KV</code>) অথবা <code>NAWADIR_DB</code> (বা <code>DB</code>) বাইন্ড করা নেই। তাই অস্থায়ী মেমোরি/এজ ক্যাশে ডাটা সেভ হচ্ছে—যা অন্য ব্রাউজারে নাও দেখা যেতে পারে। Cloudflare Dashboard → Workers → Settings → Bindings থেকে <strong>KV Namespace (NAWADIR_KV)</strong> অথবা <strong>D1 Database (NAWADIR_DB)</strong> যুক্ত করে Deploy করুন।
+          </div>
+        </div>` : `
+        <div class="alert alert-success py-2 px-3 small mb-3 rounded-4 d-flex align-items-center gap-2">
+          <i class="bi bi-cloud-check-fill text-success"></i>
+          <span><strong>Live Cloud Sync Active:</strong> ${escapeHtml(this.overview.storageEngine || 'Cloudflare Storage')} — সকল আপডেট সব ব্রাউজারে সাথে সাথে দেখা যাবে।</span>
+        </div>`}
+
       <div class="row g-3 mb-3">
         <div class="col-6 col-md-3">
           <div class="nw-admin-kpi">

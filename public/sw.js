@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nawadir-bd-v4';
+const CACHE_NAME = 'nawadir-bd-v5';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -36,7 +36,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
   if (url.pathname.startsWith('/api/')) {
-    event.respondWith(fetch(req));
+    event.respondWith(fetch(req, { cache: 'no-store' }));
     return;
   }
 
