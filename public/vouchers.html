@@ -167,11 +167,13 @@
         return;
       }
 
+      const usedCodes = (app.data.customer && Array.isArray(app.data.customer.usedVouchers)) ? app.data.customer.usedVouchers.map((x) => String(x).toUpperCase()) : [];
       grid.innerHTML = list.map((v) => {
         const eligibleProds = products.slice(0, 3);
+        const alreadyUsed = usedCodes.includes(String(v.code || '').toUpperCase());
         return `
           <div class="col-md-6 col-lg-4 fade-in-up">
-            <div class="voucher-ticket d-flex flex-column">
+            <div class="voucher-ticket d-flex flex-column ${alreadyUsed ? 'opacity-75' : ''}">
               <div class="voucher-watermark"><img src="/assets/img/logo.jpg" alt="NAWADIR BD Watermark" /></div>
               <div class="d-flex flex-column flex-grow-1" style="position: relative; z-index: 1;">
                 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -192,9 +194,9 @@
 
                 <div class="voucher-code-box d-flex justify-content-between align-items-center mt-auto mb-3">
                   <span>${escapeHtml(v.code)}</span>
-                  <button class="btn btn-sm nw-btn-orange" onclick="copyVoucherCode('${escapeHtml(v.code)}', this)">
-                    <i class="bi bi-clipboard me-1"></i>Copy
-                  </button>
+                  ${alreadyUsed
+                    ? `<button class="btn btn-sm btn-secondary" onclick="showToast('এই অফার আপনি ইতিমধ্যেই ব্যবহার করে ফেলেছেন।', 'danger')"><i class="bi bi-check2-all me-1"></i>ব্যবহৃত</button>`
+                    : `<button class="btn btn-sm nw-btn-orange" onclick="copyVoucherCode('${escapeHtml(v.code)}', this)"><i class="bi bi-clipboard me-1"></i>Copy</button>`}
                 </div>
 
                 <div class="d-flex gap-2">

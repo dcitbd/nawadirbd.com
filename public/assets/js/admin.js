@@ -1563,12 +1563,12 @@ const adminPanel = {
       { id: 'Delivered', label: 'Delivered', count: all.filter((o) => norm(o.status) === 'delivered').length },
       { id: 'Returned', label: 'Returned', count: all.filter((o) => norm(o.status) === 'returned').length },
       { id: 'Cancelled', label: 'Cancelled', count: all.filter((o) => norm(o.status) === 'cancelled').length },
-      { id: 'Unpaid', label: 'Unpaid', count: all.filter((o) => norm(o.paymentStatus) !== 'paid').length },
+      { id: 'Unpaid', label: 'Unpaid', count: all.filter((o) => norm(o.paymentStatus) !== 'paid' && !['cancelled', 'returned'].includes(norm(o.status))).length },
       { id: 'Paid', label: 'Paid', count: all.filter((o) => norm(o.paymentStatus) === 'paid').length }
     ];
 
     let list = [...all];
-    if (curPill === 'unpaid') list = list.filter((o) => norm(o.paymentStatus) !== 'paid');
+    if (curPill === 'unpaid') list = list.filter((o) => norm(o.paymentStatus) !== 'paid' && !['cancelled', 'returned'].includes(norm(o.status)));
     else if (curPill === 'paid') list = list.filter((o) => norm(o.paymentStatus) === 'paid');
     else if (curPill && curPill !== 'all') list = list.filter((o) => norm(o.status) === curPill);
 
@@ -1628,8 +1628,8 @@ const adminPanel = {
           <table class="table table-hover align-middle mb-0 nw-order-table small">
             <thead>
               <tr>
-                <th>Order ID<br/><span class="fw-normal text-white-50">Date &amp; Time</span></th>
-                <th>Customer Name<br/><span class="fw-normal text-white-50">Phone, Address &amp; Source</span></th>
+                <th>Order ID<br/><span class="fw-normal text-white-50">Date &amp; Time</span><br/><span class="fw-normal text-white-50">Source</span></th>
+                <th>Customer Name<br/><span class="fw-normal text-white-50">Phone &amp; Address</span></th>
                 <th>Product Name<br/><span class="fw-normal text-white-50">(Color | Size)</span></th>
                 <th>Total Amount<br/><span class="fw-normal text-white-50">Total Qty</span></th>
                 <th>Payment Method<br/><span class="fw-normal text-white-50">Trans ID</span></th>
@@ -1647,13 +1647,13 @@ const adminPanel = {
                   <tr class="nw-order-row" data-status="${escapeHtml(o.status)}">
                     <td>
                       <span class="nw-order-id-pill d-inline-block mb-1">${escapeHtml(o.id)}</span>${this.copyBtn(o.id, 'Order ID')}<br/>
-                      <small class="text-muted text-nowrap">${escapeHtml(dateStr)}</small>
+                      <small class="text-muted text-nowrap d-block">${escapeHtml(dateStr)}</small>
+                      <span class="badge bg-info-subtle text-dark border mt-1" style="font-size:0.68rem;"><i class="bi bi-signpost-2 me-1"></i>${escapeHtml(o.source || (o.email ? o.customerName : 'Guest'))}</span>
                     </td>
                     <td style="min-width:170px;">
                       <div class="fw-bold text-dark">${escapeHtml(o.customerName)}${this.copyBtn(`${o.customerName} | ${o.phone || ''} | ${o.address || ''}`, 'Customer Info')}</div>
                       <div class="text-primary fw-semibold text-nowrap">${escapeHtml(o.phone || 'N/A')}${o.phone ? this.copyBtn(o.phone, 'Phone') : ''}</div>
                       <div class="text-muted" style="font-size:0.75rem;">${escapeHtml(o.address || '')}${o.deliveryArea ? ' • ' + escapeHtml(o.deliveryArea) : ''}</div>
-                      <div class="mt-1"><span class="badge bg-info-subtle text-dark border" style="font-size:0.68rem;"><i class="bi bi-signpost-2 me-1"></i>${escapeHtml(o.source || (o.email ? o.customerName : 'Guest'))}</span></div>
                     </td>
                     <td style="min-width:185px;">
                       ${items.map((it) => {
@@ -2588,54 +2588,110 @@ const adminPanel = {
   tabReviews() {
     const all = this.overview.reviews || [];
     const f = this.filters.reviews || { search: '', pill: 'all' };
+    const products = this.overview.products || app.data.products || [];
+    const customers = this.overview.customers || [];
     const pendingCount = all.filter((r) => !r.approved).length;
     const approvedCount = all.filter((r) => r.approved).length;
     const pills = [
       { id: 'all', label: 'All Reviews', count: all.length },
-      { id: 'pending', label: 'Pending Approval', count: pendingCount },
+      { id: 'pending', label: 'Pending / Hidden', count: pendingCount },
       { id: 'approved', label: 'Approved (Live)', count: approvedCount }
     ];
     let list = f.pill === 'pending' ? all.filter((r) => !r.approved) : f.pill === 'approved' ? all.filter((r) => r.approved) : all;
     if (f.search) {
       const q = f.search.toLowerCase();
-      list = list.filter((r) => ((r.author || '') + ' ' + (r.productName || '') + ' ' + (r.comment || '')).toLowerCase().includes(q));
+      list = list.filter((r) => ((r.author || r.user || '') + ' ' + (r.phone || '') + ' ' + (r.email || '') + ' ' + (r.productName || '') + ' ' + (r.comment || '')).toLowerCase().includes(q));
     }
 
     return `
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div>
-          <h5 class="fw-bold mb-0"><i class="bi bi-chat-quote text-success me-2"></i>Customer Reviews (${list.length})</h5>
-          <small class="text-muted">Reviews appear in Customer View only after Admin Approval.</small>
-        </div>
-        <input class="form-control form-control-sm" style="width:210px;" placeholder="Search author or product..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('reviews', this.value, 'reviews')" />
+        <h5 class="fw-bold mb-0"><i class="bi bi-chat-quote text-success me-2"></i>Customer Reviews (${list.length})</h5>
+        <input class="form-control form-control-sm" style="width:220px;" placeholder="Search name, phone, product..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('reviews', this.value, 'reviews')" />
       </div>
       ${this.renderFilterPills('reviews', pills, 'reviews')}
 
-      <div class="d-grid gap-2">
-        ${list.map((r) => `
-          <div class="nw-admin-card p-3 nw-admin-reveal" style="border-left: 4px solid ${r.approved ? '#10B981' : '#F59E0B'};">
-            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
-              <div>
-                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                  <strong class="text-dark">${escapeHtml(r.author)}</strong>
-                  <span class="text-warning fw-bold">${'★'.repeat(Number(r.rating || 5))}</span>
-                  <span class="badge ${r.approved ? 'nw-st-delivered' : 'nw-st-pending'}">
-                    <i class="bi ${r.approved ? 'bi-check-circle-fill' : 'bi-hourglass-split'}"></i>
-                    ${r.approved ? 'Approved (Live)' : 'Pending Approval'}
-                  </span>
-                </div>
-                <div class="small text-muted mb-1">Product: <strong class="text-primary">${escapeHtml(r.productName || r.productId)}</strong> &bull; ${r.createdAt ? new Date(r.createdAt).toLocaleString() : ''}</div>
-                <p class="mb-0 small text-dark bg-light p-2 rounded-3 border">${escapeHtml(r.comment)}</p>
-              </div>
-              <div class="d-flex gap-1">
-                ${!r.approved
-                  ? `<button class="btn btn-sm nw-btn-green" onclick="adminPanel.setReviewApproval('${r.id}', true)"><i class="bi bi-check2-circle me-1"></i>Approve</button>`
-                  : `<button class="btn btn-sm btn-outline-warning" onclick="adminPanel.setReviewApproval('${r.id}', false)"><i class="bi bi-eye-slash me-1"></i>Hide</button>`}
-                <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteReview('${r.id}')"><i class="bi bi-trash"></i></button>
-              </div>
-            </div>
-          </div>`).join('') || '<div class="text-center text-muted py-4">No reviews found.</div>'}
+      <div class="table-responsive border rounded-4 bg-white">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Date<br/><span class="fw-normal text-muted">Review ID</span></th>
+              <th>Name<br/><span class="fw-normal text-muted">Phone • Mail • Address</span></th>
+              <th>Product image &amp; Name</th>
+              <th>Review Text</th>
+              <th>Status</th>
+              <th class="text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map((r) => {
+              const prod = products.find((p) => p.id === r.productId || p.name === r.productName);
+              const cust = customers.find((c) => (r.email && c.email && c.email.toLowerCase() === r.email.toLowerCase()) || (r.phone && c.phone && c.phone === r.phone));
+              const rName = r.author || r.user || r.name || (cust ? cust.name : 'Customer');
+              const rPhone = r.phone || (cust ? cust.phone : '') || '—';
+              const rEmail = r.email || (cust ? cust.email : '') || '—';
+              const rAddr = r.address || (cust ? cust.address : '') || '—';
+              const pImg = r.productImage || (prod ? prod.image : '');
+              const pName = r.productName || (prod ? prod.name : (r.productId || '—'));
+              const rDate = r.createdAt ? new Date(r.createdAt).toLocaleString() : '—';
+              return `
+                <tr>
+                  <td class="text-nowrap">
+                    <div>${escapeHtml(rDate)}</div>
+                    <strong class="text-primary">${escapeHtml(r.id || '—')}</strong>
+                  </td>
+                  <td style="min-width:170px;">
+                    <div class="fw-bold text-dark">${escapeHtml(rName)}</div>
+                    <div class="text-primary" style="font-size:0.75rem;">${escapeHtml(rPhone)}</div>
+                    <div class="text-muted" style="font-size:0.74rem;">${escapeHtml(rEmail)}</div>
+                    <div class="text-muted" style="font-size:0.72rem;">${escapeHtml(rAddr)}</div>
+                  </td>
+                  <td style="min-width:165px;">
+                    <div class="d-flex align-items-center gap-2">
+                      ${pImg ? `<img src="${escapeHtml(pImg)}" alt="" style="width:42px;height:42px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0;flex-shrink:0;" />` : `<div style="width:42px;height:42px;border-radius:8px;background:#f1f5f9;" class="d-flex align-items-center justify-content-center text-muted flex-shrink-0"><i class="bi bi-image"></i></div>`}
+                      <span class="fw-semibold">${escapeHtml(pName)}</span>
+                    </div>
+                  </td>
+                  <td style="max-width:260px;">
+                    <div class="text-warning mb-1" style="font-size:0.8rem;">${'★'.repeat(Math.max(1, Math.min(5, Number(r.rating || 5))))}</div>
+                    <div>${escapeHtml(r.comment || r.text || '—')}</div>
+                    ${r.reply ? `<div class="mt-1 p-1 px-2 rounded bg-success-subtle text-success" style="font-size:0.74rem;"><strong>Reply:</strong> ${escapeHtml(r.reply)}</div>` : ''}
+                  </td>
+                  <td>
+                    <span class="badge ${r.approved ? 'bg-success' : 'bg-warning text-dark'}">${r.approved ? 'Approved' : 'Hidden'}</span>
+                  </td>
+                  <td class="text-center text-nowrap">
+                    <div class="d-flex justify-content-center align-items-center gap-1 mb-1">
+                      <button type="button" class="btn btn-xs ${r.approved ? 'btn-outline-warning' : 'btn-outline-success'}" onclick="adminPanel.setReviewApproval('${r.id}', ${r.approved ? 'false' : 'true'})" title="${r.approved ? 'Hide' : 'Approve'}">${r.approved ? 'Hide' : 'Approve'}</button>
+                      <button type="button" class="btn btn-xs btn-outline-danger" onclick="adminPanel.deleteReview('${r.id}')" title="Delete"><i class="bi bi-trash"></i></button>
+                    </div>
+                    <div class="d-flex justify-content-center align-items-center gap-1">
+                      <button type="button" class="btn btn-xs btn-outline-primary" onclick="adminPanel.replyToReview('${r.id}','${escapeHtml(r.reply || '').replace(/'/g, '&#39;')}')" title="Reply">Reply</button>
+                      <button type="button" class="btn btn-xs btn-outline-dark" onclick="adminPanel.blockReviewUser('${escapeHtml(rEmail).replace(/'/g, '&#39;')}','${escapeHtml(rPhone).replace(/'/g, '&#39;')}')" title="Block this user"><i class="bi bi-person-slash"></i></button>
+                    </div>
+                  </td>
+                </tr>`;
+            }).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">No reviews found.</td></tr>'}
+          </tbody>
+        </table>
       </div>`;
+  },
+
+  async replyToReview(id, currentReply = '') {
+    const reply = prompt('রিভিউয়ের উত্তর লিখুন:', currentReply || '');
+    if (reply === null) return;
+    const res = await api.put('admin/reviews', { id, reply: reply.trim(), repliedAt: new Date().toISOString() });
+    if (res && res.ok) { showToast('রিভিউয়ের উত্তর সেভ হয়েছে!', 'success'); this.render('reviews', true); }
+    else showToast('উত্তর সেভ করতে সমস্যা হয়েছে।', 'danger');
+  },
+
+  async blockReviewUser(email, phone) {
+    const em = email && email !== '—' ? email : '';
+    const ph = phone && phone !== '—' ? phone : '';
+    if (!em && !ph) { showToast('ব্লক করার জন্য ইউজারের ইমেইল বা ফোন পাওয়া যায়নি।', 'danger'); return; }
+    if (!confirm('এই ইউজারকে ব্লক করবেন?')) return;
+    const res = await api.post('admin/support/block', { customerEmail: em, customerPhone: ph, block: true, reason: 'Blocked from Reviews' });
+    if (res && res.ok) { showToast('ইউজার ব্লক করা হয়েছে!', 'success'); this.render('reviews', true); }
+    else showToast('ইউজার ব্লক করা যায়নি।', 'danger');
   },
 
   async setReviewApproval(id, approved) {

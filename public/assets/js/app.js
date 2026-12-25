@@ -879,10 +879,10 @@ const app = {
     const cust = this.data.customer;
     if (!cust) return showToast('ভাউচার ব্যবহার করতে প্রথমে লগইন করুন।', 'danger');
     const usedList = Array.isArray(cust.usedVouchers) ? cust.usedVouchers : [];
-    if (usedList.length > 0 || usedList.includes(code)) {
+    if (usedList.includes(code)) {
       this.appliedCoupon = null;
       this.recalcCheckoutTotal();
-      return showToast('আপনি ইতিমধ্যেই একবার ভাউচার/অফার ব্যবহার করেছেন। একজন কাস্টমার একবারই ভাউচার/অফার ব্যবহার করতে পারবেন।', 'danger');
+      return showToast('এই অফার আপনি ইতিমধ্যেই ব্যবহার করে ফেলেছেন।', 'danger');
     }
     const v = (this.data.vouchers || []).find((vc) => vc.code.toUpperCase() === code && vc.active);
     if (!v) return showToast('সঠিক বা চালু থাকা ভাউচার কোড পাওয়া যায়নি।', 'danger');

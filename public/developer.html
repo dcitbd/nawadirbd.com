@@ -686,7 +686,88 @@
         </section>
       </div>
     </div>
+
+    <!-- Contact Form Section -->
+    <section class="dev-card dev-anim dev-delay-3 mt-4" id="developer-contact">
+      <h2 class="dev-section-title"><i class="bi bi-send-fill"></i>Send a Message to Jainal Abedin</h2>
+      <p class="small mb-3" style="color:var(--dev-muted);">
+        আপনার প্রজেক্ট, প্রয়োজন বা যেকোনো মতামত সরাসরি <strong style="color:#7DD3FC;">jainal.dcitbd@gmail.com</strong> ইমেইলে পাঠাতে নিচের ফর্মটি পূরণ করুন।
+      </p>
+      <form id="dev-contact-form" onsubmit="sendDevContact(event)">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold" style="color:var(--dev-text);">Your Name *</label>
+            <input required name="name" type="text" class="form-control form-control-sm text-white border-secondary" style="background:rgba(15,23,42,0.85);" placeholder="আপনার নাম লিখুন" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold" style="color:var(--dev-text);">Phone Number</label>
+            <input name="phone" type="tel" class="form-control form-control-sm text-white border-secondary" style="background:rgba(15,23,42,0.85);" placeholder="01XXXXXXXXX" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold" style="color:var(--dev-text);">Your Email *</label>
+            <input required name="email" type="email" class="form-control form-control-sm text-white border-secondary" style="background:rgba(15,23,42,0.85);" placeholder="you@example.com" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold" style="color:var(--dev-text);">Subject</label>
+            <input name="subject" type="text" class="form-control form-control-sm text-white border-secondary" style="background:rgba(15,23,42,0.85);" placeholder="বিষয় লিখুন" />
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold" style="color:var(--dev-text);">Message / Requirements *</label>
+            <textarea required name="message" rows="4" class="form-control form-control-sm text-white border-secondary" style="background:rgba(15,23,42,0.85);" placeholder="আপনার প্রয়োজন বা বার্তা বিস্তারিত লিখুন..."></textarea>
+          </div>
+          <div class="col-12 d-flex flex-wrap align-items-center gap-2">
+            <button id="dev-contact-submit" type="submit" class="dev-btn-primary">
+              <i class="bi bi-send-check-fill"></i>Send Message
+            </button>
+            <a id="dev-mailto-fallback" href="mailto:jainal.dcitbd@gmail.com" class="dev-btn-outline">
+              <i class="bi bi-envelope-open-fill"></i>Open Email App
+            </a>
+            <span id="dev-contact-status" class="small ms-1"></span>
+          </div>
+        </div>
+      </form>
+    </section>
   </main>
+
+  <script>
+    async function sendDevContact(e) {
+      e.preventDefault();
+      const f = e.target;
+      const btn = document.getElementById('dev-contact-submit');
+      const statusEl = document.getElementById('dev-contact-status');
+      const fallbackEl = document.getElementById('dev-mailto-fallback');
+      const payload = {
+        name: f.name.value.trim(),
+        phone: f.phone.value.trim(),
+        email: f.email.value.trim(),
+        subject: f.subject.value.trim() || 'Developer Inquiry',
+        message: f.message.value.trim()
+      };
+      if (fallbackEl) {
+        const bodyText = `Name: ${payload.name}\nPhone: ${payload.phone}\nEmail: ${payload.email}\n\n${payload.message}`;
+        fallbackEl.href = `mailto:jainal.dcitbd@gmail.com?subject=${encodeURIComponent(payload.subject)}&body=${encodeURIComponent(bodyText)}`;
+      }
+      if (btn) btn.disabled = true;
+      if (statusEl) { statusEl.textContent = 'পাঠানো হচ্ছে...'; statusEl.style.color = '#7DD3FC'; }
+      try {
+        const res = await api.post('developer/contact', payload);
+        if (res && res.ok) {
+          if (statusEl) { statusEl.textContent = res.message || 'বার্তা পাঠানো হয়েছে!'; statusEl.style.color = '#6EE7B7'; }
+          if (typeof showToast === 'function') showToast(res.message || 'বার্তা পাঠানো হয়েছে!', 'success');
+          if (res.emailSent) f.reset();
+        } else {
+          const err = (res && res.error) || 'বার্তা পাঠানো যায়নি।';
+          if (statusEl) { statusEl.textContent = err; statusEl.style.color = '#FCA5A5'; }
+          if (typeof showToast === 'function') showToast(err, 'danger');
+        }
+      } catch (_) {
+        if (statusEl) { statusEl.textContent = 'সার্ভারে সংযোগ করা যায়নি। Open Email App ব্যবহার করুন।'; statusEl.style.color = '#FCA5A5'; }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+  </script>
+
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="/assets/js/api.js"></script>

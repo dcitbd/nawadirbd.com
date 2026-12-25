@@ -840,8 +840,8 @@ async function handleApiRequest(request, env) {
         return respond({ ok: false, error: 'ভাউচার বা ডিসকাউন্ট কোড ব্যবহার করতে অনুগ্রহ করে প্রথমে লগইন করুন।' }, 401);
       }
       const usedBefore = getCustomerUsedVouchers(state, loggedCust.email, phone || loggedCust.phone);
-      if (usedBefore.length > 0 || usedBefore.includes(cleanCode)) {
-        return respond({ ok: false, error: 'আপনি ইতিমধ্যেই একটি ভাউচার/অফার ব্যবহার করেছেন। একজন কাস্টমার একবারই ভাউচার/অফার এপ্লাই করতে পারবেন।' }, 400);
+      if (usedBefore.includes(cleanCode)) {
+        return respond({ ok: false, error: 'এই অফার আপনি ইতিমধ্যেই ব্যবহার করে ফেলেছেন।' }, 400);
       }
       const v = (state.vouchers || []).find((vc) => vc.code.toUpperCase() === cleanCode && vc.active);
       if (!v) {
@@ -1514,6 +1514,44 @@ async function handleApiRequest(request, env) {
       await saveState(env, state);
       return respond({ ok: true });
     }
+  }
+
+  // ---------- DEVELOPER CONTACT FORM ----------
+  if (path === 'developer/contact' && method === 'POST') {
+    const { name, email, phone, subject, message } = body;
+    if (!name || !message || (!email && !phone)) {
+      return respond({ ok: false, error: 'নাম, যোগাযোগের মাধ্যম (ইমেইল বা ফোন) এবং বার্তা দেওয়া আবশ্যক।' }, 400);
+    }
+    const safeName = String(name).trim().slice(0, 120);
+    const safeEmail = String(email || '').trim().slice(0, 160);
+    const safePhone = String(phone || '').trim().slice(0, 40);
+    const safeSub = String(subject || 'New Inquiry from Developer Page').trim().slice(0, 160);
+    const safeMsg = String(message).trim().slice(0, 3000);
+    const htmlBody = `
+      <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+        <div style="background:#0B1120;color:#fff;padding:18px 22px;">
+          <h2 style="margin:0;color:#10B981;">Developer Page Inquiry</h2>
+          <p style="margin:4px 0 0;font-size:13px;color:#94A3B8;">From NAWADIR BD — Developer Profile</p>
+        </div>
+        <div style="padding:20px 22px;color:#0F172A;">
+          <p><strong>Name:</strong> ${safeName}</p>
+          <p><strong>Email:</strong> ${safeEmail || 'Not provided'}</p>
+          <p><strong>Phone:</strong> ${safePhone || 'Not provided'}</p>
+          <p><strong>Subject:</strong> ${safeSub}</p>
+          <hr style="border:none;border-top:1px solid #e2e8f0;margin:14px 0;" />
+          <p style="white-space:pre-line;line-height:1.6;">${safeMsg}</p>
+        </div>
+      </div>`;
+    const mailRes = await sendEmailNotification('jainal.dcitbd@gmail.com', `[Developer Contact] ${safeSub} — ${safeName}`, htmlBody, env);
+    addLog(state, safeName, `Sent developer contact message to jainal.dcitbd@gmail.com (${safeSub})`);
+    await saveState(env, state);
+    return respond({
+      ok: true,
+      emailSent: Boolean(mailRes && mailRes.sent),
+      message: (mailRes && mailRes.sent)
+        ? 'আপনার বার্তাটি সফলভাবে jainal.dcitbd@gmail.com ইমেইলে পাঠানো হয়েছে!'
+        : 'আপনার বার্তাটি সফলভাবে সংরক্ষিত হয়েছে! সরাসরি ইমেইলে পাঠাতে চাইলে Open Email App বাটনে ক্লিক করুন।'
+    });
   }
 
   return respond({ ok: false, error: 'Endpoint not found' }, 404);
