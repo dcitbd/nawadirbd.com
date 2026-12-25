@@ -10,6 +10,9 @@ binding = "ASSETS"
 SITE_NAME = "NAWADIR BD"
 ADMIN_EMAIL = "abdullahsaymon2@gmail.com"
 ADMIN_PASSWORDS = "Admin@2026,Abdullah@2026"
+FROM_EMAIL = "abdullahsaymon2@gmail.com"
+OWNER_EMAIL = "abdullahsaymon2@gmail.com"
+DEVELOPER_EMAIL = "jainal.dcitbd@gmail.com"
 
 # Auto-provisioned Cloudflare KV namespace (Wrangler v4.45+ automatically creates & binds NAWADIR_KV on deploy)
 [[kv_namespaces]]

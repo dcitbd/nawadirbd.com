@@ -8,69 +8,76 @@ const STORE_KEY = 'nawadir_bd_state_v1';
 const CACHE_ORIGIN = 'https://nawadir-bd-internal-store.pages.dev';
 
 
-async function sendEmailNotification(toEmail, subject, htmlContent, env) {
+async function sendEmailNotification(toEmail, subject, htmlContent, env, replyTo = '') {
   if (!toEmail) return { sent: false, reason: 'No recipient email' };
-  const fromEmail = (env && env.FROM_EMAIL) ? env.FROM_EMAIL : 'no-reply@nawadirbd.com';
+  const fromEmail = (env && env.FROM_EMAIL) ? env.FROM_EMAIL : 'abdullahsaymon2@gmail.com';
   const fromName = (env && env.SITE_NAME) ? env.SITE_NAME : 'NAWADIR BD';
+  const plainText = String(htmlContent || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
-  // 1. Resend API (recommended on Cloudflare Workers)
+  // 1. Free Google Apps Script Gmail Webhook (sends directly from abdullahsaymon2@gmail.com)
+  if (env && env.GMAIL_WEBHOOK_URL) {
+    try {
+      const res = await fetch(env.GMAIL_WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: toEmail, subject, html: htmlContent, text: plainText, fromName, replyTo: replyTo || fromEmail })
+      });
+      if (res.ok) {
+        const j = await res.json().catch(() => ({ ok: true }));
+        if (j && j.ok !== false) return { sent: true, status: res.status, provider: 'gmail-apps-script' };
+      }
+    } catch (_) {}
+  }
+
+  // 2. Resend API
   if (env && env.RESEND_API_KEY) {
     try {
+      const payload = { from: `${fromName} <${fromEmail}>`, to: [toEmail], subject, html: htmlContent };
+      if (replyTo) payload.reply_to = replyTo;
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${env.RESEND_API_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          from: `${fromName} <${fromEmail}>`,
-          to: [toEmail],
-          subject,
-          html: htmlContent
-        })
+        headers: { 'Authorization': `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
       });
       if (res.ok) return { sent: true, status: res.status, provider: 'resend' };
     } catch (_) {}
   }
 
-  // 2. Brevo (Sendinblue) API
+  // 3. Brevo API
   if (env && env.BREVO_API_KEY) {
     try {
+      const payload = { sender: { name: fromName, email: fromEmail }, to: [{ email: toEmail }], subject, htmlContent };
+      if (replyTo) payload.replyTo = { email: replyTo };
       const res = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
-        headers: {
-          'api-key': env.BREVO_API_KEY,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          sender: { name: fromName, email: fromEmail },
-          to: [{ email: toEmail }],
-          subject,
-          htmlContent
-        })
+        headers: { 'api-key': env.BREVO_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
       });
       if (res.ok) return { sent: true, status: res.status, provider: 'brevo' };
     } catch (_) {}
   }
 
-  // 3. MailChannels API (with optional API key)
-  try {
-    const headers = { 'content-type': 'application/json' };
-    if (env && env.MAILCHANNELS_API_KEY) headers['X-Api-Key'] = env.MAILCHANNELS_API_KEY;
-    const res = await fetch('https://api.mailchannels.net/tx/v1/send', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        personalizations: [{ to: [{ email: toEmail }] }],
+  // 4. MailChannels API (requires API key)
+  if (env && env.MAILCHANNELS_API_KEY) {
+    try {
+      const pers = { to: [{ email: toEmail }] };
+      const bodyObj = {
+        personalizations: [pers],
         from: { email: fromEmail, name: fromName },
         subject,
         content: [{ type: 'text/html', value: htmlContent }]
-      })
-    });
-    return { sent: res.ok, status: res.status, provider: 'mailchannels' };
-  } catch (err) {
-    return { sent: false, reason: String(err) };
+      };
+      if (replyTo) bodyObj.reply_to = { email: replyTo };
+      const res = await fetch('https://api.mailchannels.net/tx/v1/send', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'X-Api-Key': env.MAILCHANNELS_API_KEY },
+        body: JSON.stringify(bodyObj)
+      });
+      if (res.ok) return { sent: true, status: res.status, provider: 'mailchannels' };
+    } catch (_) {}
   }
+
+  return { sent: false, reason: 'No active email provider configured (set GMAIL_WEBHOOK_URL, RESEND_API_KEY, BREVO_API_KEY, or MAILCHANNELS_API_KEY).' };
 }
 
 function normalizePhone(phone) {
@@ -702,8 +709,32 @@ async function handleApiRequest(request, env) {
     }
     if (body.address !== undefined) cust.address = body.address;
     if (body.password) cust.password = body.password;
+    const profileHtml = `
+      <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+        <div style="background:#0D7A3E;color:#fff;padding:18px 22px;">
+          <h2 style="margin:0;">NAWADIR BD — প্রোফাইল আপডেট হয়েছে</h2>
+        </div>
+        <div style="padding:20px 22px;color:#0F172A;">
+          <p>প্রিয় <strong>${cust.name}</strong>, আপনার একাউন্ট প্রোফাইলের তথ্য সফলভাবে আপডেট করা হয়েছে।</p>
+          <p style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;line-height:1.7;">
+            <strong>নাম:</strong> ${cust.name}<br/>
+            <strong>ইমেইল:</strong> ${cust.email}<br/>
+            <strong>মোবাইল:</strong> ${cust.phone || '—'}<br/>
+            <strong>ঠিকানা:</strong> ${cust.address || '—'}<br/>
+            <strong>সময়:</strong> ${new Date().toLocaleString('en-BD', { timeZone: 'Asia/Dhaka' })}
+          </p>
+          ${body.password ? '<p style="color:#DC2626;font-weight:bold;">নোট: আপনার একাউন্টের পাসওয়ার্ডও পরিবর্তন করা হয়েছে।</p>' : ''}
+          <p style="font-size:12px;color:#64748b;">এই পরিবর্তন আপনি না করে থাকলে অনুগ্রহ করে দ্রুত আমাদের সাপোর্টে যোগাযোগ করুন: abdullahsaymon2@gmail.com</p>
+        </div>
+      </div>`;
+    const profMail = await sendEmailNotification(cust.email, 'NAWADIR BD — আপনার প্রোফাইল তথ্য আপডেট হয়েছে', profileHtml, env, (env && env.OWNER_EMAIL) || 'abdullahsaymon2@gmail.com');
+    addLog(state, cust.email, 'Customer updated profile (notification processed)');
     await saveState(env, state);
-    return respond({ ok: true, customer: { id: cust.id, name: cust.name, email: cust.email, phone: cust.phone, address: cust.address } });
+    return respond({
+      ok: true,
+      emailSent: Boolean(profMail && profMail.sent),
+      customer: { id: cust.id, name: cust.name, email: cust.email, phone: cust.phone, address: cust.address, usedVouchers: getCustomerUsedVouchers(state, cust.email, cust.phone) }
+    });
   }
 
   if (path === 'customer/password' && method === 'PUT') {
@@ -914,10 +945,38 @@ async function handleApiRequest(request, env) {
         <p><a href="${trackUrl}" style="background:#0D7A3E;color:#fff;padding:10px 18px;text-decoration:none;border-radius:6px;display:inline-block;">Track Order Details</a></p>
       </div>`;
 
+    const ownerEmail = (env && env.OWNER_EMAIL) ? env.OWNER_EMAIL : ((state.siteSettings && state.siteSettings.email) || 'abdullahsaymon2@gmail.com');
+    const itemsRowsHtml = (newOrder.items || []).map((it) => `<li>${it.name} × ${it.qty} — ৳${(Number(it.price || 0) * Number(it.qty || 1)).toLocaleString()}${it.variant ? ` (${it.variant})` : ''}</li>`).join('');
+    const ownerReminderHtml = `
+      <div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+        <div style="background:#0D7A3E;color:#fff;padding:18px 22px;">
+          <h2 style="margin:0;">আপনার একটি নতুন অর্ডার ${orderId} এসেছে</h2>
+          <p style="margin:4px 0 0;font-size:13px;opacity:0.9;">Order Source: ${orderSource}</p>
+        </div>
+        <div style="padding:20px 22px;color:#0F172A;line-height:1.65;">
+          <h3 style="margin-top:0;color:#0D7A3E;font-size:15px;">কাস্টমারের তথ্য</h3>
+          <p style="margin:0 0 12px;">
+            <strong>নাম:</strong> ${customerName}<br/>
+            <strong>মোবাইল:</strong> ${phone}<br/>
+            <strong>ইমেইল:</strong> ${newOrder.email || 'দেওয়া হয়নি'}<br/>
+            <strong>ঠিকানা:</strong> ${address} (${newOrder.deliveryArea})<br/>
+            <strong>পেমেন্ট মেথড:</strong> ${newOrder.paymentMethod}${newOrder.txId ? ` | TxID: ${newOrder.txId}` : ''}
+          </p>
+          <h3 style="color:#0D7A3E;font-size:15px;">অর্ডারকৃত পণ্যসমূহ</h3>
+          <ul style="margin:0 0 12px;padding-left:20px;">${itemsRowsHtml}</ul>
+          <p style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;">
+            <strong>সাবটোটাল:</strong> ৳${subtotal.toLocaleString()}<br/>
+            <strong>ভাউচার/অফার:</strong> ${appliedCoupon ? `${appliedCoupon} (-৳${discount.toLocaleString()})` : 'কোনো ভাউচার ব্যবহার করা হয়নি'}<br/>
+            <strong>ডেলিভারি চার্জ:</strong> ৳${deliveryFee.toLocaleString()}<br/>
+            <strong style="font-size:16px;color:#0D7A3E;">সর্বমোট: ৳${total.toLocaleString()}</strong>
+          </p>
+          <p><a href="${trackUrl}" style="background:#0D7A3E;color:#fff;padding:10px 18px;text-decoration:none;border-radius:6px;display:inline-block;">অর্ডার ট্র্যাক ও বিস্তারিত দেখুন</a></p>
+        </div>
+      </div>`;
     if (newOrder.email) {
-      await sendEmailNotification(newOrder.email, `NAWADIR BD Order ${orderId} — Confirmation`, invoiceHtml, env);
+      await sendEmailNotification(newOrder.email, `NAWADIR BD Order ${orderId} — Confirmation`, invoiceHtml, env, ownerEmail);
     }
-    await sendEmailNotification(state.siteSettings.email, `New Order ${orderId} (৳${total})`, invoiceHtml, env);
+    await sendEmailNotification(ownerEmail, `আপনার একটি নতুন অর্ডার ${orderId} এসেছে`, ownerReminderHtml, env, newOrder.email || ownerEmail);
     addLog(state, customerName, `Placed order ${orderId} (৳${total})`);
     await saveState(env, state);
     return respond({ ok: true, order: newOrder, trackUrl });
@@ -1542,8 +1601,19 @@ async function handleApiRequest(request, env) {
           <p style="white-space:pre-line;line-height:1.6;">${safeMsg}</p>
         </div>
       </div>`;
-    const mailRes = await sendEmailNotification('jainal.dcitbd@gmail.com', `[Developer Contact] ${safeSub} — ${safeName}`, htmlBody, env);
-    addLog(state, safeName, `Sent developer contact message to jainal.dcitbd@gmail.com (${safeSub})`);
+    state.developerMessages = state.developerMessages || [];
+    state.developerMessages.unshift({
+      id: 'DEV-' + Date.now(),
+      name: safeName,
+      email: safeEmail,
+      phone: safePhone,
+      subject: safeSub,
+      message: safeMsg,
+      createdAt: new Date().toISOString()
+    });
+    const devTarget = (env && env.DEVELOPER_EMAIL) ? env.DEVELOPER_EMAIL : 'jainal.dcitbd@gmail.com';
+    const mailRes = await sendEmailNotification(devTarget, `[Developer Contact] ${safeSub} — ${safeName}`, htmlBody, env, safeEmail || '');
+    addLog(state, safeName, `Sent developer contact message to ${devTarget} (${safeSub})`);
     await saveState(env, state);
     return respond({
       ok: true,

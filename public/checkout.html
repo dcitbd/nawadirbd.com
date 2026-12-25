@@ -209,7 +209,7 @@
 
                 <!-- Coupon Box -->
                 <div class="input-group input-group-sm mb-3">
-                  <input id="co-voucher-input" class="form-control" placeholder="ভাউচার কোড (যেমন: NAWADIR10)" />
+                  <input id="co-voucher-input" class="form-control" placeholder="ভাউচার কোড লিখুন" />
                   <button type="button" class="btn nw-btn-green" onclick="applyStaticVoucher()">Apply</button>
                 </div>
 
@@ -250,10 +250,23 @@
         return;
       }
       const code = document.getElementById('co-voucher-input').value.trim().toUpperCase();
+      if (!code) return showToast('ভাউচার কোড লিখুন!', 'danger');
+      const usedList = (app.data.customer && Array.isArray(app.data.customer.usedVouchers))
+        ? app.data.customer.usedVouchers.map((x) => String(x || '').trim().toUpperCase())
+        : [];
+      if (usedList.includes(code)) {
+        coState.appliedVoucher = null;
+        updateCheckoutTotals();
+        return showToast('এই অফার আপনি ইতিমধ্যেই ব্যবহার করে ফেলেছেন।', 'danger');
+      }
       const v = coState.vouchers.find((vc) => vc.code.toUpperCase() === code);
       if (!v) return showToast('সঠিক ভাউচার কোড দিন!', 'danger');
+      const subtotal = coState.cart.reduce((s, i) => s + Number(i.price) * Number(i.qty), 0);
+      if (subtotal < Number(v.minOrder || 0)) {
+        return showToast(`এই ভাউচারটি ব্যবহার করতে ন্যূনতম ৳${Number(v.minOrder || 0)} টাকার অর্ডার করতে হবে।`, 'danger');
+      }
       coState.appliedVoucher = v;
-      showToast(`ভাউচার "${v.code}" যুক্ত হয়েছে!`);
+      showToast(`ভাউচার "${v.code}" যুক্ত হয়েছে!`, 'success');
       updateCheckoutTotals();
     }
 
@@ -279,9 +292,11 @@
       await api.post('orders/incomplete', {
         customerName: f.customerName.value,
         phone: f.phone.value,
+        email: f.email ? f.email.value : '',
         deliveryArea: coState.selectedArea?.name || '',
         address: f.address.value,
-        items: coState.cart
+        items: coState.cart,
+        subtotal: coState.cart.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0)
       });
     }
 
@@ -302,7 +317,7 @@
       });
       hideSmartLoader();
       if (res.ok) {
-        window.location.href = `/order-success.html?order=${encodeURIComponent(res.order.id)}&voucher=${encodeURIComponent(res.voucherCode || 'NAWADIR10')}&emailed=${f.email.value ? '1' : '0'}`;
+        window.location.href = `/order-success.html?order=${encodeURIComponent(res.order.id)}&emailed=${f.email.value ? '1' : '0'}`;
       } else {
         showToast(res.error || 'অর্ডার সম্পন্ন করতে সমস্যা হয়েছে', 'danger');
       }

@@ -1366,8 +1366,11 @@ const app = {
               <div class="col-md-6">
                 <div class="nw-card p-4 h-100">
                   <h6 class="fw-bold mb-3"><i class="bi bi-envelope-check me-1 text-primary"></i>Change Password via Email Code</h6>
-                  <button type="button" class="btn btn-outline-primary btn-sm w-100 mb-2" onclick="app.sendPasswordResetCode('${escapeHtml(this.data.customer.email)}')">Send 6-Digit Code to ${escapeHtml(this.data.customer.email)}</button>
-                  <form onsubmit="app.submitPasswordResetByCode(event, '${escapeHtml(this.data.customer.email)}')">
+                  <div class="input-group input-group-sm mb-2">
+                    <input type="email" id="cust-reset-email" class="form-control" value="${escapeHtml(this.data.customer.email)}" placeholder="রেজিস্টার্ড ইমেইল লিখুন" />
+                    <button type="button" class="btn btn-outline-primary" onclick="app.sendPasswordResetCode(document.getElementById('cust-reset-email').value)">Send OTP</button>
+                  </div>
+                  <form onsubmit="app.submitPasswordResetByCode(event, document.getElementById('cust-reset-email').value)">
                     <div class="mb-2"><input required name="code" class="form-control form-control-sm" placeholder="Enter 6-digit code" /></div>
                     <div class="mb-3"><input required type="password" name="newPassword" minlength="6" class="form-control form-control-sm" placeholder="New Password" /></div>
                     <button class="btn nw-btn-orange btn-sm w-100">Verify Code & Change Password</button>
