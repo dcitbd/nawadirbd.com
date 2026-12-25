@@ -1,4 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;500;600;700&family=Tiro+Bangla:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.maateen.me/kalpurush/font.css');
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap');
 
 :root {
   --nw-green: #0D7A3E;
@@ -19,7 +20,7 @@
 
 * { box-sizing: border-box; }
 body {
-  font-family: 'SutonnyMJ', 'SolaimanLipi', 'Tiro Bangla', 'Noto Serif Bengali', 'Plus Jakarta Sans', serif;
+  font-family: 'Nunito', 'Kalpurush', sans-serif;
   background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.05), transparent 45%),
               radial-gradient(circle at bottom left, rgba(255, 107, 0, 0.04), transparent 40%),
               var(--nw-bg);
@@ -899,38 +900,68 @@ body {
 .nw-admin-workspace.sidebar-mini .nw-admin-sidebar h6,
 .nw-admin-workspace.sidebar-mini .nw-admin-sidebar .badge,
 .nw-admin-workspace.sidebar-mini .nw-admin-sidebar .nw-admin-brand-text,
+.nw-admin-workspace.sidebar-mini .nw-admin-sidebar .nw-admin-brand .badge,
 .nw-admin-workspace.sidebar-mini .nw-admin-sidebar #nw-storage-pill {
   display: none !important;
 }
-.nw-admin-workspace.sidebar-mini .nw-admin-sidebar .nw-sidebar-group-btn {
+.nw-admin-workspace.sidebar-mini .nw-admin-sidebar .nw-admin-brand {
   justify-content: center !important;
-  padding: 10px 6px !important;
+  padding: 10px 4px !important;
+  gap: 0 !important;
+}
+.nw-admin-workspace.sidebar-mini .nw-admin-sidebar .nw-admin-brand > div {
+  justify-content: center !important;
+  gap: 0 !important;
+}
+.nw-admin-workspace.sidebar-mini .nw-admin-sidebar .nw-admin-logo {
+  width: 40px !important;
+  height: 40px !important;
+  margin: 0 auto !important;
+  object-fit: contain !important;
+}
+.nw-admin-workspace.sidebar-mini .nw-admin-sidebar .nw-sidebar-group-btn {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 10px 0 !important;
+  width: 100% !important;
   text-align: center !important;
 }
 .nw-admin-workspace.sidebar-mini .nw-admin-sidebar .nw-sidebar-group-btn > span {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
+  margin: 0 !important;
 }
 .nw-admin-workspace.sidebar-mini .nw-admin-sidebar .nw-sidebar-group-btn i {
   margin-right: 0 !important;
   font-size: 1.2rem !important;
 }
+.nw-admin-workspace.sidebar-mini .nw-admin-sidebar .nw-sidebar-sublist,
 .nw-admin-workspace.sidebar-mini .nw-admin-sidebar .nw-sidebar-sub {
   padding-left: 0 !important;
+  margin-left: 0 !important;
   border-left: none !important;
 }
-.nw-admin-workspace.sidebar-mini .nw-admin-sidebar .nw-sidebar-brand {
-  justify-content: center !important;
-}
 .nw-admin-workspace.sidebar-mini .nw-admin-sidebar .nav-link {
+  display: flex !important;
+  align-items: center !important;
   justify-content: center !important;
-  padding: 10px 6px !important;
-  text-align: center;
+  padding: 9px 0 !important;
+  width: 100% !important;
+  margin: 2px 0 !important;
+  text-align: center !important;
+}
+.nw-admin-workspace.sidebar-mini .nw-admin-sidebar .nav-link > span {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
 }
 .nw-admin-workspace.sidebar-mini .nw-admin-sidebar .nav-link i {
   margin-right: 0 !important;
-  font-size: 1.2rem;
+  font-size: 1.15rem !important;
+  line-height: 1 !important;
 }
 
 /* ===== Mobile Responsiveness & Safe-Area Polish ===== */

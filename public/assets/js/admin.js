@@ -107,9 +107,9 @@ const adminPanel = {
       <div class="nw-admin-brand">
         <div class="d-flex align-items-center gap-2">
           <img src="/assets/img/logo.jpg" alt="NAWADIR" class="nw-admin-logo nw-logo-clean" />
-          <div>
+          <div class="nw-admin-brand-text">
             <div class="fw-bold text-white lh-1">NAWADIR <span style="color:#FF6B00;">ADMIN</span></div>
-            <small class="text-success" style="font-size:0.7rem;">${escapeHtml(res.storageEngine || 'Cloudflare Storage')}</small>
+            <small class="text-success" style="font-size:0.7rem;">${escapeHtml(res.storageEngine || 'Cloudflare Sync')}</small>
           </div>
         </div>
         <span class="badge bg-success-subtle text-success border border-success-subtle">LIVE</span>

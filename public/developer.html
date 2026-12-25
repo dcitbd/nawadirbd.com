@@ -1,269 +1,689 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Developer Profile — Jainal Abedin | NAWADIR BD</title>
-  <meta name="description" content="Jainal Abedin — CEO, Dream Career IT Bangladesh. Web Designer, Full-Stack Developer & Digital Strategist." />
+  <title>Jainal Abedin — CEO &amp; Lead Developer | Dream Career IT Bangladesh</title>
+  <meta name="description" content="Developer Profile of Jainal Abedin — CEO, Dream Career IT Bangladesh. Web Designer, System Developer &amp; Digital Marketing Strategist." />
   <link rel="icon" type="image/png" href="/assets/img/logo-icon.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <meta name="theme-color" content="#0D7A3E" />
+  <meta name="theme-color" content="#0B1120" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;500;600;700&family=Tiro+Bangla&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.maateen.me/kalpurush/font.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <link href="/assets/css/style.css" rel="stylesheet" />
   <style>
+    :root {
+      --dev-bg: #0B1120;
+      --dev-surface: #111827;
+      --dev-card: rgba(17, 24, 39, 0.88);
+      --dev-border: rgba(56, 189, 248, 0.18);
+      --dev-emerald: #10B981;
+      --dev-cyan: #38BDF8;
+      --dev-amber: #F59E0B;
+      --dev-text: #E2E8F0;
+      --dev-muted: #94A3B8;
+    }
+
+    body[data-page="developer"] {
+      background-color: var(--dev-bg) !important;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.14), transparent 38%),
+        linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px) !important;
+      background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px !important;
+      color: var(--dev-text) !important;
+      font-family: 'Nunito', 'Kalpurush', sans-serif !important;
+    }
+
+    .dev-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    @keyframes devFadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes devGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45), 0 10px 30px rgba(56, 189, 248, 0.25); }
+      50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0), 0 14px 36px rgba(16, 185, 129, 0.35); }
+    }
+
+    .dev-anim {
+      animation: devFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .dev-delay-1 { animation-delay: 0.08s; }
+    .dev-delay-2 { animation-delay: 0.16s; }
+    .dev-delay-3 { animation-delay: 0.24s; }
+
     .dev-hero {
-      background: linear-gradient(135deg, #064E3B 0%, #0D7A3E 55%, #0F172A 100%);
-      color: #fff;
-      border-radius: 24px;
-      padding: 36px 28px;
+      background: linear-gradient(135deg, #0F172A 0%, #0D2235 52%, #064E3B 100%);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 26px;
+      padding: 40px 34px;
       position: relative;
       overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
     }
-    .dev-avatar {
-      width: 96px;
-      height: 96px;
-      border-radius: 24px;
-      background: rgba(255,255,255,0.16);
-      border: 2px solid rgba(255,255,255,0.35);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 2.3rem;
+    .dev-hero::after {
+      content: '</>';
+      position: absolute;
+      right: 24px;
+      bottom: -14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 6.5rem;
       font-weight: 800;
-      color: #fff;
+      color: rgba(56, 189, 248, 0.06);
+      pointer-events: none;
+      line-height: 1;
+    }
+
+    .dev-photo-frame {
+      width: 148px;
+      height: 148px;
+      border-radius: 26px;
+      padding: 4px;
+      background: linear-gradient(135deg, var(--dev-emerald), var(--dev-cyan));
+      animation: devGlow 3.2s ease-in-out infinite;
       flex-shrink: 0;
     }
-    .dev-card {
-      background: #fff;
-      border: 1px solid #e2e8f0;
-      border-radius: 18px;
-      padding: 22px;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    .dev-photo-frame img {
+      width: 100%;
       height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      border-radius: 22px;
+      display: block;
+      background: #0F172A;
     }
+
+    .dev-terminal-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.38);
+      color: #6EE7B7;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .dev-card {
+      background: var(--dev-card);
+      border: 1px solid var(--dev-border);
+      border-radius: 20px;
+      padding: 26px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+      transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+    }
+    .dev-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(16, 185, 129, 0.45);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+    }
+
     .dev-section-title {
       font-size: 1.15rem;
-      font-weight: 700;
-      color: #0F172A;
+      font-weight: 800;
+      color: #F8FAFC;
       display: flex;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 16px;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.22);
     }
     .dev-section-title i {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: #ECFDF5;
-      color: #0D7A3E;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(56, 189, 248, 0.18));
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #38BDF8;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 1rem;
+      font-size: 1.08rem;
+      flex-shrink: 0;
     }
+
+    .dev-stat-card {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .dev-stat-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--dev-emerald);
+    }
+
     .dev-timeline-item {
-      border-left: 2px solid #bbf7d0;
-      padding-left: 16px;
-      padding-bottom: 16px;
+      border-left: 2px solid rgba(16, 185, 129, 0.45);
+      padding-left: 18px;
+      padding-bottom: 18px;
       position: relative;
     }
     .dev-timeline-item:last-child { padding-bottom: 0; }
     .dev-timeline-item::before {
       content: '';
       position: absolute;
-      left: -6px;
+      left: -7px;
       top: 5px;
-      width: 10px;
-      height: 10px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
-      background: #0D7A3E;
+      background: var(--dev-cyan);
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18);
     }
+    .dev-timeline-title {
+      color: #F8FAFC;
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+    .dev-timeline-sub {
+      color: #6EE7B7;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+    .dev-timeline-meta {
+      color: var(--dev-muted);
+      font-size: 0.82rem;
+    }
+
+    .dev-skill-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 12px;
+      color: var(--dev-text);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    .dev-skill-item i {
+      color: var(--dev-emerald);
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .dev-edu-box {
+      background: rgba(15, 23, 42, 0.68);
+      border: 1px solid rgba(56, 189, 248, 0.18);
+      border-radius: 14px;
+      padding: 15px 16px;
+    }
+
     .dev-chip {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      background: #F1F5F9;
-      border: 1px solid #E2E8F0;
-      color: #0F172A;
+      gap: 7px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      color: #E2E8F0;
       border-radius: 999px;
-      padding: 5px 13px;
-      font-size: 0.85rem;
+      padding: 7px 14px;
+      font-size: 0.84rem;
       font-weight: 600;
+      transition: all 0.2s ease;
     }
+    .dev-chip:hover {
+      border-color: var(--dev-emerald);
+      background: rgba(16, 185, 129, 0.14);
+      color: #fff;
+      transform: translateY(-2px);
+    }
+
+    .dev-btn-primary {
+      background: linear-gradient(135deg, #10B981, #059669);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .dev-btn-primary:hover {
+      color: #fff;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.35);
+    }
+    .dev-btn-outline {
+      background: rgba(15, 23, 42, 0.6);
+      color: #E2E8F0;
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.18s ease;
+    }
+    .dev-btn-outline:hover {
+      background: rgba(56, 189, 248, 0.16);
+      color: #fff;
+      border-color: var(--dev-cyan);
+    }
+
+    .dev-info-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.15);
+      font-size: 0.88rem;
+    }
+    .dev-info-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .dev-info-row i { color: var(--dev-cyan); margin-top: 3px; }
+    .dev-info-row a { color: #7DD3FC; text-decoration: none; word-break: break-all; }
+    .dev-info-row a:hover { color: #fff; text-decoration: underline; }
+
     @media (max-width: 767.98px) {
-      .dev-hero { padding: 24px 18px; border-radius: 18px; }
-      .dev-card { padding: 16px; }
+      .dev-hero { padding: 24px 18px; border-radius: 20px; }
+      .dev-photo-frame { width: 118px; height: 118px; border-radius: 22px; }
+      .dev-photo-frame img { border-radius: 18px; }
+      .dev-card { padding: 18px; border-radius: 16px; }
+      .dev-hero::after { font-size: 4rem; right: 12px; }
     }
   </style>
 </head>
 <body data-page="developer">
   <main class="container py-4 py-lg-5" id="main-content">
-    <section class="dev-hero shadow-sm mb-4">
-      <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center gap-4">
-        <div class="dev-avatar">JA</div>
-        <div class="flex-grow-1">
-          <span class="badge bg-warning text-dark rounded-pill mb-2 px-3 py-1 fw-bold">CEO &amp; Lead Developer</span>
-          <h1 class="h2 fw-bold mb-1">Jainal Abedin</h1>
-          <p class="mb-2 opacity-90 fs-6">CEO, Dream Career IT Bangladesh · Web Designer, System Developer &amp; Digital Marketing Strategist</p>
-          <p class="mb-3 small opacity-75"><i class="bi bi-geo-alt-fill me-1"></i>Chapapur (3500), Kotwali Model, Adarsha Sadar, Cumilla, Bangladesh</p>
-          <div class="d-flex flex-wrap gap-2">
-            <a href="tel:01581703822" class="btn btn-light btn-sm rounded-pill fw-semibold px-3"><i class="bi bi-telephone-fill text-success me-1"></i>01581703822</a>
-            <a href="mailto:jainal.dcitbd@gmail.com" class="btn btn-outline-light btn-sm rounded-pill fw-semibold px-3"><i class="bi bi-envelope-fill me-1"></i>jainal.dcitbd@gmail.com</a>
-            <a href="https://jainalabedin.com" target="_blank" rel="noopener" class="btn btn-warning btn-sm rounded-pill fw-bold px-3 text-dark"><i class="bi bi-globe2 me-1"></i>Portfolio</a>
-            <a href="https://dcitbd.com" target="_blank" rel="noopener" class="btn btn-success btn-sm rounded-pill fw-semibold px-3 border border-light"><i class="bi bi-building me-1"></i>DCIT BD</a>
+
+    <!-- Hero Banner -->
+    <section class="dev-hero dev-anim mb-4">
+      <div class="d-flex flex-column flex-md-row align-items-center align-items-md-center gap-4 position-relative" style="z-index:2;">
+        <div class="dev-photo-frame">
+          <img src="/assets/img/developer-photo.jpg" alt="Jainal Abedin — CEO, Dream Career IT Bangladesh" />
+        </div>
+        <div class="flex-grow-1 text-center text-md-start">
+          <div class="mb-2">
+            <span class="dev-terminal-pill dev-mono">
+              <i class="bi bi-terminal-fill"></i>
+              <span>developer.profile() // ONLINE</span>
+            </span>
+          </div>
+          <h1 class="h2 fw-extrabold text-white mb-1" style="letter-spacing:0.2px;">Jainal Abedin</h1>
+          <p class="mb-2 fs-6 fw-semibold" style="color:#7DD3FC;">CEO, Dream Career IT Bangladesh</p>
+          <p class="mb-3 small" style="color:var(--dev-muted);">
+            <i class="bi bi-geo-alt-fill text-success me-1"></i>C/O: Mijan's House, Village: Chapapur, P.O: Chapapur (3500), P.S: Kutuali Model, Adarsha Sadar, Dist.: Cumilla
+          </p>
+          <div class="d-flex flex-wrap justify-content-center justify-content-md-start gap-2">
+            <a href="tel:+8801581703822" class="dev-btn-primary"><i class="bi bi-telephone-fill"></i>01581703822</a>
+            <a href="mailto:jainal.dcitbd@gmail.com" class="dev-btn-outline"><i class="bi bi-envelope-fill"></i>jainal.dcitbd@gmail.com</a>
+            <a href="https://jainalabedin.com" target="_blank" rel="noopener" class="dev-btn-outline" style="border-color:rgba(245,158,11,0.5);color:#FCD34D;"><i class="bi bi-globe2"></i>jainalabedin.com</a>
+            <a href="https://dcitbd.com" target="_blank" rel="noopener" class="dev-btn-outline"><i class="bi bi-building"></i>dcitbd.com</a>
           </div>
         </div>
       </div>
     </section>
 
-    <div class="row g-4">
-      <div class="col-12 col-lg-8">
-        <div class="dev-card mb-4">
-          <h2 class="dev-section-title"><i class="bi bi-person-lines-fill"></i>Career Objective</h2>
-          <p class="text-secondary mb-0" style="line-height:1.75;">
-            Technical, IT, finance, digital marketing, web development, database, analytical, and management professional focused on building scalable e-commerce systems, business automation platforms, and practical digital solutions for organizations in Bangladesh and abroad.
-          </p>
-        </div>
-
-        <div class="dev-card mb-4">
-          <h2 class="dev-section-title"><i class="bi bi-briefcase-fill"></i>Professional Experience</h2>
-          <div class="dev-timeline-item">
-            <div class="d-flex flex-wrap justify-content-between gap-1">
-              <strong>Data Analyzer &amp; System Developer (Part-time)</strong>
-              <span class="badge bg-success-subtle text-success">Mar 2026 – Present</span>
-            </div>
-            <div class="text-muted small">Techno World BD</div>
-          </div>
-          <div class="dev-timeline-item">
-            <div class="d-flex flex-wrap justify-content-between gap-1">
-              <strong>Audit Officer</strong>
-              <span class="badge bg-success-subtle text-success">Nov 2025 – Present</span>
-            </div>
-            <div class="text-muted small">Food City Agro</div>
-          </div>
-          <div class="dev-timeline-item">
-            <div class="d-flex flex-wrap justify-content-between gap-1">
-              <strong>Manager</strong>
-              <span class="badge bg-success-subtle text-success">Jul 2025 – Present</span>
-            </div>
-            <div class="text-muted small">Techno World In Russia (Previously E-commerce Support Manager, Dec 2024 – Jul 2025)</div>
-          </div>
-          <div class="dev-timeline-item">
-            <div class="d-flex flex-wrap justify-content-between gap-1">
-              <strong>Senior Computer Trainer (Part-time)</strong>
-              <span class="badge bg-success-subtle text-success">Dec 2024 – Present</span>
-            </div>
-            <div class="text-muted small">Dream Career IT, Cumilla</div>
-          </div>
-          <div class="dev-timeline-item">
-            <div class="d-flex flex-wrap justify-content-between gap-1">
-              <strong>Computer Trainer</strong>
-              <span class="badge bg-light text-dark border">Apr 2021 – Nov 2024</span>
-            </div>
-            <div class="text-muted small">Dream Career IT Bangladesh (Maheshkhali Branch)</div>
-          </div>
-          <div class="dev-timeline-item">
-            <div class="d-flex flex-wrap justify-content-between gap-1">
-              <strong>Team / School Leader</strong>
-              <span class="badge bg-light text-dark border">Jun 2021 – Nov 2024</span>
-            </div>
-            <div class="text-muted small">UNICEF FFNS</div>
-          </div>
-          <div class="dev-timeline-item">
-            <div class="d-flex flex-wrap justify-content-between gap-1">
-              <strong>Web Designer &amp; Developer</strong>
-              <span class="badge bg-light text-dark border">Aug 2020 – May 2021</span>
-            </div>
-            <div class="text-muted small">Codesleepers.com</div>
-          </div>
-          <div class="dev-timeline-item">
-            <div class="d-flex flex-wrap justify-content-between gap-1">
-              <strong>Senior Computer Trainer (Part-time)</strong>
-              <span class="badge bg-light text-dark border">Jun 2018 – Apr 2021</span>
-            </div>
-            <div class="text-muted small">Amader Gram Computer Training Centre</div>
-          </div>
-          <div class="dev-timeline-item">
-            <div class="d-flex flex-wrap justify-content-between gap-1">
-              <strong>Computer Operator</strong>
-              <span class="badge bg-light text-dark border">Jan 2018 – Jul 2020</span>
-            </div>
-            <div class="text-muted small">Rangs Motor's Limited</div>
-          </div>
-        </div>
-
-        <div class="dev-card">
-          <h2 class="dev-section-title"><i class="bi bi-rocket-takeoff-fill"></i>Selected Projects &amp; Creations</h2>
-          <div class="d-flex flex-wrap gap-2">
-            <span class="dev-chip"><i class="bi bi-shop text-success"></i>NAWADIR BD</span>
-            <span class="dev-chip"><i class="bi bi-buildings text-success"></i>Green City Developments</span>
-            <span class="dev-chip"><i class="bi bi-laptop text-success"></i>Dream Career IT Bangladesh</span>
-            <span class="dev-chip"><i class="bi bi-mortarboard text-success"></i>Dream Career Education BD</span>
-            <span class="dev-chip"><i class="bi bi-bag-check text-success"></i>Dream Cart BD &amp; Store</span>
-            <span class="dev-chip"><i class="bi bi-cpu text-success"></i>Wholesale Electronics</span>
-            <span class="dev-chip"><i class="bi bi-globe text-success"></i>Wholesale Dubai</span>
-            <span class="dev-chip"><i class="bi bi-basket text-success"></i>Food City</span>
-            <span class="dev-chip"><i class="bi bi-eyeglasses text-success"></i>Dubai Optom</span>
-            <span class="dev-chip"><i class="bi bi-box-seam text-success"></i>Stock Management System</span>
-            <span class="dev-chip"><i class="bi bi-heart-pulse text-success"></i>Patient List System</span>
-          </div>
+    <!-- Quick Metrics Row -->
+    <section class="row g-3 mb-4 dev-anim dev-delay-1">
+      <div class="col-6 col-md-3">
+        <div class="dev-stat-card">
+          <div class="fs-3 fw-bold dev-mono" style="color:var(--dev-emerald);">8+</div>
+          <div class="small" style="color:var(--dev-muted);">Years Experience</div>
         </div>
       </div>
-
-      <div class="col-12 col-lg-4">
-        <div class="dev-card mb-4">
-          <h2 class="dev-section-title"><i class="bi bi-telephone-outbound-fill"></i>Direct Contact</h2>
-          <ul class="list-unstyled mb-0 small d-flex flex-column gap-2">
-            <li><strong>Phone:</strong> <a href="tel:01581703822" class="text-decoration-none">01581703822</a></li>
-            <li><strong>Email:</strong> <a href="mailto:jainal.dcitbd@gmail.com" class="text-decoration-none">jainal.dcitbd@gmail.com</a></li>
-            <li><strong>Portfolio:</strong> <a href="https://jainalabedin.com" target="_blank" rel="noopener" class="text-decoration-none">jainalabedin.com</a></li>
-            <li><strong>Institution:</strong> <a href="https://dcitbd.com" target="_blank" rel="noopener" class="text-decoration-none">dcitbd.com</a></li>
-          </ul>
+      <div class="col-6 col-md-3">
+        <div class="dev-stat-card">
+          <div class="fs-3 fw-bold dev-mono" style="color:var(--dev-cyan);">10</div>
+          <div class="small" style="color:var(--dev-muted);">Career Roles</div>
         </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="dev-stat-card">
+          <div class="fs-3 fw-bold dev-mono" style="color:var(--dev-amber);">6</div>
+          <div class="small" style="color:var(--dev-muted);">Certifications &amp; Trainings</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="dev-stat-card">
+          <div class="fs-3 fw-bold dev-mono" style="color:#A78BFA;">14+</div>
+          <div class="small" style="color:var(--dev-muted);">Projects &amp; Creations</div>
+        </div>
+      </div>
+    </section>
 
-        <div class="dev-card mb-4">
-          <h2 class="dev-section-title"><i class="bi bi-mortarboard-fill"></i>Education</h2>
-          <div class="small d-flex flex-column gap-3">
-            <div>
-              <div class="fw-bold">BSS Honors (Political Science)</div>
-              <div class="text-muted">Cox's Bazar City College, National University · 2026</div>
-            </div>
-            <div>
-              <div class="fw-bold">H.S.C (Humanities)</div>
-              <div class="text-muted">Moheshkhali University College, Chittagong · 2019 (GPA 2.75/5.00)</div>
-            </div>
-            <div>
-              <div class="fw-bold">S.S.C (Humanities)</div>
-              <div class="text-muted">Moheshkhali Island High School, Chittagong · 2016 (GPA 3.67/5.00)</div>
-            </div>
+    <div class="row g-4">
+      <!-- Main Left Column -->
+      <div class="col-12 col-lg-8 d-flex flex-column gap-4">
+
+        <!-- Career Objective -->
+        <section class="dev-card dev-anim dev-delay-1">
+          <h2 class="dev-section-title"><i class="bi bi-bullseye"></i>Career Objective</h2>
+          <p class="mb-0" style="color:var(--dev-text);line-height:1.8;">
+            Looking for a challenging role in a reputable organization where I can utilize my technical, IT, finance, digital marketing, web development, database, analytical, and management skills for the growth of the organization while enhancing my knowledge of new and emerging trends in technology, business, and the IT sector.
+          </p>
+        </section>
+
+        <!-- Summary of Skills -->
+        <section class="dev-card dev-anim dev-delay-2">
+          <h2 class="dev-section-title"><i class="bi bi-stars"></i>Summary of Skills</h2>
+          <div class="row g-2">
+            <div class="col-md-6"><div class="dev-skill-item"><i class="bi bi-check2-circle"></i><span>Outstanding ability to manage several projects concurrently and deliver work on time.</span></div></div>
+            <div class="col-md-6"><div class="dev-skill-item"><i class="bi bi-check2-circle"></i><span>Ability to handle confidential information appropriately.</span></div></div>
+            <div class="col-md-6"><div class="dev-skill-item"><i class="bi bi-check2-circle"></i><span>Superior attention to detail, accuracy and dependability.</span></div></div>
+            <div class="col-md-6"><div class="dev-skill-item"><i class="bi bi-check2-circle"></i><span>Strong interpersonal, written and verbal communication skills.</span></div></div>
+            <div class="col-md-6"><div class="dev-skill-item"><i class="bi bi-check2-circle"></i><span>Ability to handle phone calls and e-mails.</span></div></div>
+            <div class="col-md-6"><div class="dev-skill-item"><i class="bi bi-check2-circle"></i><span>Comfortable working with people of all ages, economic statuses, races, cultures and with various needs.</span></div></div>
           </div>
-        </div>
+        </section>
 
-        <div class="dev-card mb-4">
-          <h2 class="dev-section-title"><i class="bi bi-patch-check-fill"></i>Professional Training</h2>
-          <ul class="list-unstyled small mb-0 d-flex flex-column gap-2">
-            <li><i class="bi bi-check2-circle text-success me-1"></i><strong>Digital Marketing</strong> — ABCL IT (6 Months, 2023)</li>
-            <li><i class="bi bi-check2-circle text-success me-1"></i><strong>Web Design &amp; Development</strong> — Codesleepers.com (12 Months, 2019)</li>
-            <li><i class="bi bi-check2-circle text-success me-1"></i><strong>Graphic Design Advance</strong> — Amader Gram (6 Months, 2018)</li>
-            <li><i class="bi bi-check2-circle text-success me-1"></i><strong>MS Office Advance</strong> — Amader Gram (3 Months, 2018)</li>
-            <li><i class="bi bi-check2-circle text-success me-1"></i><strong>FFNS</strong> — DAE-UNICEF (Dec 2022)</li>
-            <li><i class="bi bi-check2-circle text-success me-1"></i><strong>RCS</strong> — NYDI, Savar</li>
-          </ul>
-        </div>
+        <!-- Complete Professional Experience -->
+        <section class="dev-card dev-anim dev-delay-2">
+          <h2 class="dev-section-title"><i class="bi bi-briefcase-fill"></i>Professional Experience (10 Roles)</h2>
 
-        <div class="dev-card">
-          <h2 class="dev-section-title"><i class="bi bi-translate"></i>Languages</h2>
+          <div class="dev-timeline-item">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+              <div>
+                <div class="dev-timeline-title">Data Analyzer &amp; System Developer (Part-time)</div>
+                <div class="dev-timeline-sub">Techno World BD</div>
+              </div>
+              <span class="badge rounded-pill dev-mono" style="background:rgba(16,185,129,0.2);color:#6EE7B7;border:1px solid rgba(16,185,129,0.35);">01 Mar 2026 – Present</span>
+            </div>
+            <div class="dev-timeline-meta mt-1"><i class="bi bi-geo-alt me-1"></i>Bara Para, Khuchaitoli Medical Road, Adarsha Sadar, Cumilla-3500</div>
+          </div>
+
+          <div class="dev-timeline-item">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+              <div>
+                <div class="dev-timeline-title">Audit Officer (8 days only in month)</div>
+                <div class="dev-timeline-sub">Food City Agro</div>
+              </div>
+              <span class="badge rounded-pill dev-mono" style="background:rgba(16,185,129,0.2);color:#6EE7B7;border:1px solid rgba(16,185,129,0.35);">01 Nov 2025 – Present</span>
+            </div>
+            <div class="dev-timeline-meta mt-1"><i class="bi bi-geo-alt me-1"></i>14no Adra union, Sunaimuri, Barura, Cumilla-3500</div>
+          </div>
+
+          <div class="dev-timeline-item">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+              <div>
+                <div class="dev-timeline-title">Manager</div>
+                <div class="dev-timeline-sub">Techno World In Russia</div>
+              </div>
+              <span class="badge rounded-pill dev-mono" style="background:rgba(16,185,129,0.2);color:#6EE7B7;border:1px solid rgba(16,185,129,0.35);">01 Jul 2025 – Present</span>
+            </div>
+            <div class="dev-timeline-meta mt-1"><i class="bi bi-geo-alt me-1"></i>Bara Para, Khuchaitoli Medical Road, Adarsha Sadar, Cumilla-3500</div>
+          </div>
+
+          <div class="dev-timeline-item">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+              <div>
+                <div class="dev-timeline-title">Senior Computer Trainer (Part Time)</div>
+                <div class="dev-timeline-sub">Dream Career IT, Cumilla</div>
+              </div>
+              <span class="badge rounded-pill dev-mono" style="background:rgba(16,185,129,0.2);color:#6EE7B7;border:1px solid rgba(16,185,129,0.35);">01 Dec 2024 – Present</span>
+            </div>
+            <div class="dev-timeline-meta mt-1"><i class="bi bi-geo-alt me-1"></i>Vai Vai Super Market (2nd Floor), Poduar Bazar, Cumilla-3500</div>
+          </div>
+
+          <div class="dev-timeline-item">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+              <div>
+                <div class="dev-timeline-title">E-commerce Support Manager</div>
+                <div class="dev-timeline-sub">Techno World In Russia</div>
+              </div>
+              <span class="badge rounded-pill dev-mono" style="background:rgba(148,163,184,0.14);color:#CBD5E1;border:1px solid rgba(148,163,184,0.28);">01 Dec 2024 – Jul 2025</span>
+            </div>
+            <div class="dev-timeline-meta mt-1"><i class="bi bi-geo-alt me-1"></i>Bara Para, Khuchaitoli Medical Road, Adarsha Sadar, Cumilla-3500</div>
+          </div>
+
+          <div class="dev-timeline-item">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+              <div>
+                <div class="dev-timeline-title">Team / School Leader (Field Facilitator)</div>
+                <div class="dev-timeline-sub">Unicef Farmer Field Nutrition School (Unicef FFNS)</div>
+              </div>
+              <span class="badge rounded-pill dev-mono" style="background:rgba(148,163,184,0.14);color:#CBD5E1;border:1px solid rgba(148,163,184,0.28);">01 Jun 2021 – 30 Nov 2024</span>
+            </div>
+            <div class="dev-timeline-meta mt-1"><i class="bi bi-geo-alt me-1"></i>Munsir Dail, Boro Moheshkhali, Moheshkhali, Cox's Bazar-4710</div>
+          </div>
+
+          <div class="dev-timeline-item">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+              <div>
+                <div class="dev-timeline-title">Computer Trainer (Maheshkhali Branch)</div>
+                <div class="dev-timeline-sub">Dream Career IT Bangladesh</div>
+              </div>
+              <span class="badge rounded-pill dev-mono" style="background:rgba(148,163,184,0.14);color:#CBD5E1;border:1px solid rgba(148,163,184,0.28);">01 Apr 2021 – 25 Nov 2024</span>
+            </div>
+            <div class="dev-timeline-meta mt-1"><i class="bi bi-geo-alt me-1"></i>Raster Matar Bazar, Bara Maheshkhali, Maheshkhali, Cox's Bazar-4710</div>
+          </div>
+
+          <div class="dev-timeline-item">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+              <div>
+                <div class="dev-timeline-title">Web Designer &amp; Developer</div>
+                <div class="dev-timeline-sub">Codesleepers.com (Software company)</div>
+              </div>
+              <span class="badge rounded-pill dev-mono" style="background:rgba(148,163,184,0.14);color:#CBD5E1;border:1px solid rgba(148,163,184,0.28);">01 Aug 2020 – 15 May 2021</span>
+            </div>
+            <div class="dev-timeline-meta mt-1"><i class="bi bi-geo-alt me-1"></i>4th Floor New Market, Kandirpar, Comilla-3500</div>
+          </div>
+
+          <div class="dev-timeline-item">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+              <div>
+                <div class="dev-timeline-title">Senior Computer Trainer (Part-time)</div>
+                <div class="dev-timeline-sub">Amader Gram Computer Training Centre</div>
+              </div>
+              <span class="badge rounded-pill dev-mono" style="background:rgba(148,163,184,0.14);color:#CBD5E1;border:1px solid rgba(148,163,184,0.28);">01 Jun 2018 – 30 Apr 2021</span>
+            </div>
+            <div class="dev-timeline-meta mt-1"><i class="bi bi-geo-alt me-1"></i>Poduar Bazar, Biswho road, Comilla-3500</div>
+          </div>
+
+          <div class="dev-timeline-item">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+              <div>
+                <div class="dev-timeline-title">Computer Operator</div>
+                <div class="dev-timeline-sub">Rangs Motor's Limited</div>
+              </div>
+              <span class="badge rounded-pill dev-mono" style="background:rgba(148,163,184,0.14);color:#CBD5E1;border:1px solid rgba(148,163,184,0.28);">10 Jan 2018 – 30 Jul 2020</span>
+            </div>
+            <div class="dev-timeline-meta mt-1"><i class="bi bi-geo-alt me-1"></i>Choy Bari, Poduar Bazar, Biswho road, Comilla-3500</div>
+          </div>
+        </section>
+
+        <!-- Computer Skills -->
+        <section class="dev-card dev-anim dev-delay-3">
+          <h2 class="dev-section-title"><i class="bi bi-cpu-fill"></i>Computer Skills</h2>
+          <p class="mb-3" style="color:var(--dev-text);line-height:1.75;">
+            Familiar with M.S Word, M.S Excel, MS PowerPoint, MS Access, Internet Browsing, E-mailing, ALL kind of Online work (Official &amp; Unofficial), Computer Hardware and Website Design and Development, Graphics Design, Photoshop and software checking, Installation, Correction and Computer Maintenance etc.
+          </p>
           <div class="d-flex flex-wrap gap-2">
-            <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">Bengali (Native)</span>
-            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">English (High Level)</span>
-            <span class="badge bg-info-subtle text-dark rounded-pill px-3 py-2">Hindi (Good)</span>
-            <span class="badge bg-light text-dark border rounded-pill px-3 py-2">Chittagonian (Fluent)</span>
+            <span class="dev-chip"><i class="bi bi-code-slash text-info"></i>Web Design &amp; Dev</span>
+            <span class="dev-chip"><i class="bi bi-database text-success"></i>MS Access &amp; Sheets</span>
+            <span class="dev-chip"><i class="bi bi-file-earmark-excel text-success"></i>MS Office Suite</span>
+            <span class="dev-chip"><i class="bi bi-palette text-warning"></i>Graphic Design &amp; Photoshop</span>
+            <span class="dev-chip"><i class="bi bi-megaphone text-danger"></i>Digital Marketing</span>
+            <span class="dev-chip"><i class="bi bi-pc-display text-info"></i>Hardware &amp; Maintenance</span>
           </div>
-        </div>
+        </section>
+
+        <!-- Portfolio / All Creations -->
+        <section class="dev-card dev-anim dev-delay-3">
+          <h2 class="dev-section-title"><i class="bi bi-rocket-takeoff-fill"></i>Portfolio / All Creations</h2>
+          <div class="d-flex flex-wrap gap-2">
+            <span class="dev-chip"><i class="bi bi-shop text-success"></i>NAWADIR BD</span>
+            <span class="dev-chip"><i class="bi bi-buildings text-info"></i>Green City Developments</span>
+            <span class="dev-chip"><i class="bi bi-file-earmark-richtext text-info"></i>Green City Developments Page</span>
+            <span class="dev-chip"><i class="bi bi-laptop text-success"></i>Dream Career IT Bangladesh</span>
+            <span class="dev-chip"><i class="bi bi-mortarboard text-warning"></i>Dream Career Education BD</span>
+            <span class="dev-chip"><i class="bi bi-cpu text-info"></i>Wholesale Electronics</span>
+            <span class="dev-chip"><i class="bi bi-globe text-success"></i>Wholesale Dubai</span>
+            <span class="dev-chip"><i class="bi bi-basket text-warning"></i>Food City</span>
+            <span class="dev-chip"><i class="bi bi-bag-check text-success"></i>Dream Cart BD &amp; Store</span>
+            <span class="dev-chip"><i class="bi bi-heart-pulse text-danger"></i>Patient List System</span>
+            <span class="dev-chip"><i class="bi bi-box-seam text-warning"></i>Stock Management System</span>
+            <span class="dev-chip"><i class="bi bi-eyeglasses text-info"></i>Dubai Optom</span>
+            <span class="dev-chip"><i class="bi bi-table text-success"></i>Sheet &amp; Access Systems</span>
+            <span class="dev-chip"><i class="bi bi-badge-ad text-warning"></i>Multi-Category Ads &amp; Social Media</span>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Sidebar Column -->
+      <div class="col-12 col-lg-4 d-flex flex-column gap-4">
+
+        <!-- Direct Contact Card -->
+        <section class="dev-card dev-anim dev-delay-1">
+          <h2 class="dev-section-title"><i class="bi bi-telephone-outbound-fill"></i>Direct Contact</h2>
+          <div class="dev-info-row">
+            <i class="bi bi-phone-fill"></i>
+            <div>
+              <div class="small" style="color:var(--dev-muted);">Phone / WhatsApp</div>
+              <a href="tel:+8801581703822" class="fw-bold dev-mono">+880 1581-703822</a>
+            </div>
+          </div>
+          <div class="dev-info-row">
+            <i class="bi bi-envelope-at-fill"></i>
+            <div>
+              <div class="small" style="color:var(--dev-muted);">Email</div>
+              <a href="mailto:jainal.dcitbd@gmail.com" class="fw-bold">jainal.dcitbd@gmail.com</a>
+            </div>
+          </div>
+          <div class="dev-info-row">
+            <i class="bi bi-globe2"></i>
+            <div>
+              <div class="small" style="color:var(--dev-muted);">Portfolio Website</div>
+              <a href="https://jainalabedin.com" target="_blank" rel="noopener" class="fw-bold">https://jainalabedin.com</a>
+            </div>
+          </div>
+          <div class="dev-info-row">
+            <i class="bi bi-building"></i>
+            <div>
+              <div class="small" style="color:var(--dev-muted);">Institution Website</div>
+              <a href="https://dcitbd.com" target="_blank" rel="noopener" class="fw-bold">https://dcitbd.com</a>
+            </div>
+          </div>
+          <div class="dev-info-row">
+            <i class="bi bi-geo-alt-fill"></i>
+            <div>
+              <div class="small" style="color:var(--dev-muted);">Mailing Address</div>
+              <div style="color:var(--dev-text);">C/O: Mijan's House, Village: Chapapur, P.O: Chapapur (3500), P.S: Kutuali Model, Adarsha Sadar, Dist.: Cumilla</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Educational Qualification -->
+        <section class="dev-card dev-anim dev-delay-2">
+          <h2 class="dev-section-title"><i class="bi bi-mortarboard-fill"></i>Educational Qualification</h2>
+          <div class="d-flex flex-column gap-3">
+            <div class="dev-edu-box">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <strong class="text-white">Honors (BSS)</strong>
+                <span class="badge dev-mono" style="background:rgba(56,189,248,0.2);color:#7DD3FC;">2026</span>
+              </div>
+              <div class="small fw-semibold" style="color:#6EE7B7;">Cox's Bazar City College</div>
+              <div class="small" style="color:var(--dev-muted);">Group: Political Science · Result: Upcoming</div>
+              <div class="small" style="color:var(--dev-muted);">Board: National University, Gazipur</div>
+            </div>
+            <div class="dev-edu-box">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <strong class="text-white">H.S.C</strong>
+                <span class="badge dev-mono" style="background:rgba(16,185,129,0.2);color:#6EE7B7;">2019</span>
+              </div>
+              <div class="small fw-semibold" style="color:#7DD3FC;">Moheshkhali University College</div>
+              <div class="small" style="color:var(--dev-muted);">Group: Humanities · Result: 2.75 (Out of 5.00)</div>
+              <div class="small" style="color:var(--dev-muted);">Board: Chittagong</div>
+            </div>
+            <div class="dev-edu-box">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <strong class="text-white">S.S.C</strong>
+                <span class="badge dev-mono" style="background:rgba(245,158,11,0.2);color:#FCD34D;">2016</span>
+              </div>
+              <div class="small fw-semibold" style="color:#7DD3FC;">Moheshkhali Island High School</div>
+              <div class="small" style="color:var(--dev-muted);">Group: Humanities · Result: 3.67 (Out of 5.00)</div>
+              <div class="small" style="color:var(--dev-muted);">Board: Chittagong</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Other's Qualification / Training -->
+        <section class="dev-card dev-anim dev-delay-2">
+          <h2 class="dev-section-title"><i class="bi bi-patch-check-fill"></i>Trainings &amp; Certifications</h2>
+          <div class="d-flex flex-column gap-3 small">
+            <div class="dev-edu-box">
+              <strong class="text-white d-block">Digital Marketing</strong>
+              <span style="color:#6EE7B7;">ABCL IT</span> · <span class="dev-mono" style="color:#FCD34D;">6 Months (2023)</span>
+              <div style="color:var(--dev-muted);">Noyapolton, Dhaka</div>
+            </div>
+            <div class="dev-edu-box">
+              <strong class="text-white d-block">Web Design &amp; Development</strong>
+              <span style="color:#6EE7B7;">Codesleepers.com</span> · <span class="dev-mono" style="color:#FCD34D;">12 Months (2019)</span>
+              <div style="color:var(--dev-muted);">New Market 5th Floor, Kandirpar, Cumilla-3500</div>
+            </div>
+            <div class="dev-edu-box">
+              <strong class="text-white d-block">Graphic Design (Advance)</strong>
+              <span style="color:#6EE7B7;">Amader Gram Computer Training Centre</span> · <span class="dev-mono" style="color:#FCD34D;">6 Months (2018)</span>
+              <div style="color:var(--dev-muted);">Paduar Bazar, Bishwo Road, Cumilla-3500</div>
+            </div>
+            <div class="dev-edu-box">
+              <strong class="text-white d-block">Microsoft Office (Advance)</strong>
+              <span style="color:#6EE7B7;">Amader Gram Computer Training Centre</span> · <span class="dev-mono" style="color:#FCD34D;">3 Months (2018)</span>
+              <div style="color:var(--dev-muted);">Paduar Bazar, Bishwo Road, Cumilla-3500</div>
+            </div>
+            <div class="dev-edu-box">
+              <strong class="text-white d-block">Field Farmer Nutrition Service (FFNS)</strong>
+              <span style="color:#6EE7B7;">DAE-UNICEF</span> · <span class="dev-mono" style="color:#FCD34D;">10–16 Dec 2022</span>
+              <div style="color:var(--dev-muted);">Cox's Bazar</div>
+            </div>
+            <div class="dev-edu-box">
+              <strong class="text-white d-block">Reception &amp; Customer Service (RCS)</strong>
+              <span style="color:#6EE7B7;">National Youth Development Institute</span> · <span class="dev-mono" style="color:#FCD34D;">20 Dec – 04 Jan</span>
+              <div style="color:var(--dev-muted);">Savar, Dhaka</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Personal Skills -->
+        <section class="dev-card dev-anim dev-delay-3">
+          <h2 class="dev-section-title"><i class="bi bi-person-check-fill"></i>Personal Skills</h2>
+          <div class="d-flex flex-column gap-2">
+            <div class="dev-skill-item"><i class="bi bi-lightning-charge-fill text-warning"></i><span>Can work under pressure.</span></div>
+            <div class="dev-skill-item"><i class="bi bi-chat-dots-fill text-info"></i><span>Good communication skill.</span></div>
+            <div class="dev-skill-item"><i class="bi bi-kanban-fill text-success"></i><span>Maintain organizer skill.</span></div>
+            <div class="dev-skill-item"><i class="bi bi-people-fill text-info"></i><span>Good relations buildup skill.</span></div>
+            <div class="dev-skill-item"><i class="bi bi-car-front-fill text-warning"></i><span>Motors driving skill.</span></div>
+          </div>
+        </section>
+
+        <!-- Language Skills & Interests -->
+        <section class="dev-card dev-anim dev-delay-3">
+          <h2 class="dev-section-title"><i class="bi bi-translate"></i>Language Skills</h2>
+          <div class="d-flex flex-column gap-2 small mb-4">
+            <div class="d-flex justify-content-between gap-2"><strong class="text-white">English</strong><span style="color:var(--dev-muted);text-align:right;">Written and Speaking at high level</span></div>
+            <div class="d-flex justify-content-between gap-2"><strong class="text-white">Bengali</strong><span style="color:var(--dev-muted);text-align:right;">Excellent (First language)</span></div>
+            <div class="d-flex justify-content-between gap-2"><strong class="text-white">Hindi</strong><span style="color:var(--dev-muted);text-align:right;">Speaking Good</span></div>
+            <div class="d-flex justify-content-between gap-2"><strong class="text-white">Chittagonian</strong><span style="color:var(--dev-muted);text-align:right;">Excellent fluency (Local dialect)</span></div>
+          </div>
+          <h3 class="h6 fw-bold text-white mb-2"><i class="bi bi-compass text-info me-2"></i>Interests</h3>
+          <p class="small mb-0" style="color:var(--dev-muted);line-height:1.7;">
+            Traveling, reading, writing, designing, challenging, and curious to find out about different cultures and traditions.
+          </p>
+        </section>
       </div>
     </div>
   </main>
