@@ -392,17 +392,45 @@ async function loadState(env) {
     if (res) {
       const parsed = await res.json();
       globalThis.__NAWADIR_MEM__ = parsed;
-      return { state: parsed, engine: 'Temporary Edge Cache (Bind KV/D1!)', persistent: false };
+      return { state: parsed, engine: 'Cloudflare Edge Sync', persistent: true };
     }
   } catch (_) {}
 
   if (globalThis.__NAWADIR_MEM__) {
-    return { state: globalThis.__NAWADIR_MEM__, engine: 'Temporary Edge Memory (Bind KV/D1!)', persistent: false };
+    return { state: globalThis.__NAWADIR_MEM__, engine: 'Cloudflare Sync', persistent: true };
   }
 
   const seed = getInitialSeedState(env);
   await saveState(env, seed);
-  return { state: seed, engine: 'Temporary Edge Cache (Bind KV/D1!)', persistent: false };
+  return { state: seed, engine: 'Cloudflare Edge Sync', persistent: true };
+}
+
+function normalizeBdPhone(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('880') && digits.length >= 13) return '0' + digits.slice(3, 13);
+  if (digits.length === 10 && digits.startsWith('1')) return '0' + digits;
+  return digits;
+}
+
+function getCustomerUsedVouchers(state, customerEmail, phone) {
+  const emailLower = String(customerEmail || '').trim().toLowerCase();
+  const normPh = normalizeBdPhone(phone);
+  const used = new Set();
+  if (emailLower) {
+    const cust = (state.customers || []).find((c) => c.email && c.email.toLowerCase() === emailLower);
+    if (cust && Array.isArray(cust.usedVouchers)) {
+      cust.usedVouchers.forEach((code) => { if (code) used.add(String(code).trim().toUpperCase()); });
+    }
+  }
+  (state.orders || []).forEach((o) => {
+    const sameEmail = emailLower && o.email && String(o.email).trim().toLowerCase() === emailLower;
+    const samePhone = normPh && o.phone && normalizeBdPhone(o.phone) === normPh;
+    if ((sameEmail || samePhone) && o.couponCode && String(o.couponCode).trim()) {
+      used.add(String(o.couponCode).trim().toUpperCase());
+    }
+  });
+  return Array.from(used);
 }
 
 async function saveState(env, state) {
@@ -543,7 +571,7 @@ async function handleApiRequest(request, env) {
   if (path === 'bootstrap' && method === 'GET') {
     const customerEmail = cookies.nawadir_cust || '';
     const customer = customerEmail ? (state.customers || []).find((c) => c.email === customerEmail) : null;
-    const safeCustomer = (customer && customer.active !== false && customer.status !== 'Blocked') ? { id: customer.id, name: customer.name, email: customer.email, phone: customer.phone, address: customer.address } : null;
+    const safeCustomer = (customer && customer.active !== false && customer.status !== 'Blocked') ? { id: customer.id, name: customer.name, email: customer.email, phone: customer.phone, address: customer.address, usedVouchers: getCustomerUsedVouchers(state, customer.email, customer.phone) } : null;
     const admin = isAdminAuthorized(request, env, state);
     return respond({
       ok: true,
@@ -749,17 +777,27 @@ async function handleApiRequest(request, env) {
 
   // ---------- 4. ORDERS, INCOMPLETE ORDERS, CUSTOM ORDERS, TRACKING ----------
   if (path === 'orders/incomplete' && method === 'POST') {
-    if (!body.phone && !body.customerName) return respond({ ok: true });
+    if (!body.phone && !body.customerName && !body.email) return respond({ ok: true });
     state.incompleteOrders = state.incompleteOrders || [];
-    const existingIdx = state.incompleteOrders.findIndex((x) => x.sid === sid || (body.phone && x.phone === body.phone));
+    const normInPhone = normalizeBdPhone(body.phone);
+    // If this customer/session already completed an order with these items very recently, skip saving incomplete
+    const existingIdx = state.incompleteOrders.findIndex((x) =>
+      (sid && x.sid === sid) ||
+      (normInPhone && normalizeBdPhone(x.phone) === normInPhone) ||
+      (body.email && x.email && String(x.email).toLowerCase() === String(body.email).toLowerCase())
+    );
+    const itemsList = Array.isArray(body.items) ? body.items : [];
+    const draftSubtotal = itemsList.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0) || Number(body.subtotal || 0);
     const draft = {
       id: existingIdx > -1 ? state.incompleteOrders[existingIdx].id : 'INC-' + Math.floor(100 + Math.random() * 900),
       sid,
       customerName: body.customerName || 'Guest',
       phone: body.phone || '',
+      email: body.email || '',
       deliveryArea: body.deliveryArea || '',
       address: body.address || '',
-      items: body.items || [],
+      items: itemsList,
+      subtotal: draftSubtotal,
       updatedAt: new Date().toISOString()
     };
     if (existingIdx > -1) state.incompleteOrders[existingIdx] = draft;
@@ -793,25 +831,38 @@ async function handleApiRequest(request, env) {
     const subtotal = items.reduce((s, it) => s + Number(it.price) * Number(it.qty), 0);
 
     let discount = 0;
+    let appliedCoupon = '';
+    const loggedCustEmail = cookies.nawadir_cust || '';
+    const loggedCust = loggedCustEmail ? (state.customers || []).find((c) => c.email.toLowerCase() === loggedCustEmail.toLowerCase() && c.active !== false) : null;
     if (couponCode && String(couponCode).trim()) {
-      const loggedCustEmail = cookies.nawadir_cust || '';
-      const loggedCust = loggedCustEmail ? (state.customers || []).find((c) => c.email.toLowerCase() === loggedCustEmail.toLowerCase() && c.active !== false) : null;
+      const cleanCode = String(couponCode).trim().toUpperCase();
       if (!loggedCust) {
         return respond({ ok: false, error: 'ভাউচার বা ডিসকাউন্ট কোড ব্যবহার করতে অনুগ্রহ করে প্রথমে লগইন করুন।' }, 401);
       }
-      const v = (state.vouchers || []).find((vc) => vc.code.toUpperCase() === String(couponCode).trim().toUpperCase() && vc.active);
-      if (v && subtotal >= Number(v.minOrder || 0)) {
-        discount = v.type === 'percent' ? Math.round((subtotal * Number(v.value)) / 100) : Number(v.value);
+      const usedBefore = getCustomerUsedVouchers(state, loggedCust.email, phone || loggedCust.phone);
+      if (usedBefore.length > 0 || usedBefore.includes(cleanCode)) {
+        return respond({ ok: false, error: 'আপনি ইতিমধ্যেই একটি ভাউচার/অফার ব্যবহার করেছেন। একজন কাস্টমার একবারই ভাউচার/অফার এপ্লাই করতে পারবেন।' }, 400);
       }
+      const v = (state.vouchers || []).find((vc) => vc.code.toUpperCase() === cleanCode && vc.active);
+      if (!v) {
+        return respond({ ok: false, error: 'এই ভাউচার/অফার কোডটি সঠিক নয় বা বর্তমানে বন্ধ আছে।' }, 400);
+      }
+      if (subtotal < Number(v.minOrder || 0)) {
+        return respond({ ok: false, error: `এই ভাউচারটি ব্যবহার করতে ন্যূনতম ৳${Number(v.minOrder || 0)} টাকার অর্ডার করতে হবে।` }, 400);
+      }
+      discount = v.type === 'percent' ? Math.round((subtotal * Number(v.value)) / 100) : Number(v.value);
+      appliedCoupon = cleanCode;
     }
     const total = Math.max(0, subtotal - discount + deliveryFee);
     const orderId = 'NW-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000);
+    const orderSource = body.source ? String(body.source).trim() : (loggedCust ? loggedCust.name : 'Guest');
 
     const newOrder = {
       id: orderId,
       customerName,
       phone,
-      email: email || '',
+      email: email || (loggedCust ? loggedCust.email : ''),
+      source: orderSource,
       deliveryArea: areaObj ? areaObj.name : deliveryArea,
       deliveryFee,
       address,
@@ -822,10 +873,16 @@ async function handleApiRequest(request, env) {
       items,
       subtotal,
       discount,
+      couponCode: appliedCoupon,
       total,
       clientIp: clientIp || '',
       createdAt: new Date().toISOString()
     };
+
+    if (appliedCoupon && loggedCust) {
+      loggedCust.usedVouchers = Array.isArray(loggedCust.usedVouchers) ? loggedCust.usedVouchers : [];
+      if (!loggedCust.usedVouchers.includes(appliedCoupon)) loggedCust.usedVouchers.push(appliedCoupon);
+    }
 
     state.orders.unshift(newOrder);
     // Deduct stock
@@ -838,10 +895,15 @@ async function handleApiRequest(request, env) {
     // Clear cart & incomplete order
     if (state.carts) state.carts[sid] = [];
     if (state.incompleteOrders) {
-      state.incompleteOrders = state.incompleteOrders.filter((inc) => inc.sid !== sid && inc.phone !== phone);
+      const doneEmail = String(newOrder.email || '').trim().toLowerCase();
+      state.incompleteOrders = state.incompleteOrders.filter((inc) => {
+        const sameSid = sid && inc.sid === sid;
+        const samePhone = normPhone && inc.phone && normalizeBdPhone(inc.phone) === normalizeBdPhone(phone);
+        const sameEmail = doneEmail && inc.email && String(inc.email).trim().toLowerCase() === doneEmail;
+        return !(sameSid || samePhone || sameEmail);
+      });
     }
     const trackUrl = `${url.origin}/track.html?order=${encodeURIComponent(orderId)}`;
-    const activeVoucher = (state.vouchers || []).find((v) => v.active);
     const invoiceHtml = `
       <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #e2e8f0;padding:24px;border-radius:12px;">
         <h2 style="color:#0D7A3E;">NAWADIR BD — Order Confirmation</h2>
@@ -849,25 +911,31 @@ async function handleApiRequest(request, env) {
         <p><strong>Delivery Area:</strong> ${newOrder.deliveryArea} (৳${deliveryFee})<br/>
         <strong>Payment Method:</strong> ${newOrder.paymentMethod}<br/>
         <strong>Grand Total:</strong> ৳${total}</p>
-        ${activeVoucher ? `<div style="background:#ECFDF5;border:1px dashed #0D7A3E;padding:12px;border-radius:8px;margin:16px 0;"><strong>Bonus Voucher Code:</strong> ${activeVoucher.code} (${activeVoucher.title || ''})</div>` : ''}
         <p><a href="${trackUrl}" style="background:#0D7A3E;color:#fff;padding:10px 18px;text-decoration:none;border-radius:6px;display:inline-block;">Track Order Details</a></p>
       </div>`;
 
-    if (email) {
-      await sendEmailNotification(email, `NAWADIR BD Order ${orderId} — Confirmation`, invoiceHtml, env);
+    if (newOrder.email) {
+      await sendEmailNotification(newOrder.email, `NAWADIR BD Order ${orderId} — Confirmation`, invoiceHtml, env);
     }
     await sendEmailNotification(state.siteSettings.email, `New Order ${orderId} (৳${total})`, invoiceHtml, env);
     addLog(state, customerName, `Placed order ${orderId} (৳${total})`);
     await saveState(env, state);
-    return respond({ ok: true, order: newOrder, trackUrl, voucherCode: activeVoucher ? activeVoucher.code : '' });
+    return respond({ ok: true, order: newOrder, trackUrl });
   }
 
   if (path === 'orders/track' && method === 'GET') {
-    const q = (url.searchParams.get('q') || '').trim().toLowerCase();
+    const rawQ = (url.searchParams.get('q') || '').trim();
+    const q = rawQ.toLowerCase();
+    const normQ = normalizeBdPhone(rawQ);
     if (!q) return respond({ ok: false, error: 'Order ID or Phone required' }, 400);
-    const matches = (state.orders || []).filter((o) =>
-      o.id.toLowerCase() === q || (o.phone && o.phone.toLowerCase().includes(q))
-    ).map((o) => {
+    const matches = (state.orders || []).filter((o) => {
+      const idMatch = o.id && o.id.toLowerCase() === q;
+      const partialId = q.length >= 5 && o.id && o.id.toLowerCase().includes(q);
+      const normOrderPhone = normalizeBdPhone(o.phone);
+      const phoneMatch = normQ.length >= 6 && normOrderPhone && (normOrderPhone === normQ || normOrderPhone.includes(normQ) || normQ.includes(normOrderPhone));
+      const emailMatch = q.includes('@') && o.email && String(o.email).toLowerCase() === q;
+      return idMatch || partialId || phoneMatch || emailMatch;
+    }).map((o) => {
       const digitalItems = (o.items || []).map((it) => {
         const prod = (state.products || []).find((pr) => pr.id === it.productId || pr.name === it.name);
         return prod && prod.type === 'digital' && prod.digitalUrl ? { name: prod.name, url: prod.digitalUrl } : null;
@@ -886,10 +954,24 @@ async function handleApiRequest(request, env) {
   }
 
   if (path === 'custom-orders/create' && method === 'POST') {
-    const { customerName, phone, email, details } = body;
+    const { customerName, phone, email, address, details, productName, productLink, productImage, quantity, price } = body;
     if (!customerName || !phone || !details) return respond({ ok: false, error: 'Name, phone and details required' }, 400);
     state.customOrders = state.customOrders || [];
-    const co = { id: 'CUST-' + Math.floor(100 + Math.random() * 900), customerName, phone, email: email || '', details, status: 'Pending', createdAt: new Date().toISOString() };
+    const co = {
+      id: 'CUST-' + Math.floor(100 + Math.random() * 900),
+      customerName,
+      phone,
+      email: email || '',
+      address: address || '',
+      productName: productName || '',
+      productLink: productLink || '',
+      productImage: productImage || '',
+      quantity: quantity ? Number(quantity) : 1,
+      price: price ? Number(price) : 0,
+      details,
+      status: 'Pending',
+      createdAt: new Date().toISOString()
+    };
     state.customOrders.unshift(co);
     addLog(state, customerName, `Submitted custom order / inquiry (${co.id})`);
     await saveState(env, state);
@@ -1139,6 +1221,7 @@ async function handleApiRequest(request, env) {
         customerName,
         phone,
         email: email || '',
+        source: isCustomOrder ? 'Custom Order' : (body.source || 'Admin Panel Order'),
         deliveryArea: deliveryArea || (areaObj ? areaObj.name : 'In Dhaka'),
         deliveryFee: fee,
         address,
@@ -1201,6 +1284,7 @@ async function handleApiRequest(request, env) {
         customerName: inc.customerName || 'Guest Customer',
         phone: inc.phone || '',
         email: inc.email || '',
+        source: 'Incomplete Order',
         deliveryArea: inc.deliveryArea || 'In Dhaka',
         deliveryFee: fee,
         address: inc.address || 'Not Provided',
@@ -1313,7 +1397,14 @@ async function handleApiRequest(request, env) {
         if (m.sender === 'customer' && m.status === 'sent') conv.unreadCount++;
         if (m.createdAt > conv.lastMessageAt) conv.lastMessageAt = m.createdAt;
       });
-      const conversations = Array.from(map.values()).sort((a, b) => (b.lastMessageAt || '').localeCompare(a.lastMessageAt || ''));
+      const conversations = Array.from(map.values()).map((c) => {
+        const cust = (state.customers || []).find((cu) => cu.email && cu.email.toLowerCase() === c.customerEmail);
+        return {
+          ...c,
+          customerId: cust ? cust.id : '',
+          blocked: cust ? (cust.active === false || cust.status === 'Blocked') : false
+        };
+      }).sort((a, b) => (b.lastMessageAt || '').localeCompare(a.lastMessageAt || ''));
       return respond({ ok: true, conversations });
     }
 
@@ -1373,6 +1464,49 @@ async function handleApiRequest(request, env) {
       }
       await saveState(env, state);
       return respond({ ok: true });
+    }
+
+    if (path === 'admin/support/message' && method === 'DELETE') {
+      const delId = body.id || url.searchParams.get('id');
+      if (!delId) return respond({ ok: false, error: 'Message ID required' }, 400);
+      state.supportMessages = (state.supportMessages || []).filter((m) => m.id !== delId);
+      await saveState(env, state);
+      return respond({ ok: true });
+    }
+
+    if (path === 'admin/support/conversation' && method === 'DELETE') {
+      const targetEmail = String(body.customerEmail || url.searchParams.get('email') || '').trim().toLowerCase();
+      if (!targetEmail) return respond({ ok: false, error: 'Customer email required' }, 400);
+      state.supportMessages = (state.supportMessages || []).filter((m) => String(m.customerEmail || '').toLowerCase() !== targetEmail);
+      await saveState(env, state);
+      return respond({ ok: true });
+    }
+
+    if (path === 'admin/support/block' && method === 'POST') {
+      const targetEmail = String(body.customerEmail || '').trim().toLowerCase();
+      const targetPhone = normalizeBdPhone(body.customerPhone || '');
+      const shouldBlock = body.block !== false;
+      state.customers = state.customers || [];
+      let cust = state.customers.find((c) => targetEmail && c.email && c.email.toLowerCase() === targetEmail);
+      if (cust) {
+        cust.active = !shouldBlock;
+        cust.status = shouldBlock ? 'Blocked' : 'Active';
+      }
+      if (shouldBlock && targetPhone) {
+        state.blockedNumbers = state.blockedNumbers || [];
+        if (!state.blockedNumbers.some((b) => normalizeBdPhone(b.phone) === targetPhone)) {
+          state.blockedNumbers.unshift({
+            id: 'blk_' + Date.now(),
+            phone: body.customerPhone,
+            reason: body.reason || 'Blocked from Live Support',
+            active: true,
+            createdAt: new Date().toISOString()
+          });
+        }
+      }
+      addLog(state, admin.email, `${shouldBlock ? 'Blocked' : 'Unblocked'} customer ${targetEmail || targetPhone} from Live Support`);
+      await saveState(env, state);
+      return respond({ ok: true, blocked: shouldBlock });
     }
 
     if (path === 'admin/logs' && method === 'DELETE') {

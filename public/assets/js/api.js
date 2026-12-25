@@ -34,13 +34,15 @@ const api = {
 function showToast(message, type = 'success') {
   const container = document.getElementById('toast-container');
   if (!container) return;
-  const bg = type === 'danger' ? 'bg-danger' : type === 'warning' ? 'bg-warning text-dark' : type === 'info' ? 'bg-info text-dark' : 'bg-success';
-  const id = 'toast_' + Date.now();
+  const isBad = type === 'danger' || type === 'error';
+  const bg = isBad ? 'nw-toast-danger bg-danger' : 'nw-toast-success bg-success';
+  const icon = isBad ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill';
+  const id = 'toast_' + Date.now() + '_' + Math.floor(Math.random() * 100);
   const html = `
     <div id="${id}" class="toast align-items-center text-white ${bg} border-0 shadow" role="alert">
       <div class="d-flex">
-        <div class="toast-body fw-semibold">${escapeHtml(message)}</div>
-        <button type="button" class="btn-close ${type === 'warning' || type === 'info' ? '' : 'btn-close-white'} me-2 m-auto" data-bs-dismiss="toast"></button>
+        <div class="toast-body fw-semibold d-flex align-items-center gap-2"><i class="bi ${icon}"></i><span>${escapeHtml(message)}</span></div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
       </div>
     </div>`;
   container.insertAdjacentHTML('beforeend', html);

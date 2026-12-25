@@ -119,7 +119,7 @@ const adminPanel = {
         ${this.navItem('dashboard', 'bi-speedometer2', 'Digital Dashboard', isDrawer)}
 
         <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#${pfx}grp-products" aria-expanded="${prodTabs.includes(tab)}">
-          <span><i class="bi bi-box-seam me-2 text-warning"></i>Products &amp; Catalog</span>
+          <span><i class="bi bi-box-seam me-2 text-warning"></i><span class="nw-nav-label">Products &amp; Catalog</span></span>
           <i class="bi bi-chevron-down small"></i>
         </button>
         <div class="collapse ${prodTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="${pfx}grp-products">
@@ -131,7 +131,7 @@ const adminPanel = {
         </div>
 
         <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#${pfx}grp-orders" aria-expanded="${orderTabs.includes(tab)}">
-          <span><i class="bi bi-cart-check me-2 text-info"></i>Orders &amp; Customers</span>
+          <span><i class="bi bi-cart-check me-2 text-info"></i><span class="nw-nav-label">Orders &amp; Customers</span></span>
           <i class="bi bi-chevron-down small"></i>
         </button>
         <div class="collapse ${orderTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="${pfx}grp-orders">
@@ -143,7 +143,7 @@ const adminPanel = {
         </div>
 
         <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#${pfx}grp-marketing" aria-expanded="${marketingTabs.includes(tab)}">
-          <span><i class="bi bi-megaphone me-2 text-warning"></i>Marketing &amp; Design</span>
+          <span><i class="bi bi-megaphone me-2 text-warning"></i><span class="nw-nav-label">Marketing &amp; Design</span></span>
           <i class="bi bi-chevron-down small"></i>
         </button>
         <div class="collapse ${marketingTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="${pfx}grp-marketing">
@@ -155,7 +155,7 @@ const adminPanel = {
         </div>
 
         <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#${pfx}grp-support" aria-expanded="${supportTabs.includes(tab)}">
-          <span><i class="bi bi-headset me-2 text-success"></i>Customer Support</span>
+          <span><i class="bi bi-headset me-2 text-success"></i><span class="nw-nav-label">Customer Support</span></span>
           <i class="bi bi-chevron-down small"></i>
         </button>
         <div class="collapse ${supportTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="${pfx}grp-support">
@@ -164,7 +164,7 @@ const adminPanel = {
         </div>
 
         <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#${pfx}grp-blocking" aria-expanded="${blockTabs.includes(tab)}">
-          <span><i class="bi bi-shield-x me-2 text-danger"></i>Blocking</span>
+          <span><i class="bi bi-shield-x me-2 text-danger"></i><span class="nw-nav-label">Blocking</span></span>
           <i class="bi bi-chevron-down small"></i>
         </button>
         <div class="collapse ${blockTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="${pfx}grp-blocking">
@@ -177,7 +177,7 @@ const adminPanel = {
         ${this.navItem('reports', 'bi-file-earmark-bar-graph', 'Report Center', isDrawer)}
 
         <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#${pfx}grp-team" aria-expanded="${teamTabs.includes(tab)}">
-          <span><i class="bi bi-person-badge me-2 text-success"></i>Admin &amp; Workers</span>
+          <span><i class="bi bi-person-badge me-2 text-success"></i><span class="nw-nav-label">Admin &amp; Workers</span></span>
           <i class="bi bi-chevron-down small"></i>
         </button>
         <div class="collapse ${teamTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="${pfx}grp-team">
@@ -187,7 +187,7 @@ const adminPanel = {
         </div>
 
         <button class="nw-sidebar-group-btn" type="button" data-bs-toggle="collapse" data-bs-target="#${pfx}grp-settings" aria-expanded="${settingTabs.includes(tab)}">
-          <span><i class="bi bi-gear me-2 text-light"></i>Settings</span>
+          <span><i class="bi bi-gear me-2 text-light"></i><span class="nw-nav-label">Settings</span></span>
           <i class="bi bi-chevron-down small"></i>
         </button>
         <div class="collapse ${settingTabs.includes(tab) ? 'show' : ''} nw-sidebar-sublist" id="${pfx}grp-settings">
@@ -198,7 +198,7 @@ const adminPanel = {
           ${this.navItem('logs', 'bi-terminal', 'System Logs', isDrawer)}
         </div>
 
-        <a class="nav-link text-danger mt-3" onclick="adminPanel.logout()"><span><i class="bi bi-box-arrow-left me-2"></i>Logout</span></a>
+        <a class="nav-link text-danger mt-3" onclick="adminPanel.logout()"><span><i class="bi bi-box-arrow-left me-2"></i><span class="nw-nav-label">Logout</span></span></a>
       </nav>`;
   },
 
@@ -510,17 +510,7 @@ const adminPanel = {
         </div>
       </div>
 
-      ${this.overview.storagePersistent === false ? `
-        <div class="alert alert-warning border-warning d-flex align-items-start gap-2 small mb-3 rounded-4">
-          <i class="bi bi-exclamation-triangle-fill fs-5 text-warning"></i>
-          <div>
-            <strong>সতর্কতা (Cross-Browser Sync বন্ধ আছে):</strong> Cloudflare Dashboard-এ স্থায়ী <code>NAWADIR_KV</code> (বা <code>KV</code>) অথবা <code>NAWADIR_DB</code> (বা <code>DB</code>) বাইন্ড করা নেই। তাই অস্থায়ী মেমোরি/এজ ক্যাশে ডাটা সেভ হচ্ছে—যা অন্য ব্রাউজারে নাও দেখা যেতে পারে। Cloudflare Dashboard → Workers → Settings → Bindings থেকে <strong>KV Namespace (NAWADIR_KV)</strong> অথবা <strong>D1 Database (NAWADIR_DB)</strong> যুক্ত করে Deploy করুন।
-          </div>
-        </div>` : `
-        <div class="alert alert-success py-2 px-3 small mb-3 rounded-4 d-flex align-items-center gap-2">
-          <i class="bi bi-cloud-check-fill text-success"></i>
-          <span><strong>Live Cloud Sync Active:</strong> ${escapeHtml(this.overview.storageEngine || 'Cloudflare Storage')} — সকল আপডেট সব ব্রাউজারে সাথে সাথে দেখা যাবে।</span>
-        </div>`}
+
 
       <div class="row g-3 mb-3">
         <div class="col-6 col-md-3">
@@ -1377,45 +1367,70 @@ const adminPanel = {
   tabBanners() {
     const all = app.data.banners || [];
     const f = this.filters.banners;
-    const editItem = this.editingIds.banners ? all.find((x) => x.id === this.editingIds.banners) : null;
     const pills = [
       { id: 'all', label: 'All Banners', count: all.length },
       { id: 'active', label: 'Active', count: all.filter((x) => x.active !== false).length },
       { id: 'inactive', label: 'Inactive', count: all.filter((x) => x.active === false).length }
     ];
     const list = all.filter((x) => f.pill === 'all' ? true : f.pill === 'active' ? x.active !== false : x.active === false);
-
     return `
-      <h5 class="fw-bold mb-3"><i class="bi bi-images text-success me-2"></i>Banner Management</h5>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-images text-success me-2"></i>Banner Management (${list.length})</h5>
+        <button type="button" class="btn nw-btn-orange btn-sm fw-bold px-3" onclick="adminPanel.openBannerModal(null)"><i class="bi bi-plus-circle me-1"></i>Add New Banner</button>
+      </div>
       ${this.renderFilterPills('banners', pills, 'banners')}
-      <form class="p-3 bg-light rounded-4 border mb-4" onsubmit="adminPanel.saveBanner(event)">
-        <div class="row g-2">
-          <div class="col-md-6"><label class="form-label small fw-bold">Banner Headline *</label><input required name="title" class="form-control form-control-sm" value="${escapeHtml(editItem?.title || '')}" /></div>
-          <div class="col-md-6"><label class="form-label small fw-bold">Subtitle</label><input name="subtitle" class="form-control form-control-sm" value="${escapeHtml(editItem?.subtitle || '')}" /></div>
-          <div class="col-md-3"><label class="form-label small fw-bold">Button Text</label><input name="cta" class="form-control form-control-sm" value="${escapeHtml(editItem?.cta || 'Shop Now')}" /></div>
-          <div class="col-md-3"><label class="form-label small fw-bold">Link / Slug</label><input name="link" class="form-control form-control-sm" value="${escapeHtml(editItem?.link || '/products.html')}" /></div>
-          <div class="col-md-4"><label class="form-label small fw-bold">Image URL</label><input name="image" class="form-control form-control-sm" value="${escapeHtml(editItem?.image || '')}" /></div>
-          <div class="col-md-2"><label class="form-label small fw-bold">Status</label><select name="active" class="form-select form-select-sm"><option value="true" ${(!editItem || editItem.active !== false) ? 'selected' : ''}>Active</option><option value="false" ${editItem?.active === false ? 'selected' : ''}>Inactive</option></select></div>
-          <div class="col-12 mt-2"><button class="btn nw-btn-green btn-sm px-4">${editItem ? 'Update Banner' : 'Submit Banner'}</button></div>
-        </div>
-      </form>
       <div class="row g-3">
         ${list.map((b) => `
-          <div class="col-md-6">
-            <div class="p-3 border rounded-4 bg-white d-flex justify-content-between align-items-start gap-2">
-              <div>
-                <div class="fw-bold">${escapeHtml(b.title)}</div>
-                <small class="text-muted d-block">${escapeHtml(b.subtitle || '')}</small>
-                <span class="badge bg-warning text-dark mt-1">${escapeHtml(b.cta || 'Shop Now')}</span>
-                <span class="badge bg-light text-dark border mt-1">${escapeHtml(b.link || '/products.html')}</span>
+          <div class="col-6 col-md-4 col-lg-3">
+            <div class="nw-compact-card h-100 d-flex flex-column">
+              ${b.image ? `<img src="${escapeHtml(b.image)}" alt="" class="nw-compact-card-img" />` : `<div class="nw-compact-card-img d-flex align-items-center justify-content-center text-muted small" style="background:${escapeHtml(b.bg || '#e2e8f0')};"><i class="bi bi-image fs-3"></i></div>`}
+              <div class="p-2 flex-grow-1 small">
+                <div class="d-flex justify-content-between align-items-start gap-1">
+                  <strong class="text-truncate">${escapeHtml(b.title)}</strong>
+                  <span class="badge ${b.active !== false ? 'bg-success' : 'bg-secondary'}" style="font-size:0.62rem;">${b.active !== false ? 'Active' : 'Off'}</span>
+                </div>
+                <div class="text-muted text-truncate" style="font-size:0.74rem;">${escapeHtml(b.subtitle || '')}</div>
               </div>
-              <div class="d-flex gap-1">
-                <button class="btn btn-sm btn-outline-primary" onclick="adminPanel.editingIds.banners='${b.id}'; adminPanel.render('banners')"><i class="bi bi-pencil"></i></button>
-                <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteCol('banners', '${b.id}', 'banners')"><i class="bi bi-trash"></i></button>
+              <div class="p-2 border-top bg-light d-flex justify-content-end gap-1">
+                <button type="button" class="btn btn-xs btn-outline-primary" onclick="adminPanel.openBannerModal('${b.id}')"><i class="bi bi-pencil"></i></button>
+                <button type="button" class="btn btn-xs btn-outline-danger" onclick="adminPanel.deleteCol('banners', '${b.id}', 'banners')"><i class="bi bi-trash"></i></button>
               </div>
             </div>
-          </div>`).join('')}
+          </div>`).join('') || '<div class="col-12 text-center text-muted py-4 border rounded-4 bg-white">No banners found.</div>'}
       </div>`;
+  },
+
+  openBannerModal(id) {
+    this.editingIds.banners = id || null;
+    const item = id ? (app.data.banners || []).find((x) => x.id === id) : null;
+    const html = `
+      <div class="modal fade" id="bannerFormModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+          <form class="modal-content border-0 rounded-4 overflow-hidden shadow-lg" onsubmit="adminPanel.saveBanner(event)">
+            <div class="modal-header bg-success text-white">
+              <h5 class="modal-title fw-bold">${item ? 'Edit Banner' : 'Add New Banner'}</h5>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <div class="row g-3">
+                <div class="col-md-6"><label class="form-label small fw-bold">Banner Headline *</label><input required name="title" class="form-control form-control-sm" value="${escapeHtml(item?.title || '')}" /></div>
+                <div class="col-md-6"><label class="form-label small fw-bold">Subtitle</label><input name="subtitle" class="form-control form-control-sm" value="${escapeHtml(item?.subtitle || '')}" /></div>
+                <div class="col-md-4"><label class="form-label small fw-bold">Button Text</label><input name="cta" class="form-control form-control-sm" value="${escapeHtml(item?.cta || 'Shop Now')}" /></div>
+                <div class="col-md-4"><label class="form-label small fw-bold">Link / Slug</label><input name="link" class="form-control form-control-sm" value="${escapeHtml(item?.link || '/products.html')}" /></div>
+                <div class="col-md-4"><label class="form-label small fw-bold">Status</label><select name="active" class="form-select form-select-sm"><option value="true" ${(!item || item.active !== false) ? 'selected' : ''}>Active</option><option value="false" ${item?.active === false ? 'selected' : ''}>Inactive</option></select></div>
+                <div class="col-md-6"><label class="form-label small fw-bold">Image URL</label><input id="bn-img-url" name="image" class="form-control form-control-sm" value="${escapeHtml(item?.image || '')}" /></div>
+                <div class="col-md-6"><label class="form-label small fw-bold">Upload Image</label><input type="file" accept="image/*" class="form-control form-control-sm" onchange="adminPanel.readFileToInput(event, 'bn-img-url')" /></div>
+              </div>
+            </div>
+            <div class="modal-footer bg-light">
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn nw-btn-green btn-sm fw-bold px-4">${item ? 'Update Banner' : 'Save Banner'}</button>
+            </div>
+          </form>
+        </div>
+      </div>`;
+    const modalEl = this.ensureBodyModal('bannerFormModal', html);
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
   },
 
   async saveBanner(e) {
@@ -1423,65 +1438,94 @@ const adminPanel = {
     const f = e.target;
     const payload = { id: this.editingIds.banners || undefined, title: f.title.value, subtitle: f.subtitle.value, cta: f.cta.value, link: f.link.value, image: f.image.value, active: f.active.value === 'true' };
     const res = this.editingIds.banners ? await api.put('admin/banners', payload) : await api.post('admin/banners', payload);
-    if (res && res.ok) { this.editingIds.banners = null; await app.refreshBootstrap(); this.render('banners'); showToast('Banner saved!'); }
+    if (res && res.ok) {
+      this.editingIds.banners = null;
+      const m = document.getElementById('bannerFormModal'); if (m) bootstrap.Modal.getOrCreateInstance(m).hide();
+      await app.refreshBootstrap(); this.render('banners'); showToast('Banner saved!', 'success');
+    } else showToast((res && res.error) || 'Failed to save banner', 'danger');
   },
 
   // ==================== 10. POPUP MANAGEMENT (WITH SIZE MANAGEMENT) ====================
   tabPopups() {
     const all = app.data.popups || [];
     const f = this.filters.popups;
-    const editItem = this.editingIds.popups ? all.find((x) => x.id === this.editingIds.popups) : null;
     const pills = [
       { id: 'all', label: 'All Popups', count: all.length },
       { id: 'active', label: 'Active', count: all.filter((x) => x.active !== false).length }
     ];
     const list = f.pill === 'active' ? all.filter((x) => x.active !== false) : all;
-
     return `
-      <h5 class="fw-bold mb-3"><i class="bi bi-window-stack text-success me-2"></i>Popup Management (Size Control)</h5>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-window-stack text-success me-2"></i>Popup Management (${list.length})</h5>
+        <button type="button" class="btn nw-btn-orange btn-sm fw-bold px-3" onclick="adminPanel.openPopupModal(null)"><i class="bi bi-plus-circle me-1"></i>Add New Popup</button>
+      </div>
       ${this.renderFilterPills('popups', pills, 'popups')}
-      <form class="p-3 bg-light rounded-4 border mb-4" onsubmit="adminPanel.savePopup(event)">
-        <div class="row g-2">
-          <div class="col-md-5"><label class="form-label small fw-bold">Popup Title *</label><input required name="title" class="form-control form-control-sm" value="${escapeHtml(editItem?.title || '')}" /></div>
-          <div class="col-md-3"><label class="form-label small fw-bold">Promo Code</label><input name="code" class="form-control form-control-sm" value="${escapeHtml(editItem?.code || '')}" /></div>
-          <div class="col-md-2">
-            <label class="form-label small fw-bold">Popup Size</label>
-            <select name="size" class="form-select form-select-sm">
-              <option value="sm" ${editItem?.size === 'sm' ? 'selected' : ''}>Small (sm)</option>
-              <option value="md" ${(!editItem || editItem.size === 'md') ? 'selected' : ''}>Medium (md)</option>
-              <option value="lg" ${editItem?.size === 'lg' ? 'selected' : ''}>Large (lg)</option>
-              <option value="xl" ${editItem?.size === 'xl' ? 'selected' : ''}>Extra Large (xl)</option>
-            </select>
-          </div>
-          <div class="col-md-2"><label class="form-label small fw-bold">Status</label><select name="active" class="form-select form-select-sm"><option value="true" ${(!editItem || editItem.active !== false) ? 'selected' : ''}>Active</option><option value="false" ${editItem?.active === false ? 'selected' : ''}>Inactive</option></select></div>
-          <div class="col-md-9"><label class="form-label small fw-bold">Popup Message</label><input required name="body" class="form-control form-control-sm" value="${escapeHtml(editItem?.body || '')}" /></div>
-          <div class="col-md-3"><label class="form-label small fw-bold">CTA Button</label><input name="ctaText" class="form-control form-control-sm" value="${escapeHtml(editItem?.ctaText || 'Shop Now')}" /></div>
-          <div class="col-12 mt-2"><button class="btn nw-btn-green btn-sm px-4">${editItem ? 'Update Popup' : 'Save Popup'}</button></div>
-        </div>
-      </form>
-      <div class="d-grid gap-2">
+      <div class="row g-3">
         ${list.map((p) => `
-          <div class="p-3 border rounded-4 bg-white d-flex justify-content-between align-items-center">
-            <div>
-              <span class="fw-bold">${escapeHtml(p.title)}</span>
-              <span class="badge bg-info text-dark ms-1">Size: ${escapeHtml(p.size || 'md')}</span>
-              <span class="badge ${p.active !== false ? 'bg-success' : 'bg-secondary'} ms-1">${p.active !== false ? 'Active' : 'Inactive'}</span>
-              <div class="small text-muted">${escapeHtml(p.body)}</div>
+          <div class="col-6 col-md-4 col-lg-3">
+            <div class="nw-compact-card h-100 d-flex flex-column">
+              ${p.image ? `<img src="${escapeHtml(p.image)}" alt="" class="nw-compact-card-img" />` : `<div class="nw-compact-card-img d-flex align-items-center justify-content-center text-muted small bg-light"><i class="bi bi-window-stack fs-3"></i></div>`}
+              <div class="p-2 flex-grow-1 small">
+                <div class="d-flex justify-content-between align-items-start gap-1">
+                  <strong class="text-truncate">${escapeHtml(p.title)}</strong>
+                  <span class="badge ${p.active !== false ? 'bg-success' : 'bg-secondary'}" style="font-size:0.62rem;">${p.active !== false ? 'Active' : 'Off'}</span>
+                </div>
+                <div class="text-muted text-truncate" style="font-size:0.74rem;">${escapeHtml(p.body || '')}</div>
+                <span class="badge bg-info-subtle text-dark mt-1" style="font-size:0.65rem;">Size: ${escapeHtml(p.size || 'md')}</span>
+              </div>
+              <div class="p-2 border-top bg-light d-flex justify-content-end gap-1">
+                <button type="button" class="btn btn-xs btn-outline-primary" onclick="adminPanel.openPopupModal('${p.id}')"><i class="bi bi-pencil"></i></button>
+                <button type="button" class="btn btn-xs btn-outline-danger" onclick="adminPanel.deleteCol('popups', '${p.id}', 'popups')"><i class="bi bi-trash"></i></button>
+              </div>
             </div>
-            <div class="d-flex gap-1">
-              <button class="btn btn-sm btn-outline-primary" onclick="adminPanel.editingIds.popups='${p.id}'; adminPanel.render('popups')"><i class="bi bi-pencil"></i></button>
-              <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteCol('popups', '${p.id}', 'popups')"><i class="bi bi-trash"></i></button>
-            </div>
-          </div>`).join('')}
+          </div>`).join('') || '<div class="col-12 text-center text-muted py-4 border rounded-4 bg-white">No popups found.</div>'}
       </div>`;
+  },
+
+  openPopupModal(id) {
+    this.editingIds.popups = id || null;
+    const item = id ? (app.data.popups || []).find((x) => x.id === id) : null;
+    const html = `
+      <div class="modal fade" id="popupFormModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+          <form class="modal-content border-0 rounded-4 overflow-hidden shadow-lg" onsubmit="adminPanel.savePopup(event)">
+            <div class="modal-header bg-success text-white">
+              <h5 class="modal-title fw-bold">${item ? 'Edit Popup' : 'Add New Popup'}</h5>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <div class="row g-3">
+                <div class="col-md-6"><label class="form-label small fw-bold">Popup Title *</label><input required name="title" class="form-control form-control-sm" value="${escapeHtml(item?.title || '')}" /></div>
+                <div class="col-md-3"><label class="form-label small fw-bold">Promo Code</label><input name="code" class="form-control form-control-sm" value="${escapeHtml(item?.code || '')}" /></div>
+                <div class="col-md-3"><label class="form-label small fw-bold">Popup Size</label><select name="size" class="form-select form-select-sm"><option value="sm" ${item?.size === 'sm' ? 'selected' : ''}>Small</option><option value="md" ${(!item || item.size === 'md') ? 'selected' : ''}>Medium</option><option value="lg" ${item?.size === 'lg' ? 'selected' : ''}>Large</option><option value="xl" ${item?.size === 'xl' ? 'selected' : ''}>Extra Large</option></select></div>
+                <div class="col-md-9"><label class="form-label small fw-bold">Popup Message *</label><input required name="body" class="form-control form-control-sm" value="${escapeHtml(item?.body || '')}" /></div>
+                <div class="col-md-3"><label class="form-label small fw-bold">Status</label><select name="active" class="form-select form-select-sm"><option value="true" ${(!item || item.active !== false) ? 'selected' : ''}>Active</option><option value="false" ${item?.active === false ? 'selected' : ''}>Inactive</option></select></div>
+                <div class="col-md-4"><label class="form-label small fw-bold">CTA Button</label><input name="ctaText" class="form-control form-control-sm" value="${escapeHtml(item?.ctaText || 'Shop Now')}" /></div>
+                <div class="col-md-4"><label class="form-label small fw-bold">Image URL</label><input id="pop-img-url" name="image" class="form-control form-control-sm" value="${escapeHtml(item?.image || '')}" /></div>
+                <div class="col-md-4"><label class="form-label small fw-bold">Upload Image</label><input type="file" accept="image/*" class="form-control form-control-sm" onchange="adminPanel.readFileToInput(event, 'pop-img-url')" /></div>
+              </div>
+            </div>
+            <div class="modal-footer bg-light">
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn nw-btn-green btn-sm fw-bold px-4">${item ? 'Update Popup' : 'Save Popup'}</button>
+            </div>
+          </form>
+        </div>
+      </div>`;
+    const modalEl = this.ensureBodyModal('popupFormModal', html);
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
   },
 
   async savePopup(e) {
     e.preventDefault();
     const f = e.target;
-    const payload = { id: this.editingIds.popups || undefined, title: f.title.value, code: f.code.value, size: f.size.value, body: f.body.value, ctaText: f.ctaText.value, active: f.active.value === 'true' };
+    const payload = { id: this.editingIds.popups || undefined, title: f.title.value, code: f.code.value, size: f.size.value, body: f.body.value, ctaText: f.ctaText.value, image: f.image.value, active: f.active.value === 'true' };
     const res = this.editingIds.popups ? await api.put('admin/popups', payload) : await api.post('admin/popups', payload);
-    if (res && res.ok) { this.editingIds.popups = null; await app.refreshBootstrap(); this.render('popups'); showToast('Popup saved!'); }
+    if (res && res.ok) {
+      this.editingIds.popups = null;
+      const m = document.getElementById('popupFormModal'); if (m) bootstrap.Modal.getOrCreateInstance(m).hide();
+      await app.refreshBootstrap(); this.render('popups'); showToast('Popup saved!', 'success');
+    } else showToast((res && res.error) || 'Failed to save popup', 'danger');
   },
 
   // ==================== 11. ORDERS LIST & 13. ADD ORDER / CUSTOM ORDER BUILDER ====================
@@ -1585,7 +1629,7 @@ const adminPanel = {
             <thead>
               <tr>
                 <th>Order ID<br/><span class="fw-normal text-white-50">Date &amp; Time</span></th>
-                <th>Customer Name<br/><span class="fw-normal text-white-50">Phone &amp; Address</span></th>
+                <th>Customer Name<br/><span class="fw-normal text-white-50">Phone, Address &amp; Source</span></th>
                 <th>Product Name<br/><span class="fw-normal text-white-50">(Color | Size)</span></th>
                 <th>Total Amount<br/><span class="fw-normal text-white-50">Total Qty</span></th>
                 <th>Payment Method<br/><span class="fw-normal text-white-50">Trans ID</span></th>
@@ -1609,6 +1653,7 @@ const adminPanel = {
                       <div class="fw-bold text-dark">${escapeHtml(o.customerName)}${this.copyBtn(`${o.customerName} | ${o.phone || ''} | ${o.address || ''}`, 'Customer Info')}</div>
                       <div class="text-primary fw-semibold text-nowrap">${escapeHtml(o.phone || 'N/A')}${o.phone ? this.copyBtn(o.phone, 'Phone') : ''}</div>
                       <div class="text-muted" style="font-size:0.75rem;">${escapeHtml(o.address || '')}${o.deliveryArea ? ' • ' + escapeHtml(o.deliveryArea) : ''}</div>
+                      <div class="mt-1"><span class="badge bg-info-subtle text-dark border" style="font-size:0.68rem;"><i class="bi bi-signpost-2 me-1"></i>${escapeHtml(o.source || (o.email ? o.customerName : 'Guest'))}</span></div>
                     </td>
                     <td style="min-width:185px;">
                       ${items.map((it) => {
@@ -1928,29 +1973,61 @@ const adminPanel = {
     const f = this.filters.incomplete;
     const pills = [
       { id: 'all', label: 'All Incomplete', count: all.length },
-      { id: 'phone', label: 'With Phone', count: all.filter((x) => x.phone).length }
+      { id: 'phone', label: 'With Phone', count: all.filter((x) => x.phone).length },
+      { id: 'items', label: 'With Products', count: all.filter((x) => Array.isArray(x.items) && x.items.length > 0).length }
     ];
-    let list = f.pill === 'phone' ? all.filter((x) => x.phone) : all;
-    if (f.search) list = list.filter((x) => (x.customerName + ' ' + x.phone).toLowerCase().includes(f.search.toLowerCase()));
+    let list = f.pill === 'phone' ? all.filter((x) => x.phone) : f.pill === 'items' ? all.filter((x) => Array.isArray(x.items) && x.items.length > 0) : all;
+    if (f.search) list = list.filter((x) => (String(x.customerName || '') + ' ' + String(x.phone || '') + ' ' + String(x.email || '') + ' ' + String(x.address || '')).toLowerCase().includes(f.search.toLowerCase()));
 
     return `
-      <div class="d-flex justify-content-between align-items-center mb-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h5 class="fw-bold mb-0"><i class="bi bi-hourglass-split text-warning me-2"></i>Incomplete Orders (${list.length})</h5>
-        <input class="form-control form-control-sm" style="width:200px;" placeholder="Search name/phone..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('incomplete', this.value, 'incomplete-orders')" />
+        <input class="form-control form-control-sm" style="width:220px;" placeholder="Search name/phone/email..." value="${escapeHtml(f.search)}" oninput="adminPanel.setFilterSearch('incomplete', this.value, 'incomplete-orders')" />
       </div>
       ${this.renderFilterPills('incomplete', pills, 'incomplete-orders')}
-      <div class="d-grid gap-2">
-        ${list.map((inc) => `
-          <div class="p-3 border rounded-4 bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <div class="small">
-              <div class="fw-bold">${escapeHtml(inc.customerName || 'Guest')} — ${escapeHtml(inc.phone || 'No Phone')}</div>
-              <div class="text-muted">${escapeHtml(inc.address || '')} (${escapeHtml(inc.deliveryArea || '')}) • Subtotal: ৳${Number(inc.subtotal || 0).toLocaleString()}</div>
-            </div>
-            <div class="d-flex gap-2">
-              <button class="btn btn-sm nw-btn-green" onclick="adminPanel.convertIncomplete('${inc.id}')"><i class="bi bi-check2-circle me-1"></i>Convert to Order</button>
-              <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteColDirect('incompleteOrders', '${inc.id}', 'incomplete-orders')"><i class="bi bi-trash"></i></button>
-            </div>
-          </div>`).join('') || '<div class="text-muted text-center py-4">No incomplete orders found.</div>'}
+      <div class="table-responsive border rounded-4 bg-white">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>ID &amp; Time</th>
+              <th>Customer Info</th>
+              <th>Products</th>
+              <th>Subtotal</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map((inc) => {
+              const items = Array.isArray(inc.items) ? inc.items : [];
+              const calcSub = items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0) || Number(inc.subtotal || 0);
+              return `
+                <tr>
+                  <td class="text-nowrap"><strong>${escapeHtml(inc.id || '')}</strong><div class="text-muted" style="font-size:0.72rem;">${inc.updatedAt ? new Date(inc.updatedAt).toLocaleString() : '—'}</div></td>
+                  <td>
+                    <div class="fw-bold">${escapeHtml(inc.customerName || 'Guest')}</div>
+                    <div class="text-primary fw-semibold">${escapeHtml(inc.phone || 'No Phone')}</div>
+                    ${inc.email ? `<div class="text-muted" style="font-size:0.74rem;">${escapeHtml(inc.email)}</div>` : ''}
+                    <div class="text-muted" style="font-size:0.74rem;">${escapeHtml(inc.address || 'No Address')} ${inc.deliveryArea ? '• ' + escapeHtml(inc.deliveryArea) : ''}</div>
+                  </td>
+                  <td>
+                    ${items.length ? items.map((it) => `
+                      <div class="d-flex align-items-center gap-2 mb-1">
+                        ${it.image ? `<img src="${escapeHtml(it.image)}" alt="" style="width:32px;height:32px;object-fit:cover;border-radius:6px;border:1px solid #e2e8f0;" />` : ''}
+                        <div>
+                          <div class="fw-semibold">${escapeHtml(it.name || 'Product')} × ${Number(it.qty || 1)}</div>
+                          <div class="text-muted" style="font-size:0.72rem;">৳${Number(it.price || 0).toLocaleString()}${it.variant ? ' • ' + escapeHtml(it.variant) : ''}</div>
+                        </div>
+                      </div>`).join('') : '<span class="text-muted">—</span>'}
+                  </td>
+                  <td class="fw-bold text-success text-nowrap">৳${calcSub.toLocaleString()}</td>
+                  <td class="text-end text-nowrap">
+                    <button class="btn btn-sm nw-btn-green me-1" onclick="adminPanel.convertIncomplete('${inc.id}')"><i class="bi bi-check2-circle me-1"></i>Convert</button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteColDirect('incompleteOrders', '${inc.id}', 'incomplete-orders')"><i class="bi bi-trash"></i></button>
+                  </td>
+                </tr>`;
+            }).join('') || '<tr><td colspan="5" class="text-muted text-center py-4">No incomplete orders found.</td></tr>'}
+          </tbody>
+        </table>
       </div>`;
   },
 
@@ -1969,33 +2046,57 @@ const adminPanel = {
     const pills = [
       { id: 'all', label: 'All', count: all.length },
       { id: 'Pending', label: 'Pending', count: all.filter((x) => x.status === 'Pending').length },
+      { id: 'Quoted', label: 'Quoted', count: all.filter((x) => x.status === 'Quoted').length },
       { id: 'Completed', label: 'Completed', count: all.filter((x) => x.status === 'Completed').length }
     ];
     let list = f.pill === 'all' ? all : all.filter((x) => x.status === f.pill);
     return `
-      <div class="d-flex justify-content-between align-items-center mb-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h5 class="fw-bold mb-0"><i class="bi bi-stars text-success me-2"></i>Custom Orders (${list.length})</h5>
         <button class="btn nw-btn-orange btn-sm" onclick="adminPanel.orderBuilder={search:'',items:[],discount:0,deliveryFee:90,isCustom:true}; adminPanel.render('add-custom-order')">+ Create Custom Order</button>
       </div>
       ${this.renderFilterPills('customOrders', pills, 'custom-orders')}
-      <div class="d-grid gap-2">
-        ${list.map((c) => `
-          <div class="p-3 border rounded-4 bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <div class="small">
-              <strong>${escapeHtml(c.id)}</strong> — ${escapeHtml(c.customerName)} (${escapeHtml(c.phone)})
-              <div class="text-muted">${escapeHtml(c.details)}</div>
-            </div>
-            <div class="d-flex gap-2">
-              <select class="form-select form-select-sm w-auto" onchange="api.put('admin/customOrders',{id:'${c.id}',status:this.value}).then(()=>adminPanel.render('custom-orders'))">
-                ${['Pending', 'Quoted', 'Completed'].map((s) => `<option value="${s}" ${c.status === s ? 'selected' : ''}>${s}</option>`).join('')}
-              </select>
-              <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteColDirect('customOrders', '${c.id}', 'custom-orders')"><i class="bi bi-trash"></i></button>
-            </div>
-          </div>`).join('') || '<div class="text-muted text-center py-4">No custom orders yet.</div>'}
+      <div class="table-responsive border rounded-4 bg-white">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>ID &amp; Date</th>
+              <th>Customer Info</th>
+              <th>Product Info &amp; Details</th>
+              <th>Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map((c) => `
+              <tr>
+                <td class="text-nowrap"><strong>${escapeHtml(c.id)}</strong><div class="text-muted" style="font-size:0.72rem;">${c.createdAt ? new Date(c.createdAt).toLocaleString() : '—'}</div></td>
+                <td>
+                  <div class="fw-bold">${escapeHtml(c.customerName || '—')}</div>
+                  <div class="text-primary fw-semibold">${escapeHtml(c.phone || '—')}</div>
+                  ${c.email ? `<div class="text-muted" style="font-size:0.74rem;">${escapeHtml(c.email)}</div>` : ''}
+                  ${c.address ? `<div class="text-muted" style="font-size:0.74rem;">${escapeHtml(c.address)}</div>` : ''}
+                </td>
+                <td>
+                  ${c.productName ? `<div class="fw-semibold text-dark">${escapeHtml(c.productName)} ${c.quantity ? `(×${Number(c.quantity)})` : ''} ${c.price ? `• ৳${Number(c.price).toLocaleString()}` : ''}</div>` : ''}
+                  ${c.productLink ? `<div><a href="${escapeHtml(c.productLink)}" target="_blank" rel="noopener" class="small text-decoration-none"><i class="bi bi-link-45deg"></i>Product Link</a></div>` : ''}
+                  <div class="text-muted mt-1">${escapeHtml(c.details || '—')}</div>
+                </td>
+                <td>
+                  <select class="form-select form-select-sm w-auto" onchange="api.put('admin/customOrders',{id:'${c.id}',status:this.value}).then(()=>{showToast('Status updated'); adminPanel.render('custom-orders');})">
+                    ${['Pending', 'Quoted', 'Completed'].map((s) => `<option value="${s}" ${c.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                  </select>
+                </td>
+                <td class="text-end">
+                  <button class="btn btn-sm btn-outline-danger" onclick="adminPanel.deleteColDirect('customOrders', '${c.id}', 'custom-orders')"><i class="bi bi-trash"></i></button>
+                </td>
+              </tr>`).join('') || '<tr><td colspan="5" class="text-muted text-center py-4">No custom orders yet.</td></tr>'}
+          </tbody>
+        </table>
       </div>`;
   },
 
-  // ==================== 14. CUSTOMERS LIST (EDIT / DELETE / BLOCK) ====================
+  // ==================== 14. CUSTOMERS LIST (TABULAR WITH FRAUD CHECK %) ====================
   tabCustomers() {
     const all = this.overview.customers || [];
     const f = this.filters.customers;
@@ -2041,38 +2142,51 @@ const adminPanel = {
           </div>
         </form>` : ''}
 
-      <div class="d-grid gap-2">
-        ${list.map((c) => {
-          const blocked = isBlocked(c);
-          const initials = (c.name || 'U').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
-          return `
-            <div class="nw-admin-card p-3 nw-admin-reveal">
-              <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-                <div class="d-flex align-items-center gap-3">
-                  <div class="nw-avatar-circle ${blocked ? 'is-blocked' : ''}">${escapeHtml(initials)}</div>
-                  <div>
-                    <div class="d-flex align-items-center gap-2 flex-wrap">
-                      <span class="fw-bold text-dark">${escapeHtml(c.name)}</span>
-                      <span class="badge ${blocked ? 'nw-st-cancelled' : 'nw-st-delivered'}">${blocked ? 'Blocked' : 'Active'}</span>
-                      <code class="small text-muted">${escapeHtml(c.id)}</code>
-                    </div>
-                    <div class="small text-muted mt-1">
-                      <i class="bi bi-telephone me-1"></i>${escapeHtml(c.phone || 'N/A')} &bull;
-                      <i class="bi bi-envelope ms-1 me-1"></i>${escapeHtml(c.email || 'N/A')}
-                    </div>
-                    <div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>${escapeHtml(c.address || 'No address saved')}</div>
-                  </div>
-                </div>
-                <div class="d-flex flex-wrap gap-1">
-                  <button class="btn btn-sm btn-outline-primary" title="Edit Customer" onclick="adminPanel.editingIds.customers='${c.id}'; adminPanel.render('customers')"><i class="bi bi-pencil me-1"></i>Edit</button>
-                  <button class="btn btn-sm ${blocked ? 'btn-outline-success' : 'btn-outline-warning'}" onclick="adminPanel.toggleBlockCustomer('${c.id}', ${!blocked})">
-                    <i class="bi ${blocked ? 'bi-unlock' : 'bi-slash-circle'} me-1"></i>${blocked ? 'Unblock' : 'Block'}
-                  </button>
-                  <button class="btn btn-sm btn-outline-danger" title="Delete Customer" onclick="adminPanel.deleteColDirect('customers', '${c.id}', 'customers')"><i class="bi bi-trash"></i></button>
-                </div>
-              </div>
-            </div>`;
-        }).join('') || '<div class="text-center text-muted py-4">No customers found.</div>'}
+      <div class="table-responsive border rounded-4 bg-white">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Customer</th>
+              <th>Phone</th>
+              <th>Email</th>
+              <th>Address</th>
+              <th>Orders</th>
+              <th>Fraud Check</th>
+              <th>Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map((c) => {
+              const blocked = isBlocked(c);
+              const custOrders = (this.overview.orders || []).filter((o) =>
+                (c.phone && o.phone && String(o.phone).replace(/\D/g,'') === String(c.phone).replace(/\D/g,'')) ||
+                (c.email && o.email && String(o.email).toLowerCase() === String(c.email).toLowerCase())
+              );
+              const bad = custOrders.filter((o) => ['cancelled', 'returned'].includes(String(o.status || '').toLowerCase())).length;
+              const pct = custOrders.length ? Math.round((bad / custOrders.length) * 100) : 0;
+              const fCls = pct >= 50 ? 'bg-danger' : pct >= 25 ? 'bg-warning text-dark' : 'bg-success';
+              return `
+                <tr>
+                  <td>
+                    <div class="fw-bold">${escapeHtml(c.name || '—')}</div>
+                    <small class="text-muted">${escapeHtml(c.id || '')}</small>
+                  </td>
+                  <td class="text-nowrap">${escapeHtml(c.phone || '—')}</td>
+                  <td>${escapeHtml(c.email || '—')}</td>
+                  <td style="max-width:200px;">${escapeHtml(c.address || '—')}</td>
+                  <td class="fw-bold">${custOrders.length}</td>
+                  <td><span class="badge ${fCls}">${pct}% Risk</span></td>
+                  <td><span class="badge ${blocked ? 'bg-danger' : 'bg-success'}">${blocked ? 'Blocked' : 'Active'}</span></td>
+                  <td class="text-end text-nowrap">
+                    <button class="btn btn-sm btn-outline-primary py-0 me-1" onclick="adminPanel.editingIds.customers='${c.id}'; adminPanel.render('customers')"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm ${blocked ? 'btn-outline-success' : 'btn-outline-warning'} py-0 me-1" onclick="api.put('admin/customers',{id:'${c.id}',status:'${blocked ? 'Active' : 'Blocked'}'}).then(()=>{showToast('Updated customer status'); adminPanel.render('customers', true);})">${blocked ? 'Unblock' : 'Block'}</button>
+                    <button class="btn btn-sm btn-outline-danger py-0" onclick="adminPanel.deleteColDirect('customers','${c.id}','customers')"><i class="bi bi-trash"></i></button>
+                  </td>
+                </tr>`;
+            }).join('') || '<tr><td colspan="8" class="text-muted text-center py-4">No customers found.</td></tr>'}
+          </tbody>
+        </table>
       </div>`;
   },
 
@@ -2118,10 +2232,15 @@ const adminPanel = {
     const all = this.overview.orders || [];
     const now = Date.now();
     const p = this.reportState.period;
+    const rq = String(this.reportState.search || '').trim().toLowerCase();
+    const rStatus = String(this.reportState.status || 'all').toLowerCase();
     let filtered = all;
     if (p === 'daily') filtered = all.filter((o) => now - new Date(o.createdAt).getTime() <= 86400000);
     else if (p === 'weekly') filtered = all.filter((o) => now - new Date(o.createdAt).getTime() <= 86400000 * 7);
     else if (p === 'monthly') filtered = all.filter((o) => now - new Date(o.createdAt).getTime() <= 86400000 * 30);
+    const periodRows = [...filtered];
+    if (rStatus !== 'all') filtered = filtered.filter((o) => String(o.status || '').toLowerCase() === rStatus);
+    if (rq) filtered = filtered.filter((o) => (String(o.id || '') + ' ' + String(o.customerName || '') + ' ' + String(o.phone || '')).toLowerCase().includes(rq));
 
     const perPage = 60;
     const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
@@ -2139,8 +2258,18 @@ const adminPanel = {
             <option value="weekly" ${p === 'weekly' ? 'selected' : ''}>Weekly (7d)</option>
             <option value="monthly" ${p === 'monthly' ? 'selected' : ''}>Monthly (30d)</option>
           </select>
+          <input class="form-control form-control-sm" style="width:180px;" placeholder="Search ID / Name / Phone..." value="${escapeHtml(this.reportState.search || '')}" oninput="adminPanel.reportState.search=this.value; adminPanel.reportState.page=1; adminPanel.render('reports')" />
           <button class="btn nw-btn-orange btn-sm" onclick="adminPanel.printReportOnly()"><i class="bi bi-printer me-1"></i>Print Report List</button>
         </div>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mb-3 no-print">
+        ${[
+          { id: 'all', label: 'All', count: periodRows.length },
+          { id: 'pending', label: 'Pending', count: periodRows.filter((o) => String(o.status||'').toLowerCase()==='pending').length },
+          { id: 'confirmed', label: 'Confirmed', count: periodRows.filter((o) => String(o.status||'').toLowerCase()==='confirmed').length },
+          { id: 'delivered', label: 'Delivered', count: periodRows.filter((o) => String(o.status||'').toLowerCase()==='delivered').length },
+          { id: 'cancelled', label: 'Cancelled', count: periodRows.filter((o) => String(o.status||'').toLowerCase()==='cancelled').length }
+        ].map((cp) => `<button type="button" class="nw-counter-pill ${rStatus === cp.id ? 'active' : ''}" onclick="adminPanel.reportState.status='${cp.id}'; adminPanel.reportState.page=1; adminPanel.render('reports')">${cp.label}<span class="nw-digit-count">${cp.count}</span></button>`).join('')}
       </div>
 
       <div id="admin-report-print-area" class="border rounded-4 p-3 bg-white">
@@ -2386,22 +2515,74 @@ const adminPanel = {
   tabCoupons() {
     const all = app.data.vouchers || [];
     return `
-      <h5 class="fw-bold mb-3"><i class="bi bi-ticket-perforated text-success me-2"></i>Offers &amp; Coupons</h5>
-      <form class="row g-2 p-3 bg-light rounded-4 border mb-3" onsubmit="adminPanel.saveCoupon(event)">
-        <div class="col-md-3"><input required name="code" class="form-control form-control-sm" placeholder="Code (e.g. SAVE20)" /></div>
-        <div class="col-md-3"><input required name="title" class="form-control form-control-sm" placeholder="Title" /></div>
-        <div class="col-md-2"><select name="type" class="form-select form-select-sm"><option value="percent">%</option><option value="fixed">৳</option></select></div>
-        <div class="col-md-2"><input required type="number" name="value" class="form-control form-control-sm" placeholder="Value" /></div>
-        <div class="col-md-2"><button class="btn nw-btn-green btn-sm w-100">Add</button></div>
-      </form>
-      <div class="d-grid gap-2">${all.map((v) => `<div class="p-2 border rounded-3 d-flex justify-content-between small bg-white"><span><strong>${escapeHtml(v.code)}</strong> — ${escapeHtml(v.title)}</span><button class="btn btn-xs btn-outline-danger" onclick="adminPanel.deleteCol('vouchers','${v.id}','coupon-settings')">Delete</button></div>`).join('')}</div>`;
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-ticket-perforated text-success me-2"></i>Offers &amp; Coupons (${all.length})</h5>
+        <button type="button" class="btn nw-btn-orange btn-sm fw-bold px-3" onclick="adminPanel.openCouponModal(null)"><i class="bi bi-plus-circle me-1"></i>Add Offer / Coupon</button>
+      </div>
+      <div class="row g-3">
+        ${all.map((v) => `
+          <div class="col-6 col-md-4 col-lg-3">
+            <div class="nw-compact-card h-100 d-flex flex-column">
+              ${v.image ? `<img src="${escapeHtml(v.image)}" alt="" class="nw-compact-card-img" />` : `<div class="nw-compact-card-img d-flex flex-column align-items-center justify-content-center text-success bg-success-subtle"><div class="fw-bold fs-4">${v.type === 'percent' ? `${v.value}%` : `৳${v.value}`}</div><small class="fw-semibold">OFF</small></div>`}
+              <div class="p-2 flex-grow-1 small">
+                <div class="d-flex justify-content-between align-items-center">
+                  <strong class="text-success">${escapeHtml(v.code)}</strong>
+                  <span class="badge ${v.active !== false ? 'bg-success' : 'bg-secondary'}" style="font-size:0.62rem;">${v.active !== false ? 'Active' : 'Off'}</span>
+                </div>
+                <div class="text-muted text-truncate" style="font-size:0.74rem;">${escapeHtml(v.title || '')}</div>
+              </div>
+              <div class="p-2 border-top bg-light d-flex justify-content-end gap-1">
+                <button type="button" class="btn btn-xs btn-outline-primary" onclick="adminPanel.openCouponModal('${v.id}')"><i class="bi bi-pencil"></i></button>
+                <button type="button" class="btn btn-xs btn-outline-danger" onclick="adminPanel.deleteCol('vouchers','${v.id}','coupon-settings')"><i class="bi bi-trash"></i></button>
+              </div>
+            </div>
+          </div>`).join('') || '<div class="col-12 text-center text-muted py-4 border rounded-4 bg-white">No offers or coupons found.</div>'}
+      </div>`;
+  },
+
+  openCouponModal(id) {
+    this.editingIds.vouchers = id || null;
+    const item = id ? (app.data.vouchers || []).find((x) => x.id === id) : null;
+    const html = `
+      <div class="modal fade" id="couponFormModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+          <form class="modal-content border-0 rounded-4 overflow-hidden shadow-lg" onsubmit="adminPanel.saveCoupon(event)">
+            <div class="modal-header bg-success text-white">
+              <h5 class="modal-title fw-bold">${item ? 'Edit Offer / Coupon' : 'Add Offer / Coupon'}</h5>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <div class="row g-3">
+                <div class="col-6"><label class="form-label small fw-bold">Coupon Code *</label><input required name="code" class="form-control form-control-sm text-uppercase" value="${escapeHtml(item?.code || '')}" /></div>
+                <div class="col-6"><label class="form-label small fw-bold">Title *</label><input required name="title" class="form-control form-control-sm" value="${escapeHtml(item?.title || '')}" /></div>
+                <div class="col-4"><label class="form-label small fw-bold">Type</label><select name="type" class="form-select form-select-sm"><option value="percent" ${(!item || item.type === 'percent') ? 'selected' : ''}>Percent (%)</option><option value="fixed" ${item?.type === 'fixed' ? 'selected' : ''}>Fixed (৳)</option></select></div>
+                <div class="col-4"><label class="form-label small fw-bold">Value *</label><input required type="number" name="value" class="form-control form-control-sm" value="${escapeHtml(item?.value ?? '')}" /></div>
+                <div class="col-4"><label class="form-label small fw-bold">Min Order (৳)</label><input type="number" name="minOrder" class="form-control form-control-sm" value="${escapeHtml(item?.minOrder ?? 0)}" /></div>
+                <div class="col-6"><label class="form-label small fw-bold">Image URL</label><input id="cp-img-url" name="image" class="form-control form-control-sm" value="${escapeHtml(item?.image || '')}" /></div>
+                <div class="col-6"><label class="form-label small fw-bold">Upload Image</label><input type="file" accept="image/*" class="form-control form-control-sm" onchange="adminPanel.readFileToInput(event, 'cp-img-url')" /></div>
+              </div>
+            </div>
+            <div class="modal-footer bg-light">
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn nw-btn-green btn-sm fw-bold px-4">${item ? 'Update Offer' : 'Save Offer'}</button>
+            </div>
+          </form>
+        </div>
+      </div>`;
+    const modalEl = this.ensureBodyModal('couponFormModal', html);
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
   },
 
   async saveCoupon(e) {
     e.preventDefault();
     const f = e.target;
-    const res = await api.post('admin/vouchers', { code: f.code.value.toUpperCase(), title: f.title.value, type: f.type.value, value: Number(f.value.value), minOrder: 0, expires: '2027-12-31', active: true });
-    if (res && res.ok) { await app.refreshBootstrap(); this.render('coupon-settings'); showToast('Voucher created!'); }
+    const payload = { id: this.editingIds.vouchers || undefined, code: f.code.value.trim().toUpperCase(), title: f.title.value.trim(), type: f.type.value, value: Number(f.value.value), minOrder: Number(f.minOrder.value || 0), image: f.image.value.trim(), expires: '2027-12-31', active: true };
+    const res = this.editingIds.vouchers ? await api.put('admin/vouchers', payload) : await api.post('admin/vouchers', payload);
+    if (res && res.ok) {
+      this.editingIds.vouchers = null;
+      const m = document.getElementById('couponFormModal'); if (m) bootstrap.Modal.getOrCreateInstance(m).hide();
+      await app.refreshBootstrap(); this.render('coupon-settings'); showToast('Voucher saved!', 'success');
+    } else showToast((res && res.error) || 'Failed to save voucher', 'danger');
   },
 
   tabReviews() {
@@ -2561,26 +2742,42 @@ const adminPanel = {
 
   tabBlocking(mode = 'number') {
     const colMap = {
-      number: { key: 'blockedNumbers', title: 'Number Block List', icon: 'bi-telephone-x', placeholder: '01XXXXXXXXX', field: 'phone', label: 'Phone Number' },
-      ip: { key: 'blockedIps', title: 'IP Block List', icon: 'bi-router', placeholder: '192.168.1.1', field: 'ip', label: 'IP Address' },
-      old: { key: 'oldBlocks', title: 'Old Block List (Archive)', icon: 'bi-archive', placeholder: 'Phone or IP', field: 'value', label: 'Blocked Entry' }
+      number: { key: 'blockedNumbers', title: 'Number Block List', icon: 'bi-telephone-x', placeholder: '01XXXXXXXXX', field: 'phone', label: 'Phone Number', tab: 'number-block' },
+      ip: { key: 'blockedIps', title: 'IP Block List', icon: 'bi-router', placeholder: '192.168.1.1', field: 'ip', label: 'IP Address', tab: 'ip-block' },
+      old: { key: 'oldBlocks', title: 'Old Block List (Archive)', icon: 'bi-archive', placeholder: 'Phone or IP', field: 'value', label: 'Blocked Entry', tab: 'old-block-list' }
     };
     const cfg = colMap[mode] || colMap.number;
-    const list = this.overview[cfg.key] || [];
+    const rawList = this.overview[cfg.key] || [];
+    this.blockFilter = this.blockFilter || { search: '', pill: 'all' };
+    const bf = this.blockFilter;
+    const list = rawList.filter((b) => {
+      if (bf.pill === 'active' && b.active === false) return false;
+      if (bf.pill === 'inactive' && b.active !== false) return false;
+      if (bf.search) {
+        const hay = String(b[cfg.field] || b.phone || b.ip || b.value || '') + ' ' + String(b.reason || '');
+        if (!hay.toLowerCase().includes(bf.search.toLowerCase())) return false;
+      }
+      return true;
+    });
     return `
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div>
-          <h5 class="fw-bold mb-0"><i class="bi ${cfg.icon} text-danger me-2"></i>${cfg.title} (${list.length})</h5>
-          <small class="text-muted">Manage blocked entries — blocked numbers/IPs cannot place new orders</small>
-        </div>
+        <h5 class="fw-bold mb-0"><i class="bi ${cfg.icon} text-danger me-2"></i>${cfg.title} (${list.length})</h5>
+        <input class="form-control form-control-sm" style="width:220px;" placeholder="Search ${cfg.label} or reason..." value="${escapeHtml(bf.search)}" oninput="adminPanel.blockFilter.search=this.value; adminPanel.render('${cfg.tab}')" />
+      </div>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        ${[
+          { id: 'all', label: 'All', count: rawList.length },
+          { id: 'active', label: 'Blocked', count: rawList.filter((x) => x.active !== false).length },
+          { id: 'inactive', label: 'Inactive', count: rawList.filter((x) => x.active === false).length }
+        ].map((p) => `<button type="button" class="nw-counter-pill ${bf.pill === p.id ? 'active' : ''}" onclick="adminPanel.blockFilter.pill='${p.id}'; adminPanel.render('${cfg.tab}')">${p.label}<span class="nw-digit-count">${p.count}</span></button>`).join('')}
       </div>
       <form class="p-3 bg-light rounded-4 border mb-4 row g-2" onsubmit="adminPanel.saveBlockEntry(event, '${cfg.key}', '${cfg.field}', '${mode}')">
         <div class="col-md-4"><input required name="val" class="form-control form-control-sm" placeholder="${cfg.placeholder}" /></div>
         <div class="col-md-6"><input name="reason" class="form-control form-control-sm" placeholder="Reason (optional)" /></div>
         <div class="col-md-2"><button class="btn btn-danger btn-sm w-100"><i class="bi bi-shield-x me-1"></i>Block</button></div>
       </form>
-      <div class="table-responsive">
-        <table class="table table-hover small align-middle">
+      <div class="table-responsive border rounded-4 bg-white">
+        <table class="table table-hover small align-middle mb-0">
           <thead class="table-light"><tr><th>${cfg.label}</th><th>Reason</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>
             ${list.map((b) => {
@@ -2637,36 +2834,53 @@ const adminPanel = {
       if (st === 'delivered') byPhone[p].delivered++;
       if (!byPhone[p].ip && o.clientIp) byPhone[p].ip = o.clientIp;
     });
-    const rows = Object.values(byPhone).sort((a, b) => (b.cancelled + b.returned) - (a.cancelled + a.returned) || b.total - a.total);
+    const allRows = Object.values(byPhone).map((r) => {
+      const bad = r.cancelled + r.returned;
+      const ratio = r.total ? Math.round((bad / r.total) * 100) : 0;
+      return { ...r, ratio, risk: ratio >= 50 ? 'high' : ratio >= 25 ? 'medium' : 'low' };
+    }).sort((a, b) => (b.cancelled + b.returned) - (a.cancelled + a.returned) || b.total - a.total);
+    this.fraudState = this.fraudState || { pill: 'all', search: '' };
+    const fs = this.fraudState;
+    const list = allRows.filter((r) => {
+      if (fs.pill !== 'all' && r.risk !== fs.pill) return false;
+      if (fs.search && !(String(r.name || '') + ' ' + String(r.phone || '') + ' ' + String(r.ip || '')).toLowerCase().includes(fs.search.toLowerCase())) return false;
+      return true;
+    });
     return `
-      <div class="mb-3">
-        <h5 class="fw-bold mb-0"><i class="bi bi-shield-exclamation text-warning me-2"></i>Fraud Check Summary</h5>
-        <small class="text-muted">Live order history &amp; risk ratio computed from all store orders</small>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-shield-exclamation text-warning me-2"></i>Fraud Check Summary (${list.length})</h5>
+        <input class="form-control form-control-sm" style="width:220px;" placeholder="Search name, phone, IP..." value="${escapeHtml(fs.search)}" oninput="adminPanel.fraudState.search=this.value; adminPanel.render('fraud-check')" />
       </div>
-      <div class="table-responsive">
-        <table class="table table-hover small align-middle">
-          <thead class="table-light"><tr><th>Customer</th><th>Phone</th><th>IP</th><th>Total Orders</th><th>Delivered</th><th>Cancelled</th><th>Returned</th><th>Risk</th><th>Action</th></tr></thead>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        ${[
+          { id: 'all', label: 'All', count: allRows.length },
+          { id: 'high', label: 'High Risk', count: allRows.filter((x) => x.risk === 'high').length },
+          { id: 'medium', label: 'Medium Risk', count: allRows.filter((x) => x.risk === 'medium').length },
+          { id: 'low', label: 'Low Risk', count: allRows.filter((x) => x.risk === 'low').length }
+        ].map((p) => `<button type="button" class="nw-counter-pill ${fs.pill === p.id ? 'active' : ''}" onclick="adminPanel.fraudState.pill='${p.id}'; adminPanel.render('fraud-check')">${p.label}<span class="nw-digit-count">${p.count}</span></button>`).join('')}
+      </div>
+      <div class="table-responsive border rounded-4 bg-white">
+        <table class="table table-hover small align-middle mb-0">
+          <thead class="table-light"><tr><th>Customer</th><th>Phone</th><th>IP</th><th>Total</th><th>Delivered</th><th>Cancelled</th><th>Returned</th><th>Risk</th><th>Action</th></tr></thead>
           <tbody>
-            ${rows.map((r) => {
-              const bad = r.cancelled + r.returned;
-              const ratio = r.total ? Math.round((bad / r.total) * 100) : 0;
-              const riskCls = ratio >= 50 ? 'bg-danger' : ratio >= 25 ? 'bg-warning text-dark' : 'bg-success';
-              const riskLbl = ratio >= 50 ? 'High' : ratio >= 25 ? 'Medium' : 'Low';
+            ${list.map((r) => {
+              const riskCls = r.risk === 'high' ? 'bg-danger' : r.risk === 'medium' ? 'bg-warning text-dark' : 'bg-success';
+              const riskLbl = r.risk === 'high' ? 'High' : r.risk === 'medium' ? 'Medium' : 'Low';
               return `
                 <tr>
                   <td class="fw-bold">${escapeHtml(r.name || '—')}</td>
                   <td class="text-nowrap">${escapeHtml(r.phone)}${this.copyBtn(r.phone, 'Phone')}</td>
-                  <td class="text-nowrap">${r.ip ? `<code>${escapeHtml(r.ip)}</code>${this.copyBtn(r.ip, 'IP')}` : '—'}</td>
+                  <td class="text-nowrap">${r.ip ? `<code>${escapeHtml(r.ip)}</code>` : '—'}</td>
                   <td>${r.total}</td>
                   <td class="text-success fw-bold">${r.delivered}</td>
                   <td class="text-danger fw-bold">${r.cancelled}</td>
                   <td class="text-warning fw-bold">${r.returned}</td>
-                  <td><span class="badge ${riskCls}">${riskLbl} (${ratio}%)</span></td>
+                  <td><span class="badge ${riskCls}">${riskLbl} (${r.ratio}%)</span></td>
                   <td class="text-nowrap">
-                    <button class="btn btn-sm btn-outline-danger py-0" onclick="api.post('admin/blockedNumbers',{phone:'${escapeHtml(r.phone).replace(/'/g, '&#39;')}',reason:'Fraud Check (${riskLbl})',active:true,createdAt:new Date().toISOString()}).then(()=>{showToast('Number blocked'); adminPanel.render('number-block',true);})">Block</button>
+                    <button class="btn btn-sm btn-outline-danger py-0" onclick="api.post('admin/blockedNumbers',{phone:'${escapeHtml(r.phone).replace(/'/g, '&#39;')}',reason:'Fraud Check (${riskLbl})',active:true,createdAt:new Date().toISOString()}).then(()=>{showToast('Number blocked','success'); adminPanel.render('number-block',true);})">Block</button>
                   </td>
                 </tr>`;
-            }).join('') || '<tr><td colspan="9" class="text-center text-muted py-4">No order history to analyze yet.</td></tr>'}
+            }).join('') || '<tr><td colspan="9" class="text-center text-muted py-4">No matching records.</td></tr>'}
           </tbody>
         </table>
       </div>`;
@@ -2758,7 +2972,7 @@ const adminPanel = {
         ${list.length ? list.map((ad) => `
           <div class="col-md-6 col-lg-4">
             <div class="border rounded-4 bg-white overflow-hidden h-100 d-flex flex-column shadow-sm">
-              ${ad.image ? `<img src="${escapeHtml(ad.image)}" alt="" style="width:100%;height:145px;object-fit:cover;" />` : `<div style="height:105px;background:${escapeHtml(ad.bg || '#f1f5f9')};" class="d-flex align-items-center justify-content-center text-muted small">No Image</div>`}
+              ${ad.videoUrl ? `<div style="height:125px;background:#0f172a;" class="d-flex flex-column align-items-center justify-content-center text-white small"><i class="bi bi-play-circle-fill fs-2 text-warning"></i><span>Video Ad</span></div>` : (ad.image ? `<img src="${escapeHtml(ad.image)}" alt="" style="width:100%;height:125px;object-fit:cover;" />` : `<div style="height:105px;background:${escapeHtml(ad.bg || '#f1f5f9')};" class="d-flex align-items-center justify-content-center text-muted small">No Media</div>`)}
               <div class="p-3 flex-grow-1">
                 <div class="d-flex justify-content-between align-items-start gap-2">
                   <strong class="small">${escapeHtml(ad.title || '')}</strong>
@@ -2795,6 +3009,7 @@ const adminPanel = {
                 <div class="col-md-6"><label class="form-label small fw-bold mb-1">লিংক (Target URL)</label><input name="link" class="form-control form-control-sm" value="${escapeHtml(item?.link || '')}" /></div>
                 <div class="col-md-6"><label class="form-label small fw-bold mb-1">ছবির লিংক (Image URL)</label><input id="ad-img-url" name="image" class="form-control form-control-sm" value="${escapeHtml(item?.image || '')}" /></div>
                 <div class="col-md-6"><label class="form-label small fw-bold mb-1">অথবা ছবি আপলোড</label><input type="file" accept="image/*" class="form-control form-control-sm" onchange="adminPanel.readFileToInput(event, 'ad-img-url')" /></div>
+                <div class="col-12"><label class="form-label small fw-bold mb-1">ভিডিও লিংক (YouTube / MP4 Link — ঐচ্ছিক)</label><input name="videoUrl" class="form-control form-control-sm" placeholder="https://..." value="${escapeHtml(item?.videoUrl || '')}" /></div>
                 <div class="col-md-6"><label class="form-label small fw-bold mb-1">ব্যাকগ্রাউন্ড কালার / গ্রেডিয়েন্ট</label><input name="bg" class="form-control form-control-sm" value="${escapeHtml(item?.bg || '')}" /></div>
                 <div class="col-md-6">
                   <label class="form-label small fw-bold mb-1">স্ট্যাটাস</label>
@@ -2837,6 +3052,7 @@ const adminPanel = {
       badge: f.badge.value.trim(),
       link: f.link.value.trim(),
       image: f.image.value.trim(),
+      videoUrl: f.videoUrl ? f.videoUrl.value.trim() : '',
       bg: f.bg.value.trim(),
       active: f.active.value === 'true'
     };
@@ -3167,24 +3383,32 @@ const adminPanel = {
   // ==================== ADMIN LIVE SUPPORT ====================
   tabLiveSupport() {
     setTimeout(() => this.loadSupportConversations(), 50);
+    if (this._supportTimer) clearInterval(this._supportTimer);
+    this._supportTimer = setInterval(() => {
+      if (document.getElementById('adm-ls-list')) this.loadSupportConversations();
+      else { clearInterval(this._supportTimer); this._supportTimer = null; }
+    }, 5000);
     return `
       <div class="d-flex justify-content-between align-items-center mb-3">
         <h5 class="fw-bold mb-0"><i class="bi bi-chat-dots-fill text-success me-2"></i>Live Support Messages</h5>
-        <button class="btn btn-sm btn-outline-success" onclick="adminPanel.loadSupportConversations()"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+        <div class="d-flex gap-2 align-items-center">
+          <span class="badge bg-success-subtle text-success"><i class="bi bi-broadcast me-1"></i>Live</span>
+          <button class="btn btn-sm btn-outline-success" onclick="adminPanel.loadSupportConversations()"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+        </div>
       </div>
       <div class="row g-3">
         <div class="col-md-4">
           <div class="border rounded-4 bg-white overflow-hidden" style="min-height:460px;">
-            <div class="p-2 bg-light border-bottom fw-bold small">Conversations</div>
+            <div class="p-2 bg-light border-bottom fw-bold small">Conversations (Latest Top)</div>
             <div id="adm-ls-list" class="list-group list-group-flush"></div>
           </div>
         </div>
         <div class="col-md-8">
           <div class="border rounded-4 bg-white d-flex flex-column" style="height:460px;">
-            <div id="adm-ls-head" class="p-2 px-3 bg-light border-bottom small fw-bold">একটি কথোপকথন নির্বাচন করুন</div>
+            <div id="adm-ls-head" class="p-2 px-3 bg-light border-bottom small fw-bold d-flex flex-wrap justify-content-between align-items-center gap-2">একটি কথোপকথন নির্বাচন করুন</div>
             <div id="adm-ls-msgs" class="flex-grow-1 p-3 overflow-auto d-flex flex-column gap-2" style="background:#f8fafc;"></div>
             <form class="p-2 border-top d-flex gap-2" onsubmit="adminPanel.sendAdminSupportReply(event)">
-              <input id="adm-ls-img" class="form-control form-control-sm" style="max-width:170px;" placeholder="Image URL (optional)" />
+              <input id="adm-ls-img" class="form-control form-control-sm" style="max-width:160px;" placeholder="Image URL (optional)" />
               <input id="adm-ls-reply" class="form-control form-control-sm" placeholder="উত্তর লিখুন..." />
               <button type="submit" class="btn nw-btn-green btn-sm fw-bold px-3">Send</button>
             </form>
@@ -3196,18 +3420,20 @@ const adminPanel = {
   async loadSupportConversations() {
     const res = await api.get('admin/support/conversations');
     if (!res || !res.ok) return;
-    this.supportConversations = res.conversations || [];
+    this.supportConversations = (res.conversations || []).sort((a, b) => (b.lastMessageAt || '').localeCompare(a.lastMessageAt || ''));
     const listEl = document.getElementById('adm-ls-list');
     if (!listEl) return;
     if (!this.supportConversations.length) {
       listEl.innerHTML = `<div class="p-3 text-muted small text-center">কোনো মেসেজ নেই।</div>`;
       return;
     }
-    if (!this.supportActiveEmail) this.supportActiveEmail = this.supportConversations[0].customerEmail;
+    if (!this.supportActiveEmail || !this.supportConversations.some((c) => c.customerEmail === this.supportActiveEmail)) {
+      this.supportActiveEmail = this.supportConversations[0].customerEmail;
+    }
     listEl.innerHTML = this.supportConversations.map((c) => `
       <button type="button" class="list-group-item list-group-item-action ${c.customerEmail === this.supportActiveEmail ? 'active' : ''}" onclick="adminPanel.selectSupportConv('${escapeHtml(c.customerEmail)}')">
         <div class="d-flex justify-content-between align-items-center">
-          <strong class="small text-truncate">${escapeHtml(c.customerName)}</strong>
+          <strong class="small text-truncate">${escapeHtml(c.customerName)} ${c.blocked ? '<span class="badge bg-danger ms-1">Blocked</span>' : ''}</strong>
           ${c.unreadCount ? `<span class="badge bg-danger rounded-pill">${c.unreadCount}</span>` : ''}
         </div>
         <div class="small opacity-75 text-truncate">${escapeHtml(c.customerEmail)}</div>
@@ -3220,6 +3446,28 @@ const adminPanel = {
     this.loadSupportConversations();
   },
 
+  async deleteSupportMsg(id) {
+    if (!confirm('এই মেসেজটি ডিলিট করবেন?')) return;
+    const res = await api.del('admin/support/message?id=' + encodeURIComponent(id), { id });
+    if (res && res.ok) { showToast('মেসেজ ডিলিট হয়েছে!', 'success'); this.loadSupportConversations(); }
+    else showToast('ডিলিট করতে সমস্যা হয়েছে।', 'danger');
+  },
+
+  async deleteSupportConv(email) {
+    if (!confirm('এই কাস্টমারের সম্পূর্ণ চ্যাট হিস্ট্রি ডিলিট করবেন?')) return;
+    const res = await api.del('admin/support/conversation?email=' + encodeURIComponent(email), { customerEmail: email });
+    if (res && res.ok) { this.supportActiveEmail = null; showToast('কথোপকথন ডিলিট হয়েছে!', 'success'); this.loadSupportConversations(); }
+    else showToast('ডিলিট করতে সমস্যা হয়েছে।', 'danger');
+  },
+
+  async toggleSupportBlock(email, phone, shouldBlock) {
+    const res = await api.post('admin/support/block', { customerEmail: email, customerPhone: phone, block: shouldBlock });
+    if (res && res.ok) {
+      showToast(shouldBlock ? 'কাস্টমার ব্লক করা হয়েছে!' : 'কাস্টমার আনব্লক করা হয়েছে!', 'success');
+      this.loadSupportConversations();
+    } else showToast('আপডেট করা যায়নি।', 'danger');
+  },
+
   renderActiveSupportConv() {
     const conv = this.supportConversations.find((c) => c.customerEmail === this.supportActiveEmail);
     const headEl = document.getElementById('adm-ls-head');
@@ -3230,34 +3478,32 @@ const adminPanel = {
       msgsEl.innerHTML = '';
       return;
     }
-    headEl.innerHTML = `<div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-      <span>${escapeHtml(conv.customerName)} (${escapeHtml(conv.customerPhone || conv.customerEmail)})</span>
-      <div class="d-flex gap-1">
-        <button class="btn btn-xs btn-outline-secondary" onclick="adminPanel.updateSupportStatus(null,'seen','${escapeHtml(conv.customerEmail)}')">Mark Seen</button>
-        <button class="btn btn-xs btn-outline-info" onclick="adminPanel.updateSupportStatus(null,'read','${escapeHtml(conv.customerEmail)}')">Mark Read</button>
+    headEl.innerHTML = `
+      <div>
+        <span>${escapeHtml(conv.customerName)}</span>
+        <span class="text-muted fw-normal ms-1">(${escapeHtml(conv.customerEmail)})</span>
       </div>
-    </div>`;
-    msgsEl.innerHTML = (conv.messages || []).map((m) => {
-      const isAdm = m.sender === 'admin';
-      return `
-        <div class="p-2 px-3 rounded-3 small ${isAdm ? 'bg-success text-white align-self-end' : 'bg-white border align-self-start'}" style="max-width:78%;">
+      <div class="d-flex gap-1">
+        <button type="button" class="btn btn-xs ${conv.blocked ? 'btn-success' : 'btn-warning'}" onclick="adminPanel.toggleSupportBlock('${escapeHtml(conv.customerEmail)}','${escapeHtml(conv.customerPhone || '')}',${conv.blocked ? 'false' : 'true'})">
+          <i class="bi bi-shield-x me-1"></i>${conv.blocked ? 'Unblock' : 'Block'}
+        </button>
+        <button type="button" class="btn btn-xs btn-outline-danger" onclick="adminPanel.deleteSupportConv('${escapeHtml(conv.customerEmail)}')">
+          <i class="bi bi-trash me-1"></i>Delete Chat
+        </button>
+      </div>`;
+    const sortedMsgs = [...(conv.messages || [])].sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+    msgsEl.innerHTML = sortedMsgs.map((m) => `
+      <div class="d-flex ${m.sender === 'admin' ? 'justify-content-end' : 'justify-content-start'}">
+        <div class="p-2 px-3 rounded-3 shadow-sm small ${m.sender === 'admin' ? 'bg-success text-white' : 'bg-white border'}" style="max-width:78%;">
           ${m.text ? `<div>${escapeHtml(m.text)}</div>` : ''}
-          ${m.image ? `<img src="${escapeHtml(m.image)}" style="max-width:180px;border-radius:8px;margin-top:4px;" />` : ''}
-          ${m.productName || m.productLink ? `<div class="mt-1 p-1 rounded bg-light text-dark"><strong>${escapeHtml(m.productName || '')}</strong> ${m.productPrice ? '৳' + m.productPrice : ''} ${m.productLink ? `<a href="${escapeHtml(m.productLink)}" target="_blank">Link</a>` : ''}</div>` : ''}
-          <div class="d-flex gap-2 align-items-center justify-content-between mt-1 opacity-75" style="font-size:0.7rem;">
-            <span>Status: ${escapeHtml(m.status || 'sent')}</span>
-            ${!isAdm ? `<span>
-              <a href="javascript:void(0)" class="text-danger text-decoration-none fw-bold" onclick="adminPanel.updateSupportStatus('${m.id}','rejected','')">Reject</a>
-            </span>` : ''}
+          ${m.image ? `<img src="${escapeHtml(m.image)}" alt="" class="img-fluid rounded mt-1" style="max-height:180px;" />` : ''}
+          <div class="d-flex justify-content-between align-items-center gap-2 mt-1" style="font-size:0.68rem;opacity:0.8;">
+            <span>${m.createdAt ? new Date(m.createdAt).toLocaleString() : ''}</span>
+            <button type="button" class="btn btn-link p-0 ${m.sender === 'admin' ? 'text-white' : 'text-danger'}" style="font-size:0.75rem;" onclick="adminPanel.deleteSupportMsg('${m.id}')" title="Delete message"><i class="bi bi-trash"></i></button>
           </div>
-        </div>`;
-    }).join('');
+        </div>
+      </div>`).join('');
     msgsEl.scrollTop = msgsEl.scrollHeight;
-  },
-
-  async updateSupportStatus(id, status, customerEmail) {
-    const res = await api.put('admin/support/status', { id: id || undefined, status, customerEmail: customerEmail || undefined });
-    if (res && res.ok) this.loadSupportConversations();
   },
 
   async sendAdminSupportReply(e) {

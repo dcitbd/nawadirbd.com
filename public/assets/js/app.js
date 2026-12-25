@@ -123,17 +123,7 @@ const app = {
   async refreshBootstrap() {
     const res = await api.get('bootstrap');
     if (res && res.ok) {
-      // Auto-logout if browser tab/site was closed (sessionStorage is cleared per tab)
-      try {
-        if (res.customer && sessionStorage.getItem('nw_cust_tab_active') !== '1') {
-          await api.post('auth/logout');
-          res.customer = null;
-        }
-        if (res.admin && sessionStorage.getItem('nw_admin_tab_active') !== '1') {
-          await api.post('admin/logout');
-          res.admin = null;
-        }
-      } catch (_) {}
+      // Session cookies naturally expire when the browser closes (tab switches stay logged in).
       Object.assign(this.data, res);
       this.updateHeaderWidgets();
     }
@@ -866,7 +856,7 @@ const app = {
           </div></form></div></div>
         <div class="col-lg-5"><div class="nw-card p-4"><h5 class="fw-bold mb-3">Order Summary</h5>
           ${cart.map((i) => `<div class="d-flex justify-content-between small py-1 border-bottom"><span>${escapeHtml(i.name)} × ${i.qty}</span><strong>৳${(i.price * i.qty).toLocaleString()}</strong></div>`).join('')}
-          <div class="input-group input-group-sm my-3"><input id="co-coupon" class="form-control" placeholder="Voucher Code (e.g. NAWADIR10)" /><button class="btn btn-outline-success" type="button" onclick="app.applyCheckoutCoupon()">Apply</button></div>
+          <div class="input-group input-group-sm my-3"><input id="co-coupon" class="form-control" placeholder="ভাউচার কোড লিখুন" /><button class="btn btn-outline-success" type="button" onclick="app.applyCheckoutCoupon()">Apply</button></div>
           <div class="d-flex justify-content-between small mb-1"><span>Subtotal</span><strong id="co-sub">৳${subtotal.toLocaleString()}</strong></div>
           <div class="d-flex justify-content-between small mb-1 text-danger"><span>Discount</span><strong id="co-disc">-৳0</strong></div>
           <div class="d-flex justify-content-between small mb-2"><span>Delivery Fee</span><strong id="co-fee">৳${areas[0]?.fee || 90}</strong></div>
@@ -883,11 +873,25 @@ const app = {
   },
 
   applyCheckoutCoupon() {
-    const code = document.getElementById('co-coupon').value.trim().toUpperCase();
+    const inputEl = document.getElementById('co-coupon');
+    const code = (inputEl ? inputEl.value : '').trim().toUpperCase();
+    if (!code) return showToast('ভাউচার কোড লিখুন।', 'danger');
+    const cust = this.data.customer;
+    if (!cust) return showToast('ভাউচার ব্যবহার করতে প্রথমে লগইন করুন।', 'danger');
+    const usedList = Array.isArray(cust.usedVouchers) ? cust.usedVouchers : [];
+    if (usedList.length > 0 || usedList.includes(code)) {
+      this.appliedCoupon = null;
+      this.recalcCheckoutTotal();
+      return showToast('আপনি ইতিমধ্যেই একবার ভাউচার/অফার ব্যবহার করেছেন। একজন কাস্টমার একবারই ভাউচার/অফার ব্যবহার করতে পারবেন।', 'danger');
+    }
     const v = (this.data.vouchers || []).find((vc) => vc.code.toUpperCase() === code && vc.active);
-    if (!v) return showToast('Invalid or expired voucher code', 'danger');
+    if (!v) return showToast('সঠিক বা চালু থাকা ভাউচার কোড পাওয়া যায়নি।', 'danger');
+    const subtotal = (this.data.cart || []).reduce((s, i) => s + Number(i.price) * Number(i.qty), 0);
+    if (subtotal < Number(v.minOrder || 0)) {
+      return showToast(`এই ভাউচারটি ব্যবহার করতে ন্যূনতম ৳${Number(v.minOrder || 0)} টাকার অর্ডার করতে হবে।`, 'danger');
+    }
     this.appliedCoupon = v;
-    showToast(`Voucher ${v.code} applied!`);
+    showToast(`ভাউচার ${v.code} সফলভাবে এপ্লাই হয়েছে!`, 'success');
     this.recalcCheckoutTotal();
   },
 
@@ -907,7 +911,7 @@ const app = {
   async captureIncompleteOrder() {
     const f = document.getElementById('checkout-form');
     if (!f) return;
-    await api.post('orders/incomplete', { customerName: f.customerName.value, phone: f.phone.value, deliveryArea: f.deliveryArea.value, address: f.address.value, items: this.data.cart });
+    const itemsNow = this.data.cart || []; const subNow = itemsNow.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0); await api.post('orders/incomplete', { customerName: f.customerName.value, phone: f.phone.value, email: f.email ? f.email.value : '', deliveryArea: f.deliveryArea.value, address: f.address.value, items: itemsNow, subtotal: subNow });
   },
 
   async submitOrder(e) {
@@ -921,7 +925,7 @@ const app = {
     });
     hideSmartLoader();
     if (res.ok) {
-      window.location.href = `/order-success.html?order=${encodeURIComponent(res.order.id)}&voucher=${encodeURIComponent(res.voucherCode || 'NAWADIR10')}&emailed=${f.email.value ? '1' : '0'}`;
+      window.location.href = `/order-success.html?order=${encodeURIComponent(res.order.id)}&emailed=${f.email.value ? '1' : '0'}`;
     } else showToast(res.error || 'Order failed', 'danger');
   },
 
@@ -939,14 +943,9 @@ const app = {
           <i class="bi bi-envelope-check-fill me-1"></i>
           ${emailed ? 'Your <strong>Voucher & PDF Invoice</strong> have been sent to your email and NAWADIR BD!' : 'Your Voucher & PDF Invoice are ready to download below!'}
         </div>
-        <div class="p-3 bg-light border border-success rounded-3 mb-3">
-          <div class="small text-muted">Your Next-Order Bonus Voucher Code:</div>
-          <div class="fs-4 fw-bold text-success">${escapeHtml(vCode)}</div>
-        </div>
         <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
-          <a href="/track.html?order=${encodeURIComponent(oid)}" class="btn btn-success"><i class="bi bi-truck me-1"></i> Track Order</a>
-          <a href="/track.html?order=${encodeURIComponent(oid)}" class="btn btn-outline-success"><i class="bi bi-truck me-1"></i> Track Order</a>
-          <a href="/index.html" class="btn nw-btn-orange">Continue Shopping</a>
+          <a href="/track.html?order=${encodeURIComponent(oid)}" class="btn btn-success"><i class="bi bi-truck me-1"></i> অর্ডার ট্র্যাক করুন</a>
+          <a href="/index.html" class="btn nw-btn-orange">কেনাকাটা চালিয়ে যান</a>
         </div>
       </div>`;
   },
@@ -1308,7 +1307,7 @@ const app = {
     const f = e.target;
     const payload = mode === 'login' ? { identifier: f.email.value, email: f.email.value, password: f.password.value } : { name: f.name.value, phone: f.phone.value, email: f.email.value, password: f.password.value };
     const res = await api.post(mode === 'login' ? 'auth/login' : 'auth/register', payload);
-    if (res && res.ok) { try { sessionStorage.setItem('nw_cust_tab_active', '1'); } catch (_) {} }
+    
     if (res.ok) window.location.href = '/customer.html';
     else showToast(res.error || 'Authentication failed', 'danger');
   },
@@ -1331,7 +1330,7 @@ const app = {
             <a class="nav-link" href="/favourites.html"><span><i class="bi bi-heart me-2"></i>Favourite</span></a>
             <a class="nav-link" href="/support.html"><span><i class="bi bi-chat-dots me-2"></i>Live Support</span></a>
             <a class="nav-link ${tab === 'settings' ? 'active' : ''}" href="/customer.html?tab=settings"><span><i class="bi bi-gear me-2"></i>Settings</span></a>
-            <a class="nav-link text-danger mt-3" onclick="try{sessionStorage.removeItem('nw_cust_tab_active');}catch(_){} api.post('auth/logout').then(()=>{window.location.href='/index.html';})"><span><i class="bi bi-box-arrow-left me-2"></i>Logout</span></a>
+            <a class="nav-link text-danger mt-3" onclick="api.post('auth/logout').then(()=>{window.location.href='/index.html';})"><span><i class="bi bi-box-arrow-left me-2"></i>Logout</span></a>
           </nav></div></div>
         <div class="col-lg-9">
           ${tab === 'dashboard' ? `<div class="row g-3 mb-4">

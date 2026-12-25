@@ -159,6 +159,11 @@
         <hr class="my-4" />
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
           <span id="footer-copyright">© 2026 NAWADIR BD. All rights reserved.</span>
+          <span class="d-flex flex-wrap align-items-center gap-2">
+            <span>Developed by <a href="/developer.html" class="nw-dev-footer-link">Jainal Abedin</a></span>
+            <span class="text-muted">•</span>
+            <a href="https://dcitbd.com" target="_blank" rel="noopener" class="text-decoration-none text-muted fw-semibold">Dream Career IT Bangladesh</a>
+          </span>
         </div>
       </div>
     </footer>
