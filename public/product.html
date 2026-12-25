@@ -400,11 +400,16 @@
 
       async submitReview(e, productId, productName) {
         e.preventDefault();
+        if (!app.data || !app.data.customer) {
+          showToast('রিভিউ লিখতে হলে অবশ্যই লগইন করতে হবে।', 'danger');
+          setTimeout(() => { window.location.href = '/login.html?next=' + encodeURIComponent(window.location.pathname + window.location.search); }, 900);
+          return;
+        }
         const f = e.target;
         const res = await api.post('reviews/create', {
           productId,
           productName,
-          author: f.author.value.trim(),
+          author: app.data.customer.name || (f.author ? f.author.value.trim() : ''),
           rating: Number(f.rating.value || 5),
           comment: f.comment.value.trim()
         });
@@ -661,19 +666,32 @@
                     </div>`).join('') : `<div class="col-12 text-muted small">এখনো কোনো রিভিউ নেই। আপনিই প্রথম রিভিউ দিন!</div>`}
                 </div>
 
-                <form class="row g-2 bg-light p-3 rounded-4 border" onsubmit="productPage.submitReview(event, '${p.id}', '${escapeHtml(p.name)}')">
-                  <div class="col-12 small fw-bold text-success mb-1"><i class="bi bi-pencil-square me-1"></i>আপনার অভিজ্ঞতা শেয়ার করুন</div>
-                  <div class="col-md-3"><input required name="author" class="form-control form-control-sm" placeholder="আপনার নাম *" /></div>
-                  <div class="col-md-2">
-                    <select name="rating" class="form-select form-select-sm">
-                      <option value="5">5★ সেরা</option>
-                      <option value="4">4★ ভালো</option>
-                      <option value="3">3★ মোটামুটি</option>
-                    </select>
+                ${app.data && app.data.customer ? `
+                  <form class="row g-2 bg-light p-3 rounded-4 border" onsubmit="productPage.submitReview(event, '${p.id}', '${escapeHtml(p.name)}')">
+                    <div class="col-12 small fw-bold text-success mb-1"><i class="bi bi-pencil-square me-1"></i>আপনার অভিজ্ঞতা শেয়ার করুন</div>
+                    <div class="col-md-3"><input readonly name="author" class="form-control form-control-sm bg-white" value="${escapeHtml(app.data.customer.name || '')}" /></div>
+                    <div class="col-md-2">
+                      <select name="rating" class="form-select form-select-sm">
+                        <option value="5">5★ সেরা</option>
+                        <option value="4">4★ ভালো</option>
+                        <option value="3">3★ মোটামুটি</option>
+                        <option value="2">2★ সাধারণ</option>
+                        <option value="1">1★ খারাপ</option>
+                      </select>
+                    </div>
+                    <div class="col-md-5"><input required name="comment" class="form-control form-control-sm" placeholder="পণ্য সম্পর্কে আপনার মতামত লিখুন..." /></div>
+                    <div class="col-md-2"><button type="submit" class="btn nw-btn-green btn-sm w-100">জমা দিন</button></div>
+                  </form>
+                ` : `
+                  <div class="bg-light p-3 p-md-4 rounded-4 border d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="small fw-semibold text-dark">
+                      <i class="bi bi-shield-lock-fill text-warning me-2"></i>রিভিউ লিখতে হলে অবশ্যই আপনার একাউন্টে লগইন থাকতে হবে।
+                    </div>
+                    <a href="/login.html?next=${encodeURIComponent(window.location.pathname + window.location.search)}" class="btn nw-btn-green btn-sm fw-bold px-3">
+                      <i class="bi bi-box-arrow-in-right me-1"></i>লগইন করুন
+                    </a>
                   </div>
-                  <div class="col-md-5"><input required name="comment" class="form-control form-control-sm" placeholder="পণ্য সম্পর্কে আপনার মতামত লিখুন..." /></div>
-                  <div class="col-md-2"><button type="submit" class="btn nw-btn-green btn-sm w-100">জমা দিন</button></div>
-                </form>
+                `}
               </div>
             </div>
           </section>

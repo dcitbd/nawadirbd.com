@@ -528,12 +528,17 @@ const app = {
           </div>
           <div class="tab-pane fade" id="tab-rev">
             <div class="mb-3">${revs.map((r) => `<div class="border-bottom py-2"><strong>${escapeHtml(r.author)}</strong> <span class="text-warning">${'★'.repeat(r.rating)}</span><p class="small text-muted mb-0">${escapeHtml(r.comment)}</p></div>`).join('') || '<p class="text-muted">No reviews yet. Be the first!</p>'}</div>
-            <form class="row g-2" onsubmit="app.submitReview(event, '${p.id}', '${escapeHtml(p.name)}')">
-              <div class="col-md-3"><input required name="author" class="form-control form-control-sm" placeholder="Your Name" /></div>
-              <div class="col-md-2"><select name="rating" class="form-select form-select-sm"><option value="5">5★</option><option value="4">4★</option><option value="3">3★</option></select></div>
-              <div class="col-md-5"><input required name="comment" class="form-control form-control-sm" placeholder="Write your review..." /></div>
-              <div class="col-md-2"><button class="btn nw-btn-green btn-sm w-100">Submit</button></div>
-            </form>
+            ${this.data && this.data.customer ? `
+              <form class="row g-2" onsubmit="app.submitReview(event, '${p.id}', '${escapeHtml(p.name)}')">
+                <div class="col-md-3"><input readonly name="author" class="form-control form-control-sm bg-light" value="${escapeHtml(this.data.customer.name || '')}" /></div>
+                <div class="col-md-2"><select name="rating" class="form-select form-select-sm"><option value="5">5★</option><option value="4">4★</option><option value="3">3★</option><option value="2">2★</option><option value="1">1★</option></select></div>
+                <div class="col-md-5"><input required name="comment" class="form-control form-control-sm" placeholder="পণ্য সম্পর্কে আপনার মতামত লিখুন..." /></div>
+                <div class="col-md-2"><button class="btn nw-btn-green btn-sm w-100">Submit</button></div>
+              </form>` : `
+              <div class="alert alert-light border d-flex flex-wrap align-items-center justify-content-between gap-2 small mb-0">
+                <span><i class="bi bi-lock-fill text-warning me-1"></i>রিভিউ লিখতে হলে অবশ্যই লগইন থাকতে হবে।</span>
+                <a href="/login.html?next=${encodeURIComponent('/product.html?id=' + p.id)}" class="btn nw-btn-green btn-sm">লগইন করুন</a>
+              </div>`}
           </div>
         </div>
       </div>
@@ -585,24 +590,33 @@ const app = {
       <hr class="my-3" />
       <h6 class="fw-bold">Customer Reviews (${revs.length})</h6>
       <div class="mb-2">${revs.map((r) => `<div class="border-bottom py-1 small"><strong>${escapeHtml(r.author)}</strong> (${r.rating}★): ${escapeHtml(r.comment)}</div>`).join('') || '<small class="text-muted">No reviews yet.</small>'}</div>
-      <form class="row g-2 mt-2" onsubmit="app.submitReview(event, '${p.id}', '${escapeHtml(p.name)}')">
-        <div class="col-4"><input required name="author" class="form-control form-control-sm" placeholder="Your Name" /></div>
-        <div class="col-2"><select name="rating" class="form-select form-select-sm"><option value="5">5★</option><option value="4">4★</option><option value="3">3★</option></select></div>
-        <div class="col-4"><input required name="comment" class="form-control form-control-sm" placeholder="Write review..." /></div>
-        <div class="col-2"><button class="btn btn-success btn-sm w-100">Post</button></div>
-      </form>`;
+      ${this.data && this.data.customer ? `
+        <form class="row g-2 mt-2" onsubmit="app.submitReview(event, '${p.id}', '${escapeHtml(p.name)}')">
+          <div class="col-4"><input readonly name="author" class="form-control form-control-sm bg-light" value="${escapeHtml(this.data.customer.name || '')}" /></div>
+          <div class="col-2"><select name="rating" class="form-select form-select-sm"><option value="5">5★</option><option value="4">4★</option><option value="3">3★</option><option value="2">2★</option><option value="1">1★</option></select></div>
+          <div class="col-4"><input required name="comment" class="form-control form-control-sm" placeholder="মতামত লিখুন..." /></div>
+          <div class="col-2"><button class="btn btn-success btn-sm w-100">Post</button></div>
+        </form>` : `
+        <div class="alert alert-light border d-flex justify-content-between align-items-center small mt-2 mb-0">
+          <span><i class="bi bi-lock-fill text-warning me-1"></i>রিভিউ লিখতে হলে অবশ্যই লগইন করুন।</span>
+          <a href="/login.html?next=${encodeURIComponent('/product.html?id=' + p.id)}" class="btn btn-success btn-sm">লগইন</a>
+        </div>`}`;
     new bootstrap.Modal(document.getElementById('quickViewModal')).show();
   },
 
   async submitReview(e, productId, productName) {
     e.preventDefault();
+    if (!this.data || !this.data.customer) {
+      showToast('রিভিউ লিখতে হলে অবশ্যই লগইন করতে হবে।', 'danger');
+      return;
+    }
     const f = e.target;
-    const res = await api.post('reviews/create', { productId, productName, author: f.author.value, rating: f.rating.value, comment: f.comment.value });
-    if (res.ok) {
-      showToast('Review submitted!');
+    const res = await api.post('reviews/create', { productId, productName, author: this.data.customer.name || (f.author ? f.author.value : ''), rating: f.rating.value, comment: f.comment.value });
+    if (res && res.ok) {
+      showToast(res.message || 'আপনার রিভিউ জমা হয়েছে!', 'success');
       await this.refreshBootstrap();
       this.openQuickView(productId);
-    }
+    } else showToast((res && res.error) || 'রিভিউ জমা দেওয়া যায়নি।', 'danger');
   },
 
   viewHome() {

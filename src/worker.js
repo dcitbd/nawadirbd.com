@@ -1038,14 +1038,37 @@ async function handleApiRequest(request, env) {
   }
 
   if (path === 'reviews/create' && method === 'POST') {
-    const { productId, productName, author, rating, comment } = body;
-    if (!productId || !author || !comment) return respond({ ok: false, error: 'Missing fields' }, 400);
+    const loggedEmail = String(cookies.nawadir_cust || '').trim().toLowerCase();
+    const loggedCust = loggedEmail ? (state.customers || []).find((c) => c.email && c.email.toLowerCase() === loggedEmail) : null;
+    if (!loggedCust) {
+      return respond({ ok: false, error: 'রিভিউ লিখতে হলে অবশ্যই লগইন করতে হবে।' }, 401);
+    }
+    if (loggedCust.active === false || loggedCust.status === 'Blocked') {
+      return respond({ ok: false, error: 'দুঃখিত, আপনার একাউন্টটি ব্লক করা রয়েছে তাই রিভিউ দেওয়া যাচ্ছে না।' }, 403);
+    }
+    const { productId, productName, rating, comment } = body;
+    if (!productId || !comment || !String(comment).trim()) {
+      return respond({ ok: false, error: 'প্রোডাক্ট ও আপনার রিভিউ মন্তব্য দেওয়া আবশ্যক।' }, 400);
+    }
+    const prod = (state.products || []).find((pr) => pr.id === productId || pr.name === productName);
     state.reviews = state.reviews || [];
     state.reviews.unshift({
-      id: 'rev_' + Date.now(), productId, productName: productName || '', author, rating: Number(rating || 5), comment, approved: false, createdAt: new Date().toISOString()
+      id: 'rev_' + Date.now(),
+      productId,
+      productName: productName || (prod ? prod.name : ''),
+      productImage: prod ? (prod.image || '') : '',
+      author: loggedCust.name || loggedCust.email,
+      email: loggedCust.email || '',
+      phone: loggedCust.phone || '',
+      address: loggedCust.address || '',
+      rating: Math.max(1, Math.min(5, Number(rating || 5))),
+      comment: String(comment).trim(),
+      approved: false,
+      createdAt: new Date().toISOString()
     });
+    addLog(state, loggedCust.email, `Submitted review for ${productName || productId}`);
     await saveState(env, state);
-    return respond({ ok: true });
+    return respond({ ok: true, message: 'আপনার রিভিউ জমা হয়েছে! এডমিন অনুমোদনের পর প্রকাশিত হবে।' });
   }
 
   // ---------- 4B. PUBLIC LANDING PAGES ----------
